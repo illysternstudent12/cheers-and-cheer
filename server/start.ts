@@ -7,13 +7,21 @@ import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createApp } from './app'
 import { openDb } from './db'
+import { catalog, keepFresh, openReal } from './real/index'
 import { seed } from './seed'
 
 const root = resolve(import.meta.dirname, '..')
-const db = openDb(process.env.DB_FILE ?? join(root, 'data', 'cheers.db'))
-if (seed(db)) console.log('[db] seeded demo data')
+const db = openDb(process.env.DB_FILE ?? join(root, 'data', process.env.REAL === '1' ? 'real.db' : 'cheers.db'))
+const real = process.env.REAL === '1'
+if (real) {
+  openReal(db)
+  keepFresh(db)
+} else if (seed(db)) console.log('[db] seeded demo data')
 
-const app = createApp(db, { secureCookies: process.env.COOKIE_SECURE === '1' })
+const app = createApp(db, {
+  secureCookies: process.env.COOKIE_SECURE === '1',
+  ...(real ? { catalog, teamKey: process.env.TEAM_KEY, timeZone: 'Asia/Jerusalem' } : {}),
+})
 const dist = join(root, 'dist')
 if (existsSync(dist)) {
   app.use(express.static(dist, { index: false, maxAge: '1h' }))

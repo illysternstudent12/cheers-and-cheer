@@ -11,7 +11,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "start": "tsx server/start.ts",
-    "test:api": "tsx server/api.test.ts"
+    "test:api": "tsx server/api.test.ts",
+    "snapshot": "tsx scripts/snapshot.ts",
+    "dev:real": "REAL=1 vite --configLoader bundle",
+    "start:real": "REAL=1 tsx server/start.ts"
   },
   "dependencies": {
     "express": "^5.1.0",

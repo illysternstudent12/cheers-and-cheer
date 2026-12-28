@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { MatchCard } from '../components/MatchCard'
 import { SearchBox } from '../components/SearchBox'
 import { IconX, SportIcon } from '../components/Icons'
-import { DEMO_NOTICE, MATCHES, SPORTS, getCity, getLeague, getTeam } from '../data/demo'
+import { NOTICE, MATCHES, SPORTS, getCity, getLeague, getTeam } from '../data/demo'
 import { applyFilters, dayKey, type DateFilter, type Filters } from '../lib/filters'
 import { statusOf } from '../lib/match'
 import { dayDiff, fmtDate, relativeDay, useMinute } from '../lib/time'
@@ -214,7 +214,7 @@ export function Games() {
             </section>
           ))
         )}
-        <p className="fine">{DEMO_NOTICE}</p>
+        <p className="fine">{NOTICE}</p>
       </div>
     </div>
   )

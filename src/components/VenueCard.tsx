@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import type { CSSProperties } from 'react'
-import { getLeague, getTeam } from '../data/demo'
+import { REAL, getLeague, getTeam } from '../data/demo'
 import { ATMOSPHERES } from '../data/venues'
 import { matchTitle, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { availability, fmtKm, type VenueRow } from '../lib/venues'
 import { FanStack, PartyBadge, ScreensBadge, SoundBadge, VerifiedBadge } from './Badges'
+import { ProofPint } from './Proof'
 import { IconChevronDown, IconPin } from './Icons'
 import { VenueArt } from './VenueArt'
 
@@ -25,8 +26,8 @@ interface Props {
 export function VenueCard({ row, selected, expanded, showMatch, originLabel, index = 0, onSelect, onHover, onToggle }: Props) {
   const now = useMinute()
   const { venue: v, broadcast: b, match: m } = row
-  const av = b ? availability(b) : null
-  const vibe = ATMOSPHERES.find((a) => a.id === v.atmosphere)!
+  const av = b?.bookable ? availability(b) : null
+  const vibe = ATMOSPHERES.find((a) => a.id === v.atmosphere)
   const live = m && statusOf(m, now) === 'live'
   const href = `/venue/${v.id}${m ? `?match=${m.id}` : ''}`
   const party = b?.watchParty
@@ -57,8 +58,12 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
               <IconPin size={12} /> {fmtKm(row.distance)}
               {originLabel ? <span className="sr-only"> from {originLabel}</span> : null}
             </span>
-            <span aria-hidden="true">·</span>
-            <span className={`vibe vibe-${v.atmosphere}`}>{vibe.label}</span>
+            {vibe && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className={`vibe vibe-${v.atmosphere}`}>{vibe.label}</span>
+              </>
+            )}
           </p>
           <h3 className="vcard-name">
             <Link to={href} onClick={(e) => e.stopPropagation()}>
@@ -78,15 +83,16 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
               <PartyBadge b={b} />
             </div>
           ) : (
-            <p className="vcard-game muted">No games in the next 36 hours</p>
+            <p className="vcard-game muted">{REAL ? v.tagline : 'No games in the next 36 hours'}</p>
           )}
         </div>
+        {b && <ProofPint b={b} size={52} />}
       </div>
 
       {b && (
         <footer className="vcard-foot">
           <FanStack fans={b.fans} confirmed={b.confirmed} compact />
-          <span className={`avail avail-${av!.key}`}>{av!.label}</span>
+          {av && <span className={`avail avail-${av.key}`}>{av.label}</span>}
           {onToggle && (
             <button
               className="vcard-toggle"
@@ -112,23 +118,29 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
               </p>
             )}
             <dl className="vcard-facts">
-              <div>
+              {v.address && (
+                <div>
+                  <dt>Address</dt>
+                  <dd>{v.address}</dd>
+                </div>
+              )}
+              {v.screens && <div>
                 <dt>Screens</dt>
                 <dd>
                   {v.screens} in the room{v.bigScreen ? ` · ${v.bigScreen}` : ''}
-                  {b ? ` · this game on ${b.screens}${b.mainScreen ? ', main screen' : ''}` : ''}
+                  {b && !REAL ? ` · this game on ${b.screens}${b.mainScreen ? ', main screen' : ''}` : ''}
                 </dd>
-              </div>
-              <div>
+              </div>}
+              {v.kitchen && <div>
                 <dt>Food &amp; drink</dt>
                 <dd>
                   {v.kitchen} · {v.drinks}
                 </dd>
-              </div>
-              <div>
+              </div>}
+              {v.hours && <div>
                 <dt>Open</dt>
                 <dd>{v.hours}</dd>
-              </div>
+              </div>}
               {m && (
                 <div>
                   <dt>Game</dt>

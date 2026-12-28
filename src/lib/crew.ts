@@ -58,10 +58,10 @@ export function fairest(crew: Mate[], list: LiveBroadcast[], city: CityId, match
     .filter(({ venue }) => venue.city === city)
     .map(({ b, venue }) => {
       const trips = crew.map((mate) => ({ mate, km: distanceKm(areas.find((a) => a.id === mate.area)!, venue) }))
-      return { venue, b, trips, longest: Math.max(0, ...trips.map((t) => t.km)), total: trips.reduce((n, t) => n + t.km, 0), fits: b.tablesLeft >= tables }
+      return { venue, b, trips, longest: Math.max(0, ...trips.map((t) => t.km)), total: trips.reduce((n, t) => n + t.km, 0), fits: b.bookable && b.tablesLeft >= tables }
     })
     .sort((a, b) => cost(a) - cost(b))
 }
 
 /** Fair first (longest trip), then short overall, then a bar we're sure about with a table. */
-const cost = (m: Meet) => m.longest + 0.35 * (m.total / Math.max(1, m.trips.length)) - m.b.proof.pct / 200 - (m.b.sound ? 0.15 : 0) + (m.fits ? 0 : 3)
+const cost = (m: Meet) => m.longest + 0.35 * (m.total / Math.max(1, m.trips.length)) - m.b.proof.pct / 100 - (m.b.sound ? 0.15 : 0) + (m.fits || !m.b.bookable ? 0 : 3)

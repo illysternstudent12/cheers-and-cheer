@@ -1,8 +1,9 @@
-import { getCity, getLeague, getTeam } from '../data/demo'
+import { REAL, getCity, getLeague, getTeam } from '../data/demo'
 import type { CityId, Match, MatchStatus, Team } from '../types'
 
 export function statusOf(m: Match, now: number): MatchStatus {
   const start = m.start.getTime()
+  if (m.state === 'finished') return 'finished'
   if (now < start) return 'upcoming'
   if (now < start + m.durationMin * 60_000) return 'live'
   return 'finished'
@@ -71,6 +72,8 @@ function scoreAt(m: Match, p: number): [number, number] {
 export function liveState(m: Match, now: number): LiveState {
   const status = statusOf(m, now)
   if (status === 'upcoming') return { score: null, clock: '' }
+  // Real games: only what the results feed told us, never a guess.
+  if (REAL) return { score: m.score ?? null, clock: status === 'finished' ? (m.score ? 'Full time' : 'Finished') : '' }
   const p = status === 'finished' ? 1 : progress(m, now)
   const elapsed = Math.floor((now - m.start.getTime()) / 60_000)
 

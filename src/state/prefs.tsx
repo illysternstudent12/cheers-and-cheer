@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { CITIES } from '../data/demo'
 import type { CityId } from '../types'
 
 /* Fan preferences live in localStorage for the MVP. When accounts arrive
@@ -18,7 +19,9 @@ function load(): Prefs {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return DEFAULTS
-    return { ...DEFAULTS, ...JSON.parse(raw) }
+    const saved = { ...DEFAULTS, ...JSON.parse(raw) } as Prefs
+    // The real pilot covers fewer cities than the demo did.
+    return CITIES.some((c) => c.id === saved.city) ? saved : { ...saved, city: DEFAULTS.city }
   } catch {
     return DEFAULTS
   }
@@ -65,7 +68,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   )
   const setCity = useCallback((city: CityId) => setPrefs((p) => ({ ...p, city })), [])
   const replace = useCallback(
-    (next: Pick<Prefs, 'favTeams' | 'favLeagues' | 'city'>) => setPrefs((p) => ({ ...p, ...next })),
+    (next: Pick<Prefs, 'favTeams' | 'favLeagues' | 'city'>) => setPrefs((p) => ({ ...p, ...next, city: CITIES.some((c) => c.id === next.city) ? next.city : p.city })),
     [],
   )
   const finishOnboarding = useCallback(() => setPrefs((p) => ({ ...p, onboarded: true })), [])

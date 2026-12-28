@@ -6,7 +6,8 @@
  * simple, so the score can be explained to a fan in one line per signal.
  */
 
-export type Source = 'venue' | 'listed' | 'reported'
+/** 'called' = our team phoned the bar; 'lead' = the bar shows sport, but nobody has spoken for this game */
+export type Source = 'venue' | 'called' | 'listed' | 'reported' | 'lead'
 
 export interface CheckTally {
   /** Fans in the bar who say the game is on */
@@ -28,7 +29,7 @@ export const CHECK_OPENS_MIN = 60
 /** You have to be this close to the bar to report on it. */
 export const CHECK_RADIUS_KM = 0.3
 
-const BASE: Record<Source, number> = { venue: 75, listed: 45, reported: 30 }
+const BASE: Record<Source, number> = { venue: 75, called: 65, listed: 45, reported: 30, lead: 10 }
 const CEILING = 98
 
 export type ProofLevel = 'sure' | 'likely' | 'unsure' | 'off'
@@ -46,5 +47,5 @@ export function proofOf(source: Source, t: CheckTally = NO_CHECKS): Proof {
   if (t.no > t.yes) return { pct: Math.min(pct, 20), level: 'off', label: 'Fans say it’s not on' }
   if (pct >= 80) return { pct, level: 'sure', label: 'Sure thing' }
   if (pct >= 60) return { pct, level: 'likely', label: 'Very likely' }
-  return { pct, level: 'unsure', label: 'Not confirmed yet' }
+  return { pct, level: 'unsure', label: source === 'lead' ? 'Worth a call' : 'Not confirmed yet' }
 }

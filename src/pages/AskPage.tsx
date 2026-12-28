@@ -2,23 +2,26 @@ import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AskBar } from '../components/AskBar'
 import { ProofPint, proofLine } from '../components/Proof'
-import { getCity } from '../data/demo'
+import { REAL, getCity } from '../data/demo'
 import { ask } from '../lib/ask'
 import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { fmtKm } from '../lib/venues'
-import { useBroadcasts } from '../state/live'
+import { useBroadcasts, withLeads } from '../state/live'
 import { usePrefs } from '../state/prefs'
 
-export const EXAMPLES = ['Maccabi tonight, sound on, 4 of us', 'El Clásico near Florentin, not expensive', 'כדורסל עכשיו, מקום רועש', 'Quiet place for the Champions League']
+export const EXAMPLES = REAL
+  ? ['Maccabi tonight, 4 of us', 'Premier League near Florentin', 'יורוליג הערב', 'Barcelona this weekend']
+  : ['Maccabi tonight, sound on, 4 of us', 'El Clásico near Florentin, not expensive', 'כדורסל עכשיו, מקום רועש', 'Quiet place for the Champions League']
 
 export function AskPage() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const { city, favTeams } = usePrefs()
   const origin = useOrigin()
-  const list = useBroadcasts()
+  const listed = useBroadcasts()
+  const list = useMemo(() => withLeads(listed), [listed])
   const now = useMinute()
   const a = useMemo(
     () => (q ? ask(q, { city, origin, list, now, favTeams }, params.get('m') ?? undefined) : null),
@@ -75,7 +78,7 @@ export function AskPage() {
             <article className="answer">
               <ProofPint b={best.b} size={150} />
               <div>
-                <p className="answer-lead">Go to</p>
+                <p className="answer-lead">{best.b.lead ? 'Nobody has confirmed a bar yet. Start with' : 'Go to'}</p>
                 <h3>{best.venue.name}</h3>
                 <p className="answer-meta">
                   {best.venue.area}, {fmtKm(best.km)} from {origin.gps ? 'you' : 'the centre'}. {proofLine(best.b)}.
@@ -88,6 +91,11 @@ export function AskPage() {
                   ))}
                 </ul>
                 <div className="answer-actions">
+                  {!best.b.bookable && best.venue.phone && (
+                    <a className="btn btn-beer" href={`tel:${best.venue.phone.replace(/[^+\d]/g, '')}`}>
+                      Call them
+                    </a>
+                  )}
                   {best.b.tablesLeft > 0 && (
                     <Link className="btn btn-beer" to={`/venue/${best.venue.id}?match=${m.id}&book=1`}>
                       Reserve a table

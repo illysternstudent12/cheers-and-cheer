@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { api, type LiveFeed } from '../api/client'
-import { BROADCASTS, VENUES, getMatch } from '../data/demo'
+import { BROADCASTS, CATALOG_AT, MATCHES, REAL, VENUES, getMatch, getVenue } from '../data/demo'
+import { loadCatalog } from './catalog'
 import { NO_CHECKS, proofOf, type CheckTally, type Proof } from '../lib/proof'
 import type { Broadcast, CityId, Showing } from '../types'
 
@@ -10,7 +11,7 @@ import type { Broadcast, CityId, Showing } from '../types'
  * source so simulated numbers are never presented as verified.
  */
 
-const EMPTY: LiveFeed = { overrides: [], going: [], booked: [], settings: [], checks: [], requests: [], mine: null, at: '' }
+const EMPTY: LiveFeed = { overrides: [], going: [], booked: [], settings: [], checks: [], requests: [], tips: [], called: [], catalogAt: '', mine: null, at: '' }
 let state: LiveFeed = EMPTY
 let version = 0
 const subs = new Set<() => void>()
@@ -20,7 +21,9 @@ let inflight: Promise<void> | null = null
 export function refreshLive(): Promise<void> {
   if (inflight) return inflight
   inflight = api<LiveFeed>('GET', '/live')
-    .then((d) => {
+    .then(async (d) => {
+      // New fixtures or scores on the server: fetch them before drawing.
+      if (REAL && d.catalogAt !== CATALOG_AT) await loadCatalog()
       state = d
       version++
       subs.forEach((s) => s())
@@ -58,8 +61,17 @@ export function useLive(): LiveFeed {
 
 /** A broadcast with its source made explicit. */
 export interface LiveBroadcast extends Broadcast {
-  /** 'venue' = confirmed by the venue owner in their dashboard; 'demo' = generated listing */
-  listing: 'venue' | 'demo'
+  /**
+   * Who says so: 'venue' = the owner's dashboard, 'demo' = generated listing,
+   * and for real bars 'called' = our team phoned, 'tip' = fans, 'lead' = shows sport in general.
+   */
+  listing: 'venue' | 'demo' | 'called' | 'tip' | 'lead'
+  /** Fans who tipped this game here */
+  tips: number
+  /** Not a listing at all, just a bar worth calling */
+  lead?: boolean
+  /** The bar takes bookings in the app */
+  bookable: boolean
   /** Real fans who said "I'm going" here (or booked) */
   confirmed: number
   updatedAt?: string
@@ -68,13 +80,14 @@ export interface LiveBroadcast extends Broadcast {
   proof: Proof
 }
 
-const venueById = new Map(VENUES.map((v) => [v.id, v]))
 
 export function mergeBroadcasts(feed: LiveFeed): LiveBroadcast[] {
   const ov = new Map(feed.overrides.map((o) => [`${o.venueId}:${o.matchId}`, o]))
   const booked = new Map(feed.booked.map((b) => [`${b.venueId}:${b.matchId}`, b]))
   const going = new Map(feed.going.filter((g) => g.venueId).map((g) => [`${g.venueId}:${g.matchId}`, g.n]))
   const checks = new Map(feed.checks.map((c) => [`${c.venueId}:${c.matchId}`, c]))
+  const tips = new Map((feed.tips ?? []).map((t) => [`${t.venueId}:${t.matchId}`, t.fans]))
+  const called = new Set((feed.called ?? []).map((c) => `${c.venueId}:${c.matchId}`))
   const tables = new Map(feed.settings.map((s) => [s.venueId, s.tables]))
 
   const out: LiveBroadcast[] = []
@@ -83,27 +96,30 @@ export function mergeBroadcasts(feed: LiveFeed): LiveBroadcast[] {
     const key = `${venueId}:${matchId}`
     const o = ov.get(key)
     if (o?.status === 'hidden') return undefined
-    const v = venueById.get(venueId)
+    const v = getVenue(venueId)
     if (!v) return undefined
     const total = tables.get(venueId) ?? v.tables
     const baselineBooked = b ? v.tables - b.tablesLeft : 0
     const realTables = booked.get(key)?.tables ?? 0
     const tally = checks.get(key) ?? NO_CHECKS
+    const phoned = called.has(key)
     const status = o ? 'verified' : (b?.status ?? 'reported')
     return {
       matchId,
       venueId,
       screens: o?.screens ?? b?.screens ?? 1,
       mainScreen: o ? !!o.sound : (b?.mainScreen ?? false),
-      sound: o ? !!o.sound : (b?.sound ?? false),
+      sound: o ? !!o.sound : (b?.sound ?? tally.soundOn > tally.soundOff),
       status,
       checks: tally,
-      proof: proofOf(o ? 'venue' : status === 'reported' ? 'reported' : 'listed', tally),
+      proof: proofOf(o ? 'venue' : phoned ? 'called' : status === 'reported' ? 'reported' : 'listed', tally),
       verifiedMinAgo: o ? Math.max(0, Math.round((Date.now() - Date.parse(o.updatedAt)) / 60_000)) : (b?.verifiedMinAgo ?? 0),
       fans: b?.fans ?? 0,
       tablesLeft: Math.max(0, total - baselineBooked - realTables),
       watchParty: b?.watchParty,
-      listing: o ? 'venue' : 'demo',
+      listing: o ? 'venue' : phoned ? 'called' : REAL ? 'tip' : 'demo',
+      tips: tips.get(key) ?? 0,
+      bookable: total > 0,
       confirmed: going.get(key) ?? 0,
       updatedAt: o?.updatedAt,
     }
@@ -121,8 +137,27 @@ export function mergeBroadcasts(feed: LiveFeed): LiveBroadcast[] {
     const m = build(undefined, o.venueId, o.matchId)
     if (m) out.push(m)
   }
+  // Real bars: anything our team or fans vouched for.
+  for (const key of new Set([...called, ...tips.keys(), ...(REAL ? feed.checks.filter((c) => c.yes > 0).map((c) => `${c.venueId}:${c.matchId}`) : [])])) {
+    const [venueId, matchId] = key.split(':')
+    if (ov.has(key) || seen.has(key) || !getMatch(matchId)) continue
+    const m = build(undefined, venueId, matchId)
+    if (m) out.push(m)
+  }
   return out
 }
+
+/** Bars that show sport but haven't spoken for this game: worth a phone call, never counted as showing it. */
+export function leadsFor(list: LiveBroadcast[], matchId: string): LiveBroadcast[] {
+  if (!REAL) return []
+  const has = new Set(list.filter((b) => b.matchId === matchId).map((b) => b.venueId))
+  const m = getMatch(matchId)
+  return VENUES.filter((v) => v.showsSport && !has.has(v.id) && m && v.sports.includes(m.sport)).map((v) => ({
+    matchId, venueId: v.id, screens: 0, mainScreen: false, sound: false, status: 'reported', verifiedMinAgo: 0, fans: 0, tablesLeft: 0,
+    listing: 'lead', lead: true, tips: 0, bookable: false, confirmed: 0, checks: NO_CHECKS, proof: proofOf('lead'),
+  }))
+}
+export const withLeads = (list: LiveBroadcast[]) => (REAL ? [...list, ...MATCHES.flatMap((m) => leadsFor(list, m.id))] : list)
 
 let cache: { v: number; list: LiveBroadcast[] } | null = null
 function merged(feed: LiveFeed): LiveBroadcast[] {
@@ -140,7 +175,7 @@ export function showingsOf(list: LiveBroadcast[], matchId: string): (Showing & {
   const agg = new Map<CityId, Showing & { confirmed: number }>()
   for (const b of list) {
     if (b.matchId !== matchId) continue
-    const city = venueById.get(b.venueId)!.city
+    const city = getVenue(b.venueId)!.city
     const cur = agg.get(city) ?? { city, venues: 0, fans: 0, confirmed: 0 }
     cur.venues++
     cur.fans += b.fans

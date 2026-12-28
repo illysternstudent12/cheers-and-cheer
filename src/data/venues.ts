@@ -87,7 +87,7 @@ export function generateBroadcasts(
         picked.push(
           ...venues
             .filter((v) => !picked.includes(v) && v.sports.includes(m.sport))
-            .sort((a, b) => b.screens - a.screens)
+            .sort((a, b) => b.screens! - a.screens!)
             .slice(0, 2 - picked.length),
         )
       }
@@ -95,7 +95,7 @@ export function generateBroadcasts(
         const r = rng(`${m.id}:${v.id}`)
         const home = v.homeOf?.find((t) => t === m.home || t === m.away)
         const fill = Math.min(1.05, 0.25 + pop * 0.45 * (0.6 + r() * 0.8) + (home ? 0.35 : 0))
-        const fans = Math.round(v.capacity * fill * 0.6)
+        const fans = Math.round(v.capacity! * fill * 0.6)
         const taken = Math.round(v.tables * Math.min(1, fill * (0.55 + r() * 0.4)))
         let watchParty: Broadcast['watchParty']
         if (home) watchParty = { name: 'Official watch party', host: hostOf(home), team: home }
@@ -103,7 +103,7 @@ export function generateBroadcasts(
         out.push({
           matchId: m.id,
           venueId: v.id,
-          screens: Math.max(1, Math.min(v.screens, Math.round(v.screens * (0.3 + pop * 0.4)))),
+          screens: Math.max(1, Math.min(v.screens!, Math.round(v.screens! * (0.3 + pop * 0.4)))),
           mainScreen: false,
           sound: false,
           status: r() < 0.82 || home ? 'verified' : 'reported',

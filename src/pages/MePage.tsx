@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { siteUrl } from '../lib/origin'
 import { Link, Navigate } from 'react-router-dom'
 import { api, type Booking, type Invite, type Party } from '../api/client'
+import { Passport } from '../components/Passport'
 import { VenueCard } from '../components/VenueCard'
 import { errText, QR, toast } from '../components/Social'
 import { getMatch, getVenue } from '../data/demo'
@@ -37,7 +38,7 @@ export function MePage() {
     if (user) load()
   }, [user, load])
 
-  if (ready && !user) return <Navigate to="/signin?next=/me&why=Sign%20in%20to%20see%20your%20bookings%20and%20watch%20parties" replace />
+  if (ready && !user) return <Navigate to="/signin?next=/me&why=Your%20tables%2C%20crews%20and%20beer%20mats%20live%20here" replace />
   if (!user || !bookings || !c) return <div className="page-loading" />
 
   const upcoming = bookings.filter((b) => b.status === 'confirmed' && Date.parse(b.matchStart) + 3 * 3_600_000 > now).sort((a, b) => a.arriveAt.localeCompare(b.arriveAt))
@@ -62,11 +63,11 @@ export function MePage() {
           <div>
             <p className="eyebrow">My nights</p>
             <h1 className="display display-sm">
-              Hey {user.name.split(' ')[0]}, <em>game on.</em>
+              Hey {user.name.split(' ')[0]}, game on.
             </h1>
           </div>
           <div className="me-account">
-            <span className="muted">{user.email}</span>
+            <span className="muted">{user.guest ? 'Guest on this phone' : user.email}</span>
             {user.role === 'venue' && (
               <Link className="btn btn-ghost btn-sm" to="/owner">
                 Venue dashboard
@@ -179,6 +180,8 @@ export function MePage() {
             </ul>
           </section>
         )}
+
+        <Passport />
 
         <section className="band-tight">
           <p className="eyebrow">Favourite bars · {c.favorites.length}</p>

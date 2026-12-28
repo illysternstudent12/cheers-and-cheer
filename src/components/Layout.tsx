@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { CITIES, DEMO_NOTICE, MATCHES, getCity } from '../data/demo'
+import { CITIES, NOTICE, MATCHES, REAL, getCity } from '../data/demo'
 import { matchTitle, showingIn, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { useShowing } from '../state/live'
 import { usePrefs } from '../state/prefs'
-import { IconCalendar, IconChevronDown, IconHome, IconPin, IconStar, IconTicket } from './Icons'
+import { IconCalendar, IconChevronDown, IconHome, IconPin, IconTicket, IconUsers } from './Icons'
 import { Toasts } from './Social'
 import { useSession } from '../state/session'
 import { STATIC_SITE } from '../api/client'
@@ -13,7 +13,7 @@ import { STATIC_SITE } from '../api/client'
 export function Wordmark({ small = false }: { small?: boolean }) {
   return (
     <span className={`wordmark${small ? ' small' : ''}`}>
-      Cheers <em>&amp;</em> Cheer
+      Cheers &amp; Cheer
     </span>
   )
 }
@@ -69,8 +69,8 @@ const NAV = [
   { to: '/', label: 'Home', icon: IconHome, end: true },
   { to: '/games', label: 'Games', icon: IconCalendar, end: false },
   { to: '/map', label: 'Bars', icon: IconPin, end: false },
-  { to: '/teams', label: 'My teams', icon: IconStar, end: false },
-  { to: '/me', label: 'My nights', icon: IconTicket, end: false, mobileOnly: true },
+  { to: '/crew', label: 'Crew', icon: IconUsers, end: false },
+  { to: '/me', label: 'My nights', icon: IconTicket, end: false },
 ]
 
 function TopNav() {
@@ -101,7 +101,7 @@ function TopNav() {
   return (
     <nav className="topnav" aria-label="Main" ref={ref} onMouseLeave={toActive}>
       <span className="topnav-ind" aria-hidden="true" />
-      {NAV.filter((n) => !n.mobileOnly).map((n) => (
+      {NAV.map((n) => (
         <NavLink
           key={n.to}
           to={n.to}
@@ -247,14 +247,16 @@ export function Layout() {
       <a href="#main" className="skip">
         Skip to content
       </a>
-      <PromoStrip />
+      {!REAL && <PromoStrip />}
       <header className={`topbar${scrolled ? ' is-scrolled' : ''}`}>
         <div className="topbar-in">
           <Link to="/" className="brand" aria-label="Cheers & Cheer home">
             <Wordmark />
-            <span className="demo-tag" title={DEMO_NOTICE}>
-              Demo
-            </span>
+            {!REAL && (
+              <span className="demo-tag" title={NOTICE}>
+                Demo
+              </span>
+            )}
           </Link>
           <TopNav />
           <div className="topbar-end">
@@ -277,15 +279,16 @@ export function Layout() {
           <div>
             <Wordmark small />
             <p className="sitefoot-tag">
-              <em>Cheer together.</em> <em className="accent">Cheers together.</em>
+              Cheer together. Cheers together.
             </p>
           </div>
           <p className="sitefoot-note">
-            {DEMO_NOTICE} Team crests are generic placeholders, not official marks. Venue names are illustrative, not real
-            partners.{' '}
+            {NOTICE} Team crests are generic placeholders, not official marks.{!REAL && ' Venue names are illustrative, not real partners.'}{' '}
             {STATIC_SITE
               ? 'This online preview runs entirely in your browser: accounts, bookings and RSVPs you make are saved only on this device and are not shared with anyone else.'
-              : 'Bookings, RSVPs and venue confirmations you make are real and stored in this app’s database.'}
+              : REAL
+                ? 'Listing a bar here doesn’t mean it works with us.'
+                : 'Bookings, RSVPs and venue confirmations you make are real and stored in this app’s database.'}
           </p>
         </div>
       </footer>

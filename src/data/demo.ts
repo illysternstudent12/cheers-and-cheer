@@ -7,7 +7,11 @@ import { VENUES, generateBroadcasts } from './venues'
  */
 export { VENUES }
 
-export const DEMO_NOTICE = 'Demo data — fixtures, times, broadcasters, venues and fan counts are illustrative.'
+/** True once a server with real fixtures and real bars has answered. */
+export let REAL = false
+/** When the real fixtures last changed */
+export let CATALOG_AT = ''
+export let NOTICE = 'Demo data — fixtures, times, broadcasters, venues and fan counts are illustrative.'
 
 export const SPORTS: Sport[] = [
   { id: 'football', name: 'Football', noun: 'football games' },
@@ -25,6 +29,7 @@ export const LEAGUES: League[] = [
   { id: 'bundesliga', name: 'Bundesliga', short: 'Bundesliga', sport: 'football', region: 'Germany' },
   { id: 'ucl', name: 'Champions League', short: 'UCL', sport: 'football', region: 'Europe' },
   { id: 'euroleague', name: 'EuroLeague', short: 'EuroLeague', sport: 'basketball', region: 'Europe' },
+  { id: 'ligat-winner', name: 'Ligat Winner', short: 'Ligat Winner', sport: 'basketball', region: 'Israel' },
   { id: 'nba', name: 'NBA', short: 'NBA', sport: 'basketball', region: 'USA' },
   { id: 'atp-finals', name: 'ATP Finals', short: 'ATP Finals', sport: 'tennis', region: 'Turin' },
   { id: 'f1', name: 'Formula 1', short: 'F1', sport: 'motorsport', region: 'World' },
@@ -113,7 +118,7 @@ function rel(min: number): Date {
   return new Date(Math.round(t / step) * step)
 }
 
-const LEAGUE_POP: Record<string, number> = { 'ligat-haal': 1.1, 'premier-league': 1, 'la-liga': 0.95, ucl: 1.3, 'serie-a': 0.55, bundesliga: 0.5, euroleague: 1.05, nba: 0.6, 'atp-finals': 0.35, f1: 0.45, nfl: 0.35 }
+const LEAGUE_POP: Record<string, number> = { 'ligat-haal': 1.1, 'premier-league': 1, 'la-liga': 0.95, ucl: 1.3, 'serie-a': 0.55, bundesliga: 0.5, euroleague: 1.05, 'ligat-winner': 0.6, nba: 0.6, 'atp-finals': 0.35, f1: 0.45, nfl: 0.35 }
 const CITY_POP: Record<CityId, number> = { 'tel-aviv': 1, jerusalem: 0.45, haifa: 0.35, london: 0.9, barcelona: 0.6, 'new-york': 0.7 }
 
 function cityWeight(league: string, city: City): number {
@@ -205,7 +210,13 @@ export const MATCHES: Match[] = FIXTURES.map((f): Match => {
 }).sort((a, b) => a.start.getTime() - b.start.getTime())
 
 const BOOST = new Map(FIXTURES.map((f) => [f.id, f.boost ?? 1]))
-export const popularity = (m: Match) => (LEAGUE_POP[m.league] ?? 0.5) * (BOOST.get(m.id) ?? 1)
+/** Teams that fill bars in Tel Aviv, used to rank real fixtures. */
+export const BIG_GAMES: Record<string, number> = {
+  'maccabi-tel-aviv': 1.5, 'hapoel-tel-aviv': 1.4, 'maccabi-bc': 1.5, 'hapoel-bc': 1.4, 'beitar-jerusalem': 1.2, 'maccabi-haifa': 1.25, 'hapoel-beer-sheva': 1.15,
+  arsenal: 1.35, liverpool: 1.4, 'man-city': 1.35, 'man-united': 1.4, chelsea: 1.3, tottenham: 1.15, 'real-madrid': 1.55, barcelona: 1.55, atletico: 1.15,
+  inter: 1.2, milan: 1.2, juventus: 1.2, napoli: 1.1, bayern: 1.3, dortmund: 1.15, psg: 1.3, lakers: 1.3, warriors: 1.3, celtics: 1.2, knicks: 1.2,
+}
+export const popularity = (m: Match) => (LEAGUE_POP[m.league] ?? 0.5) * (REAL ? (BIG_GAMES[m.home ?? ''] ?? 0.7) * (BIG_GAMES[m.away ?? ''] ?? 0.7) : (BOOST.get(m.id) ?? 1))
 
 const HOSTS: Record<string, string> = { 'maccabi-tel-aviv': 'Yellow Wave TLV', 'maccabi-bc': 'Yellow Wave TLV', 'hapoel-tel-aviv': 'Red End Ultras', 'hapoel-bc': 'Red End Ultras', 'beitar-jerusalem': 'Gate 12 Club', 'maccabi-haifa': 'Green Apes Haifa', arsenal: 'North Bank Exiles', barcelona: 'Penya del Born', knicks: 'Garden Faithful' }
 
@@ -233,14 +244,49 @@ export const BROADCASTS = generateBroadcasts(
 
 /* ------------------------------- lookups ------------------------------- */
 
-const teamById = new Map(TEAMS.map((t) => [t.id, t]))
+let teamById = new Map(TEAMS.map((t) => [t.id, t]))
 const leagueById = new Map(LEAGUES.map((l) => [l.id, l]))
 const cityById = new Map(CITIES.map((c) => [c.id, c]))
-const matchById = new Map(MATCHES.map((m) => [m.id, m]))
-const venueById = new Map(VENUES.map((v) => [v.id, v]))
+let matchById = new Map(MATCHES.map((m) => [m.id, m]))
+let venueById = new Map(VENUES.map((v) => [v.id, v]))
 
 export const getTeam = (id?: string): Team | undefined => (id ? teamById.get(id) : undefined)
 export const getLeague = (id: string): League => leagueById.get(id)!
 export const getCity = (id: CityId): City => cityById.get(id)!
 export const getMatch = (id: string): Match | undefined => matchById.get(id)
 export const getVenue = (id: string): Venue | undefined => venueById.get(id)
+
+/* ------------------------------ real data ------------------------------ */
+
+export type WireMatch = Pick<Match, 'id' | 'sport' | 'league' | 'home' | 'away' | 'stage' | 'state' | 'score'> & { start: string }
+export interface Catalog {
+  real: true
+  at: string
+  teams: Team[]
+  matches: WireMatch[]
+  venues: Venue[]
+}
+
+const ALL = { sports: [...SPORTS], leagues: [...LEAGUES], cities: [...CITIES] }
+
+/** Swaps the demo schedule for real fixtures and bars, in place, so every module that imported it sees the change. */
+export function installCatalog(c: Catalog) {
+  const demoTeams = REAL ? [] : TEAMS.splice(0)
+  const teams = new Map([...demoTeams.filter((t) => ['nba', 'nfl'].includes(t.league)), ...TEAMS.splice(0), ...c.teams].map((t) => [t.id, t]))
+  REAL = true
+  CATALOG_AT = c.at
+  NOTICE = 'Games come from TheSportsDB and bar locations from OpenStreetMap contributors. Kick-off times can move, so check before you go.'
+  TEAMS.push(...teams.values())
+  MATCHES.splice(0, Infinity, ...c.matches.map((m): Match => ({ ...m, start: new Date(m.start), durationMin: DURATION[m.sport], broadcast: '', showings: [], final: [0, 0] })))
+  MATCHES.sort((a, b) => a.start.getTime() - b.start.getTime())
+  VENUES.splice(0, Infinity, ...c.venues)
+  BROADCASTS.splice(0)
+  CITIES.splice(0, Infinity, ...ALL.cities.filter((x) => c.venues.some((v) => v.city === x.id)))
+  const played = new Set(MATCHES.map((m) => m.sport))
+  SPORTS.splice(0, Infinity, ...ALL.sports.filter((s) => played.has(s.id)))
+  const leagues = new Set(MATCHES.map((m) => m.league))
+  LEAGUES.splice(0, Infinity, ...ALL.leagues.filter((l) => leagues.has(l.id)))
+  teamById = new Map(TEAMS.map((t) => [t.id, t]))
+  matchById = new Map(MATCHES.map((m) => [m.id, m]))
+  venueById = new Map(VENUES.map((v) => [v.id, v]))
+}

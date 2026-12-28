@@ -89,6 +89,19 @@ function sha256(msg: Uint8Array): Uint8Array {
   return out
 }
 
+/** Only the parts of createHash the API uses. */
+export function createHash(_algo: string) {
+  let data = new Uint8Array()
+  const h = {
+    update(s: string) {
+      data = new TextEncoder().encode(s)
+      return h
+    },
+    digest: () => sha256(data),
+  }
+  return h
+}
+
 export function scryptSync(pw: string, salt: string, keylen: number) {
   const enc = new TextEncoder()
   let block = sha256(enc.encode(`${salt}:${pw}`))

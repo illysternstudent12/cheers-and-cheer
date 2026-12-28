@@ -2,11 +2,13 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { FanStack, PartyBadge, Roundel, ScreensBadge, SoundBadge, VerifiedBadge } from '../components/Badges'
 import { StatusPill } from '../components/Countdown'
 import { Crest, Monogram } from '../components/Crest'
+import { NotListed } from '../components/NotListed'
+import { CheckSheet, ProofPanel } from '../components/Proof'
 import { Disclosure } from '../components/Disclosure'
 import { IconArrowLeft, IconBeer, IconClock, IconPin, IconStar, IconTv, IconUsers, SportIcon } from '../components/Icons'
 import { MapView } from '../components/MapView'
 import { VenueArt } from '../components/VenueArt'
-import { getCity, getLeague, getTeam, getVenue } from '../data/demo'
+import { REAL, getCity, getLeague, getMatch, getTeam, getVenue } from '../data/demo'
 import { ATMOSPHERES } from '../data/venues'
 import { liveState, matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
@@ -33,7 +35,7 @@ export function VenuePage() {
   const prefs = usePrefs()
   const list = useBroadcasts()
   const authed = useAuthed()
-  const [sheet, setSheet] = useState<'book' | 'party' | null>(null)
+  const [sheet, setSheet] = useState<'book' | 'party' | 'check' | null>(null)
   // Deep links: ?book=1 opens the reservation, ?party=1 the watch-party form.
   const wants = params.get('book') === '1' ? 'book' : params.get('party') === '1' ? 'party' : null
   useEffect(() => {
@@ -43,10 +45,12 @@ export function VenuePage() {
   if (!v) return <NotFound what="venue" />
 
   const city = getCity(v.city)
-  const vibe = ATMOSPHERES.find((a) => a.id === v.atmosphere)!
+  const vibe = ATMOSPHERES.find((a) => a.id === v.atmosphere)
   const schedule = venueSchedule(list, v.id, now)
   const focusId = params.get('match') ?? schedule[0]?.m.id
   const focus = schedule.find((s) => s.m.id === focusId)
+  // Asked about a game this bar hasn't listed: say so, and offer to change it.
+  const wanted = focus ? undefined : getMatch(focusId ?? '')
   const dist = v.city === prefs.city ? distanceKm(origin, v) : undefined
 
   const byDay = new Map<string, { b: LiveBroadcast; m: Match }[]>()
@@ -79,32 +83,60 @@ export function VenuePage() {
               </div>
               <p className="vh-tagline">{v.tagline}</p>
               <ul className="vh-facts">
-                <li>
+                {v.rating && <li>
                   <IconStar size={15} filled /> <b>{v.rating.toFixed(1)}</b> <span>({v.reviews})</span>
-                </li>
-                <li>
+                </li>}
+                {vibe && <li>
                   <span className={`vibe vibe-${v.atmosphere}`}>{vibe.label}</span>
-                </li>
-                <li className="vh-price" aria-label={`Price level ${v.priceLevel} of 3`}>
+                </li>}
+                {v.priceLevel && <li className="vh-price" aria-label={`Price level ${v.priceLevel} of 3`}>
                   <span className="price-dots" aria-hidden="true">
                     {[1, 2, 3].map((n) => (
-                      <i key={n} className={n <= v.priceLevel ? 'on' : ''} />
+                      <i key={n} className={n <= v.priceLevel! ? 'on' : ''} />
                     ))}
                   </span>
                   <span>{['', 'Budget', 'Mid-range', 'Premium'][v.priceLevel]}</span>
-                </li>
+                </li>}
                 {dist !== undefined && (
                   <li>
                     <IconPin size={15} /> {fmtKm(dist)} <span>from {origin.gps ? 'you' : 'centre'}</span>
                   </li>
                 )}
-                <li>
-                  <IconTv size={15} /> {v.screens} screens
-                </li>
-                <li>
-                  <IconClock size={15} /> {v.hours}
-                </li>
+                {v.screens && (
+                  <li>
+                    <IconTv size={15} /> {v.screens} screens
+                  </li>
+                )}
+                {v.hours && (
+                  <li>
+                    <IconClock size={15} /> {v.hours}
+                  </li>
+                )}
+                {v.showsSport && (
+                  <li>
+                    <IconTv size={15} /> Shows sport
+                  </li>
+                )}
               </ul>
+              {(v.address || v.phone || v.link) && (
+                <div className="vh-contact">
+                  {v.address && (
+                    <a className="btn btn-ghost btn-sm" href={`https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`} target="_blank" rel="noreferrer">
+                      Directions to {v.address}
+                    </a>
+                  )}
+                  {v.phone && (
+                    <a className="btn btn-ghost btn-sm" href={`tel:${v.phone.replace(/[^+\d]/g, '')}`}>
+                      Call {v.phone}
+                    </a>
+                  )}
+                  {v.link && (
+                    <a className="btn btn-ghost btn-sm" href={v.link} target="_blank" rel="noreferrer">
+                      {v.linkLabel}
+                    </a>
+                  )}
+                </div>
+              )}
               {v.homeOf && (
                 <p className="vh-home">
                   {v.homeOf
@@ -119,15 +151,23 @@ export function VenuePage() {
                 </p>
               )}
 
-              {focus ? (
+              {wanted && statusOf(wanted, now) !== 'finished' ? (
+                <NotListed m={wanted} venue={v} onCheck={() => setSheet('check')} />
+              ) : focus ? (
                 <FocusCard b={focus.b} m={focus.m} venue={v} onBook={() => setSheet('book')} onParty={() => setSheet('party')} />
               ) : (
-                <p className="muted">No games scheduled here in the next week.</p>
+                <NoGames venue={v} />
               )}
             </div>
           </div>
         </div>
       </section>
+
+      {focus && (
+        <div className="wrap">
+          <ProofPanel b={focus.b} m={focus.m} venue={v} />
+        </div>
+      )}
 
       <section className="band">
         <div className="wrap vp-grid">
@@ -136,6 +176,7 @@ export function VenuePage() {
             <h2 className="h2">
               What’s <em>on.</em>
             </h2>
+            {byDay.size === 0 && <p className="muted">Nothing confirmed here yet.</p>}
             <div className="vsched">
               {[...byDay.entries()].map(([k, list]) => (
                 <div key={k} className="vsched-day">
@@ -144,7 +185,7 @@ export function VenuePage() {
                     {list.map(({ b, m }) => (
                       <li key={m.id} className={`vsched-row${m.id === focus?.m.id ? ' on' : ''}`}>
                         <Link to={`/venue/${v.id}?match=${m.id}`} replace className="vsched-link">
-                          <span className="vsched-time">{statusOf(m, now) === 'live' ? liveState(m, now).clock : fmtTime(m.start)}</span>
+                          <span className="vsched-time">{statusOf(m, now) === 'live' ? liveState(m, now).clock || 'Live' : fmtTime(m.start)}</span>
                           <SportIcon sport={m.sport} size={16} className="vsched-icon" />
                           <span className="vsched-title">
                             {matchTitle(m)}
@@ -153,7 +194,7 @@ export function VenuePage() {
                           <span className="vsched-flags">
                             {b.sound && <span className="flag">Sound</span>}
                             {b.watchParty && <span className="flag flag-party">Party</span>}
-                            <span className="vsched-fans">{b.fans}</span>
+                            <span className="vsched-fans">{REAL ? `${b.proof.pct}%` : b.fans}</span>
                           </span>
                         </Link>
                       </li>
@@ -165,7 +206,7 @@ export function VenuePage() {
           </div>
 
           <div className="vp-side">
-            <Disclosure title="The room" icon={<IconTv size={18} />} defaultOpen>
+            {v.description && <><Disclosure title="The room" icon={<IconTv size={18} />} defaultOpen>
               <p>{v.description}</p>
               <p>
                 {v.screens} screens{v.bigScreen ? `, plus a ${v.bigScreen}` : ''}. Seats around {v.capacity}, {v.tables} bookable tables.
@@ -182,7 +223,7 @@ export function VenuePage() {
                 {v.accessible ? 'Step-free access and accessible toilet.' : 'Steps at the entrance — call ahead if you need help.'}{' '}
                 {v.terrace ? 'Outdoor terrace with a screen.' : 'Indoor only.'}
               </p>
-            </Disclosure>
+            </Disclosure></>}
             {v.homeOf && (
               <Disclosure title="Supporters" icon={<IconUsers size={18} />}>
                 <p>
@@ -203,16 +244,36 @@ export function VenuePage() {
                 <IconPin size={15} /> Open on the map
               </Link>
             </div>
-            <p className="fine">Demo venue — name, details and photos are illustrative.</p>
+            <p className="fine">
+              {REAL ? (
+                <>
+                  The picture is an illustration. Location from OpenStreetMap contributors. Is this your bar? <Link to="/join?venue=1">Take it over</Link> with your code.
+                </>
+              ) : (
+                'Demo venue. Name, details and picture are illustrative.'
+              )}
+            </p>
           </div>
         </div>
       </section>
+      {wanted && sheet === 'check' && <CheckSheet onClose={() => setSheet(null)} m={wanted} venue={v} />}
       {focus && (
         <>
           {sheet === 'book' && <BookingSheet open onClose={() => setSheet(null)} venue={v} match={focus.m} />}
           {sheet === 'party' && <PartySheet open onClose={() => setSheet(null)} venue={v} match={focus.m} />}
         </>
       )}
+    </div>
+  )
+}
+
+function NoGames({ venue }: { venue: Venue }) {
+  return (
+    <div className="focus">
+      <p>{venue.showsSport ? 'This bar shows sport, but nobody has confirmed a game yet.' : 'No games listed here yet.'} Pick a game to ask about.</p>
+      <Link to="/games" className="btn btn-ghost btn-block">
+        Choose a game
+      </Link>
     </div>
   )
 }
@@ -274,12 +335,20 @@ function FocusCard({
       )}
       <div className="focus-foot">
         <FanStack fans={b.fans} confirmed={b.confirmed} capacity={capacity} />
-        <span className={`avail avail-${av.key}`}>{av.label}</span>
+        {b.bookable && <span className={`avail avail-${av.key}`}>{av.label}</span>}
       </div>
       {mine ? (
         <Link to={`/ticket/${mine.code}`} className="btn btn-book btn-book-held btn-block">
           Your table is booked · {mine.code}
         </Link>
+      ) : !b.bookable ? (
+        venue.phone ? (
+          <a className="btn btn-book btn-block" href={`tel:${venue.phone.replace(/[^+\d]/g, '')}`}>
+            Call to save a table
+          </a>
+        ) : (
+          <p className="fine">This bar doesn’t take bookings here yet. Walk in early.</p>
+        )
       ) : (
         <button
           className="btn btn-book btn-block"

@@ -63,6 +63,9 @@ export interface Match {
   aliases?: string[]
   /** Pre-set final score used to simulate live/finished states in the demo */
   final: [number, number]
+  /** Real fixtures only: what the results feed says, if anything */
+  state?: 'upcoming' | 'live' | 'finished'
+  score?: [number, number] | null
 }
 
 export type MatchStatus = 'upcoming' | 'live' | 'finished'
@@ -76,29 +79,40 @@ export interface Venue {
   area: string
   lat: number
   lng: number
-  atmosphere: Atmosphere
   /** Short editorial line */
   tagline: string
-  description: string
-  screens: number
-  /** e.g. "4m projector" — the room's hero screen */
-  bigScreen?: string
-  capacity: number
+  /** Tables fans can book in the app; 0 until a real bar sets its own number */
   tables: number
   sports: SportId[]
-  /** Teams whose supporters call this place home */
-  homeOf?: string[]
-  kitchen: string
-  drinks: string
-  terrace: boolean
-  accessible: boolean
-  priceLevel: 1 | 2 | 3
-  rating: number
-  reviews: number
-  hours: string
-  est: number
   /** Index into the illustration palette */
   look: number
+  /*
+   * Everything below is known for the demo bars. For real bars it is filled in
+   * only when we actually know it, and the app leaves out what's missing.
+   */
+  atmosphere?: Atmosphere
+  description?: string
+  screens?: number
+  /** e.g. "4m projector" — the room's hero screen */
+  bigScreen?: string
+  capacity?: number
+  /** Teams whose supporters call this place home */
+  homeOf?: string[]
+  kitchen?: string
+  drinks?: string
+  terrace?: boolean
+  accessible?: boolean
+  priceLevel?: 1 | 2 | 3
+  rating?: number
+  reviews?: number
+  hours?: string
+  est?: number
+  address?: string
+  phone?: string
+  link?: string
+  linkLabel?: string
+  /** Public sources say this bar shows games (not which ones) */
+  showsSport?: boolean
 }
 
 export interface WatchParty {

@@ -1,11 +1,12 @@
-import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto'
 import express, { type NextFunction, type Request, type Response } from 'express'
-import { BROADCASTS, getMatch, getVenue } from '../src/data/demo'
+import { BROADCASTS, CATALOG_AT, REAL, getMatch, getVenue } from '../src/data/demo'
 import { MAX_PARTY, SLOT_OFFSETS, makeCode, slotPlan, tablesFor } from '../src/lib/booking'
 import { matchTitle } from '../src/lib/match'
 import { CHECK_FRESH_MIN, CHECK_OPENS_MIN, CHECK_RADIUS_KM } from '../src/lib/proof'
 import { distanceKm } from '../src/lib/geo'
 import { type DB, nowIso, tx } from './db'
+import type { Catalog } from '../src/data/demo'
 
 /* ===================================================================== */
 /* Helpers                                                               */
@@ -27,7 +28,7 @@ declare module 'express-serve-static-core' {
 }
 
 const COOKIE = 'cc_sid'
-const SESSION_DAYS = 30
+const SESSION_DAYS = 180
 
 class HttpError extends Error {
   status: number
@@ -81,6 +82,17 @@ function publicUser(u: User) {
   return { id: u.id, email: guest ? '' : u.email, guest, name: u.name, role: u.role, venueId: u.venue_id, prefs: u.prefs ? JSON.parse(u.prefs) : null }
 }
 
+/** With real bars a listing can also start with our team's phone call, a fan's tip, or a fan in the room. */
+function vouchedFor(db: DB, venueId: string, matchId: string) {
+  return !!db
+    .prepare(
+      `SELECT 1 FROM staff_listings WHERE venue_id = ?1 AND match_id = ?2
+       UNION ALL SELECT 1 FROM screen_tips WHERE venue_id = ?1 AND match_id = ?2
+       UNION ALL SELECT 1 FROM screen_checks WHERE venue_id = ?1 AND match_id = ?2 AND showing = 1 LIMIT 1`,
+    )
+    .get(venueId, matchId)
+}
+
 /** Is this game shown at this venue right now (generated listing or owner-confirmed)? */
 function broadcastFor(db: DB, venueId: string, matchId: string) {
   const ov = db.prepare('SELECT * FROM broadcast_overrides WHERE venue_id = ? AND match_id = ?').get(venueId, matchId) as
@@ -88,7 +100,7 @@ function broadcastFor(db: DB, venueId: string, matchId: string) {
     | undefined
   const gen = BROADCASTS.find((b) => b.venueId === venueId && b.matchId === matchId)
   if (ov?.status === 'hidden') return undefined
-  if (!gen && !ov) return undefined
+  if (!gen && !ov && !(REAL && vouchedFor(db, venueId, matchId))) return undefined
   return { gen, ov }
 }
 
@@ -118,7 +130,17 @@ function availability(db: DB, venueId: string, matchId: string) {
 /* App                                                                   */
 /* ===================================================================== */
 
-export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
+export interface ApiOptions {
+  secureCookies?: boolean
+  /** Real mode: the fixtures and bars the app should load instead of its demo data */
+  catalog?: () => Catalog | null
+  /** Real mode: opens the team page (/team). Without it, the team page stays shut. */
+  teamKey?: string
+  /** Calendar used to group a bar's bookings into days */
+  timeZone?: string
+}
+
+export function createApi(db: DB, opts: ApiOptions = {}) {
   const api = express.Router()
   api.use(express.json({ limit: '32kb' }))
 
@@ -179,6 +201,23 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
     attempts.set(key, { n: fresh ? 1 : a!.n + 1, until: Date.now() + 10 * 60_000 })
   }
 
+  /** At most `max` calls per hour for each key, so one person can't flood the city. */
+  const usage = new Map<string, { n: number; until: number }>()
+  const limit = (key: string, max: number) => {
+    const t = Date.now()
+    const u = usage.get(key)
+    if (!u || u.until < t) {
+      if (usage.size > 5000) usage.clear()
+      usage.set(key, { n: 1, until: t + 3_600_000 })
+    } else if (++u.n > max) throw new HttpError(429, 'That’s a lot in one hour. Take a break and try again later.')
+  }
+
+  /* ----------------------------- catalog ------------------------------ */
+
+  api.get('/catalog', (_req, res) => {
+    res.json(opts.catalog?.() ?? { real: false })
+  })
+
   /* ------------------------------ auth -------------------------------- */
 
   api.get('/auth/me', (req, res) => {
@@ -214,6 +253,7 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
 
   /** One tap in: a name is enough to book, join and report. */
   api.post('/auth/guest', (req, res) => {
+    limit(`guest:${req.ip}`, 40)
     const name = text(req.body.name, 60, 'Name', true)
     const r = db
       .prepare('INSERT INTO users (email, name, pw, role, created_at) VALUES (?, ?, ?, ?, ?)')
@@ -285,12 +325,15 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
          FROM screen_requests GROUP BY venue_id, match_id`,
       )
       .all()
+    const tips = REAL ? db.prepare('SELECT venue_id AS venueId, match_id AS matchId, COUNT(*) AS fans FROM screen_tips GROUP BY venue_id, match_id').all() : []
+    const called = REAL ? db.prepare('SELECT venue_id AS venueId, match_id AS matchId FROM staff_listings').all() : []
     let mine = null
     if (req.user) {
       const uid = req.user.id
       mine = {
         checks: db.prepare('SELECT venue_id AS venueId, match_id AS matchId, showing FROM screen_checks WHERE user_id = ?').all(uid),
         requests: db.prepare('SELECT venue_id AS venueId, match_id AS matchId, guests FROM screen_requests WHERE user_id = ?').all(uid),
+        tips: db.prepare('SELECT venue_id AS venueId, match_id AS matchId FROM screen_tips WHERE user_id = ?').all(uid),
         going: db.prepare('SELECT match_id AS matchId, venue_id AS venueId FROM going WHERE user_id = ?').all(uid),
         favorites: (db.prepare('SELECT venue_id FROM fav_venues WHERE user_id = ?').all(uid) as { venue_id: string }[]).map((r) => r.venue_id),
         bookings: db
@@ -298,7 +341,7 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
           .all(uid),
       }
     }
-    res.json({ overrides, going, booked, settings, checks, requests, mine, at: nowIso() })
+    res.json({ overrides, going, booked, settings, checks, requests, tips, called, mine, catalogAt: CATALOG_AT, at: nowIso() })
   })
 
   /* --------------------------- availability --------------------------- */
@@ -346,6 +389,8 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
     const note = text(req.body.note, 280, 'Note')
     if (m.start.getTime() + m.durationMin * 60_000 < Date.now()) throw bad('This game has finished.')
     if (!broadcastFor(db, venueId, matchId)) throw bad('This venue isn’t showing that game.')
+
+    if (REAL && !venueTables(db, venueId)) throw new HttpError(409, `${v.name} doesn’t take bookings here yet. Give them a call.`)
 
     const out = tx(db, () => {
       const dup = db
@@ -458,7 +503,7 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
       .get(req.user!.id, v.id, m.id)
     let presence: 'gps' | 'ticket' | 'demo'
     if (ticket) presence = 'ticket'
-    else if (req.body.demo === true) presence = 'demo' // the demo bars don't exist, so nobody can stand in one
+    else if (!REAL && req.body.demo === true) presence = 'demo' // the demo bars don't exist, so nobody can stand in one
     else {
       const lat = req.body.lat
       const lng = req.body.lng
@@ -484,6 +529,7 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
     if (!v || !m) throw bad('Unknown venue or game.')
     if (m.start.getTime() < Date.now()) throw bad('This game has already started.')
     if (broadcastFor(db, v.id, m.id)) throw new HttpError(409, `${v.name} is already showing it.`)
+    limit(`ask:${req.user!.id}`, 30)
     const guests = Number(req.body.guests)
     if (!Number.isInteger(guests) || guests < 1 || guests > MAX_PARTY) throw bad(`Group size must be 1–${MAX_PARTY}.`)
     db.prepare(
@@ -499,6 +545,57 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
       String(req.params.venueId),
       String(req.params.matchId),
     )
+    res.json({ ok: true })
+  })
+
+  /* ------------------------------ tips -------------------------------- */
+  // "They always show it": counts for little until someone inside confirms.
+
+  api.post('/tips', auth, (req, res) => {
+    const v = getVenue(String(req.body.venueId ?? ''))
+    const m = getMatch(String(req.body.matchId ?? ''))
+    if (!v || !m) throw bad('Unknown venue or game.')
+    if (m.start.getTime() + m.durationMin * 60_000 < Date.now()) throw bad('This game has finished.')
+    limit(`tip:${req.user!.id}`, 15)
+    db.prepare('INSERT OR IGNORE INTO screen_tips (user_id, venue_id, match_id, created_at) VALUES (?, ?, ?, ?)').run(req.user!.id, v.id, m.id, nowIso())
+    res.status(201).json({ ok: true })
+  })
+
+  api.delete('/tips/:venueId/:matchId', auth, (req, res) => {
+    db.prepare('DELETE FROM screen_tips WHERE user_id = ? AND venue_id = ? AND match_id = ?').run(req.user!.id, String(req.params.venueId), String(req.params.matchId))
+    res.json({ ok: true })
+  })
+
+  /* ---------------------------- team page ------------------------------ */
+  // For the people running the pilot: bar codes, and games confirmed by phone.
+
+  const team = (req: Request, _res: Response, next: NextFunction) => {
+    if (!opts.teamKey) return next(new HttpError(404, 'The team page isn’t switched on for this server.'))
+    const key = `team:${req.ip}`
+    throttle(key)
+    const a = createHash('sha256').update(String(req.headers['x-team-key'] ?? '')).digest()
+    const b = createHash('sha256').update(opts.teamKey).digest()
+    if (!timingSafeEqual(a, b)) {
+      fail(key)
+      return next(new HttpError(401, 'That’s not the team password.'))
+    }
+    next()
+  }
+
+  api.get('/team/bars', team, (_req, res) => {
+    res.json({
+      codes: db
+        .prepare('SELECT c.venue_id AS venueId, c.code, c.used_by IS NOT NULL AS used, u.name AS owner FROM venue_claims c LEFT JOIN users u ON u.id = c.used_by')
+        .all(),
+    })
+  })
+
+  api.put('/team/listing', team, (req, res) => {
+    const v = getVenue(String(req.body.venueId ?? ''))
+    const m = getMatch(String(req.body.matchId ?? ''))
+    if (!v || !m) throw bad('Unknown venue or game.')
+    if (req.body.on) db.prepare('INSERT OR IGNORE INTO staff_listings (venue_id, match_id, created_at) VALUES (?, ?, ?)').run(v.id, m.id, nowIso())
+    else db.prepare('DELETE FROM staff_listings WHERE venue_id = ? AND match_id = ?').run(v.id, m.id)
     res.json({ ok: true })
   })
 
@@ -656,7 +753,7 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
     if (!m) throw new HttpError(404, 'Unknown game.')
     const status = req.body.status === 'hidden' ? 'hidden' : 'verified'
     const screens = Math.round(Number(req.body.screens))
-    if (!Number.isFinite(screens) || screens < 1 || screens > v.screens) throw bad(`Screens must be between 1 and ${v.screens}.`)
+    if (!Number.isFinite(screens) || screens < 1 || screens > (v.screens ?? 30)) throw bad(`Screens must be between 1 and ${v.screens ?? 30}.`)
     const sound = req.body.sound ? 1 : 0
     tx(db, () => {
       // One soundtrack per room: turning sound on here mutes overlapping games.
@@ -753,20 +850,12 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
     const guests = visits.size
     const repeat = [...visits.values()].filter((n) => n > 1).length
 
+    // The bar's own calendar day, wherever the server runs.
+    const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone: opts.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
     const days: { day: string; bookings: number; covers: number; attended: number }[] = []
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
     for (let i = -13; i <= 7; i++) {
-      const d = new Date(today)
-      d.setDate(d.getDate() + i)
-      // Local calendar day (not UTC), matching how the venue reads its week.
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-      const local = (iso: string) => {
-        const x = new Date(iso)
-        x.setHours(0, 0, 0, 0)
-        return x.getTime() === d.getTime()
-      }
-      const list = active.filter((r) => local(r.match_start))
+      const key = dayOf.format(Date.now() + i * 86_400_000)
+      const list = active.filter((r) => dayOf.format(new Date(r.match_start)) === key)
       days.push({
         day: key,
         bookings: list.length,
@@ -815,7 +904,7 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
 }
 
 /** Express app wrapper (used by the dev plugin and the production server). */
-export function createApp(db: DB, opts: { secureCookies?: boolean } = {}) {
+export function createApp(db: DB, opts: ApiOptions = {}) {
   const app = express()
   app.disable('x-powered-by')
   app.set('trust proxy', 'loopback')

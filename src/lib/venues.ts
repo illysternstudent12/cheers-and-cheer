@@ -32,7 +32,7 @@ export interface VenueFilters {
   avail: boolean
   verified: boolean
   vibes: Atmosphere[]
-  sort: 'distance' | 'fans' | 'tables'
+  sort: 'distance' | 'fans' | 'tables' | 'proof'
 }
 
 export const DEFAULT_VENUE_FILTERS: VenueFilters = {
@@ -83,14 +83,14 @@ export function venueRows(list: LiveBroadcast[], city: CityId, origin: LatLng, n
 export function filterRows(rows: VenueRow[], f: VenueFilters): VenueRow[] {
   const out = rows.filter((r) => {
     if (f.dist && r.distance > f.dist) return false
-    if (f.vibes.length && !f.vibes.includes(r.venue.atmosphere)) return false
+    if (f.vibes.length && !(r.venue.atmosphere && f.vibes.includes(r.venue.atmosphere))) return false
     if (f.sound && !r.broadcast?.sound) return false
     if (f.avail && !(r.broadcast && r.broadcast.tablesLeft > 0)) return false
     if (f.verified && r.broadcast?.listing !== 'venue') return false
     return true
   })
   const key = (r: VenueRow) =>
-    f.sort === 'fans' ? -(r.broadcast?.fans ?? 0) : f.sort === 'tables' ? -(r.broadcast?.tablesLeft ?? -1) : r.distance
+    f.sort === 'proof' ? -(r.broadcast?.proof.pct ?? 0) + r.distance : f.sort === 'fans' ? -(r.broadcast?.fans ?? 0) : f.sort === 'tables' ? -(r.broadcast?.tablesLeft ?? -1) : r.distance
   return out.sort((a, b) => key(a) - key(b))
 }
 

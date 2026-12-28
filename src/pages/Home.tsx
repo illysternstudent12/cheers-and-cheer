@@ -1,82 +1,49 @@
-import { useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { AskBar } from '../components/AskBar'
+import { Crest } from '../components/Crest'
+import { IconChevron, IconStar, SportIcon } from '../components/Icons'
+import { InstallCard } from '../components/Install'
 import { MatchCard } from '../components/MatchCard'
-import { Crowd, FeaturedGame, ScoreTicker, TvWall } from '../components/TvWall'
-import { SearchBox } from '../components/SearchBox'
+import { Pint } from '../components/Pint'
+import { ProofPint, proofLine } from '../components/Proof'
+import { TheyPutItOn } from '../components/PutItOn'
 import { Sheet } from '../components/Sheet'
 import { TeamPicker } from '../components/TeamPicker'
-import { Crest } from '../components/Crest'
-import { IconChevron, IconStar, IconUsers, IconVerified, IconSearch, SportIcon } from '../components/Icons'
-import { useBroadcasts } from '../state/live'
-import { DEMO_NOTICE, MATCHES, SPORTS, getCity, getMatch, getTeam, getVenue } from '../data/demo'
+import { Crowd, TvWall } from '../components/TvWall'
 import { VenueCard } from '../components/VenueCard'
+import { MATCHES, SPORTS, getCity, getMatch, getTeam, getVenue, popularity } from '../data/demo'
+import { liveState, matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
-import { distanceKm, type VenueRow } from '../lib/venues'
-import { showingIn, statusOf } from '../lib/match'
 import { recommend, trending } from '../lib/recommend'
-import { POPULAR_SEARCHES } from '../lib/search'
-import { useMinute } from '../lib/time'
+import { fmtTime, relativeDay, useMinute } from '../lib/time'
+import { distanceKm, type VenueRow } from '../lib/venues'
+import { useBroadcasts } from '../state/live'
 import { usePrefs } from '../state/prefs'
+import type { Match } from '../types'
+import { EXAMPLES } from './AskPage'
 
 export function Home() {
   const now = useMinute()
   const prefs = usePrefs()
+  const nav = useNavigate()
   const [picking, setPicking] = useState(false)
   const [cheer, setCheer] = useState(false)
-  const tavern = useRef<HTMLElement>(null)
-  const frame = useRef(0)
-  // Pointer parallax: written straight to CSS variables, no re-render.
-  const onMove = (e: PointerEvent<HTMLElement>) => {
-    if (e.pointerType !== 'mouse') return
-    const el = tavern.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    const x = ((e.clientX - r.left) / r.width) * 2 - 1
-    const y = ((e.clientY - r.top) / r.height) * 2 - 1
-    cancelAnimationFrame(frame.current)
-    frame.current = requestAnimationFrame(() => {
-      el.style.setProperty('--mx', x.toFixed(3))
-      el.style.setProperty('--my', y.toFixed(3))
-    })
-  }
-  const resetMove = () => {
-    cancelAnimationFrame(frame.current)
-    tavern.current?.style.setProperty('--mx', '0')
-    tavern.current?.style.setProperty('--my', '0')
-    setCheer(false)
-  }
   const city = getCity(prefs.city)
-
-  const live = useMemo(() => MATCHES.filter((m) => statusOf(m, now) === 'live'), [now])
-  const recs = useMemo(() => recommend(prefs, now, 6), [prefs, now])
-  const hot = useMemo(() => trending(prefs.city, now, 6), [prefs.city, now])
-  const nextUp = useMemo(
-    () =>
-      MATCHES.filter((m) => statusOf(m, now) === 'upcoming' && m.start.getTime() - now < 30 * 3_600_000)
-        .filter((m) => showingIn(m, prefs.city))
-        .slice(0, 6),
-    [now, prefs.city],
-  )
-  const fansOut = useMemo(
-    () =>
-      MATCHES.filter((m) => statusOf(m, now) !== 'finished' && m.start.getTime() - now < 12 * 3_600_000).reduce(
-        (n, m) => n + (showingIn(m, prefs.city)?.fans ?? 0),
-        0,
-      ),
-    [now, prefs.city],
-  )
-  const hasFavs = prefs.favTeams.length + prefs.favLeagues.length > 0
-  const featured = useMemo(
-    () =>
-      MATCHES.filter((m) => statusOf(m, now) !== 'finished' && m.start.getTime() - now < 30 * 3_600_000 && m.home)
-        .map((m) => ({ m, fans: showingIn(m, prefs.city)?.fans ?? 0 }))
-        .sort((a, b) => b.fans - a.fans)
-        .slice(0, 3)
-        .map((x) => x.m),
-    [now, prefs.city],
-  )
   const origin = useOrigin()
   const list = useBroadcasts()
+
+  const recs = useMemo(() => recommend(prefs, now, 6), [prefs, now])
+  const hot = useMemo(() => trending(prefs.city, now, 6), [prefs.city, now])
+  const hasFavs = prefs.favTeams.length + prefs.favLeagues.length > 0
+  const tonight = useMemo(
+    () =>
+      MATCHES.filter((m) => statusOf(m, now) !== 'finished' && m.start.getTime() - now < 30 * 3_600_000)
+        .sort((a, b) => popularity(b) - popularity(a))
+        .slice(0, 5)
+        .sort((a, b) => a.start.getTime() - b.start.getTime()),
+    [now],
+  )
   const parties = useMemo(
     () =>
       list.filter((b) => b.watchParty)
@@ -87,106 +54,82 @@ export function Home() {
         .map(({ b, m, v }): VenueRow => ({ venue: v, broadcast: b, match: m, distance: distanceKm(origin, v) })),
     [list, prefs.city, now, origin.lat, origin.lng], // eslint-disable-line
   )
+  const go = (q: string) => nav(`/ask?q=${encodeURIComponent(q)}`)
 
   return (
     <>
-      {/* ---------------- Hero: the basement bar ---------------- */}
-      <section className={`tavern${cheer ? ' is-cheering' : ''}`} ref={tavern} onPointerMove={onMove} onPointerLeave={resetMove}>
-        <div className="tavern-brick" aria-hidden="true" />
-        <div className="tavern-lamps" aria-hidden="true">
-          <span className="lamp" />
-          <span className="lamp" />
-          <span className="lamp" />
-          <span className="lamp" />
+      {/* A pint, seen up close: lager below, foam on top. */}
+      <section className="beer">
+        <Bubbles />
+        <div className="wrap">
+          <h1>What are you watching tonight?</h1>
+          <p className="beer-sub">Name a game. We’ll tell you which bar in {city.name} is really showing it.</p>
+          <AskBar onAsk={go} />
+          <ul className="examples">
+            {EXAMPLES.slice(0, 3).map((e) => (
+              <li key={e}>
+                <button onClick={() => go(e)} dir="auto">
+                  {e}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
+      </section>
+
+      <div className="wrap">
+        <TheyPutItOn />
+      </div>
+
+      {tonight.length > 0 && (
+        <section className="tonight">
+          <div className="wrap">
+            <SectionHead title="Tonight, and the surest bar for it" to="/games" toLabel="All games" />
+            <ul>
+              {tonight.map((m) => (
+                <TonightRow key={m.id} m={m} />
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* The wall of screens */}
+      <section className={`tavern${cheer ? ' is-cheering' : ''}`}>
+        <div className="tavern-brick" aria-hidden="true" />
         <div className="wrap tavern-in">
-          <header className="tavern-copy">
-            <p className="eyebrow">
-              <span className="live-dot" /> {live.length} live now · {city.name} · {fansOut.toLocaleString('en-GB')} fans expected out tonight
-            </p>
-            <h1 className="display tavern-title">
-              The game’s on. <em>Pull up a stool.</em>
-            </h1>
-          </header>
           <TvWall onCheer={setCheer} />
         </div>
         <Crowd />
-        <div className="counter">
-          <div className="counter-top" aria-hidden="true" />
-          <div className="wrap counter-in">
-            <div className="counter-search">
-              <SearchBox size="hero" placeholder="What are you watching tonight? Team, league, match or city" />
-            </div>
-            <div className="quick">
-              <span className="quick-label">On everyone’s lips</span>
-              {POPULAR_SEARCHES.map((s, i) => (
-                <Link key={s} to={`/games?q=${encodeURIComponent(s)}`} className="coaster" style={{ '--i': i } as CSSProperties}>
-                  {s}
-                </Link>
-              ))}
-            </div>
-            <p className="counter-promise">
-              <span>Every game.</span> <span>Every city.</span> <em>One app.</em>
-              <small>Crowd numbers are demo estimates</small>
-            </p>
-          </div>
-          <div className="counter-rail" aria-hidden="true" />
+      </section>
+
+      <section className="tools">
+        <div className="wrap">
+          <Link to="/crew" className="tool tool-crew">
+            <CrewArt />
+            <h2>One bar. Fair for everyone.</h2>
+            <p>Your friends live all over town. Find the bar nobody has to cross the city for.</p>
+          </Link>
+          <Link to="/roar" className="tool tool-roar">
+            <Pint pct={78} size={128} />
+            <h2>Roar</h2>
+            <p>Two sides, five seconds each. The loudest one fills the glass.</p>
+          </Link>
+          <Link to="/games" className="tool tool-puton">
+            <h2>Not showing your game?</h2>
+            <p>Pick it, say how many you are, and make the bar an offer it can’t refuse.</p>
+            <span className="tool-count">
+              <b>12</b> would come
+            </span>
+          </Link>
         </div>
       </section>
-      <ScoreTicker />
-
-      {/* ---------------- Featured: tonight's big screens ---------------- */}
-      {featured.length > 0 && (
-        <section className="band band-brick">
-          <div className="wrap">
-            <SectionHead
-              eyebrow={`Tonight’s big screens · ${city.name}`}
-              title={
-                <>
-                  The games <em>worth going out for.</em>
-                </>
-              }
-              to="/games?date=today"
-            />
-            <div className="featured">
-              {featured.map((m, i) => (
-                <FeaturedGame key={m.id} match={m} index={i} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ---------------- Live now ---------------- */}
-      {live.length > 0 && (
-        <section className="band">
-          <div className="wrap">
-            <SectionHead eyebrow="On screens right now" title={<>Live <em>now.</em></>} to="/games?date=live" />
-          </div>
-          <div className="rail">
-            {live.map((m, i) => (
-              <MatchCard key={m.id} match={m} variant="tile" index={i} showDay={false} />
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* ---------------- For you ---------------- */}
       <section className="band">
         <div className="wrap">
           <SectionHead
-            eyebrow={hasFavs ? 'Picked for you' : `Trending in ${city.name}`}
-            title={
-              hasFavs ? (
-                <>
-                  Your games, <em>your crowd.</em>
-                </>
-              ) : (
-                <>
-                  Where the <em>crowds</em> are going.
-                </>
-              )
-            }
+            title={hasFavs ? 'Your games' : 'Big games coming up'}
             to={hasFavs ? '/teams' : '/games'}
             toLabel={hasFavs ? 'Edit teams' : 'All games'}
           />
@@ -222,12 +165,7 @@ export function Home() {
         <section className="band">
           <div className="wrap">
             <SectionHead
-              eyebrow={`Watch parties · ${city.name}`}
-              title={
-                <>
-                  Find your <em>crowd.</em>
-                </>
-              }
+              title="Watch parties"
               to="/map"
               toLabel="All bars"
             />
@@ -242,70 +180,16 @@ export function Home() {
         </section>
       )}
 
-      {/* ---------------- Next up in city ---------------- */}
-      <section className="band">
-        <div className="wrap">
-          <SectionHead
-            eyebrow={`Next 30 hours · ${city.name}`}
-            title={
-              <>
-                Starting <em>soon.</em>
-              </>
-            }
-            to="/games?date=today"
-          />
-          {nextUp.length ? (
-            <div className="grid-cards">
-              {nextUp.map((m, i) => (
-                <MatchCard key={m.id} match={m} index={i} />
-              ))}
-            </div>
-          ) : (
-            <p className="muted">Nothing listed in {city.name} for the next 30 hours.</p>
-          )}
-        </div>
-      </section>
-
       {/* ---------------- Browse by sport ---------------- */}
       <section className="band">
         <div className="wrap">
           <SectionHead
-            eyebrow="Browse"
-            title={
-              <>
-                Pick a <em>sport.</em>
-              </>
-            }
-          />
+            title="Pick a sport" />
           <SportArches now={now} />
         </div>
       </section>
 
-      {/* ---------------- How it works (cream, like the deck's solution slide) ---------------- */}
-      <section className="cream">
-        <div className="wrap how">
-          <div>
-            <p className="eyebrow eyebrow-rust">How it works</p>
-            <h2 className="display display-ink">
-              Find the game.
-              <br />
-              <em>Find your crowd.</em>
-            </h2>
-          </div>
-          <ol className="steps">
-            <Step n="01" title="Find" icon={<IconSearch size={20} />} status="Live now">
-              Search by team, league, match or location.
-            </Step>
-            <Step n="02" title="Connect" icon={<IconUsers size={20} />} status="Live now">
-              See who’s showing it, and where fellow fans gather.
-            </Step>
-            <Step n="03" title="Book" icon={<IconVerified size={20} />} status="Live now">
-              Reserve a table and watch together.
-            </Step>
-          </ol>
-          <p className="cream-note">{DEMO_NOTICE}</p>
-        </div>
-      </section>
+      <InstallCard />
 
       <Sheet
         open={picking}
@@ -313,12 +197,7 @@ export function Home() {
           setPicking(false)
           prefs.finishOnboarding()
         }}
-        eyebrow="Personalise"
-        title={
-          <>
-            Who do you <em>cheer</em> for?
-          </>
-        }
+        title="Who do you cheer for?"
         footer={
           <button
             className="btn btn-primary btn-block"
@@ -380,31 +259,66 @@ function SportArches({ now }: { now: number }) {
   )
 }
 
-function Step({
-  n,
-  title,
-  icon,
-  status,
-  children,
-}: {
-  n: string
-  title: string
-  icon: ReactNode
-  status: string
-  children: ReactNode
-}) {
+/** One game and the bar we're most sure about. */
+function TonightRow({ m }: { m: Match }) {
+  const now = useMinute()
+  const { city } = usePrefs()
+  const list = useBroadcasts()
+  const bars = list.filter((b) => b.matchId === m.id && getVenue(b.venueId)!.city === city).sort((a, b) => b.proof.pct - a.proof.pct)
+  const best = bars[0]
+  const v = best && getVenue(best.venueId)
+  const live = statusOf(m, now) === 'live'
+  const score = liveState(m, now).score
+  const h = getTeam(m.home)
+  const a = getTeam(m.away)
   return (
-    <li className="step">
-      <span className="step-n">{n}</span>
-      <div>
-        <p className="step-title">
-          {icon}
-          {title}
-          <span className={`step-status${status === 'Live now' ? ' on' : ''}`}>{status}</span>
-        </p>
-        <p className="step-body">{children}</p>
-      </div>
+    <li>
+      <Link to={`/match/${m.id}`}>
+        <span className="tonight-when">
+          {live ? <b className="on">On now</b> : <b>{fmtTime(m.start)}</b>}
+          {!live && <small>{relativeDay(m.start, now)}</small>}
+          {live && score && (
+            <small>
+              {score[0]}–{score[1]}
+            </small>
+          )}
+        </span>
+        <span className="tonight-crests" aria-hidden="true">
+          {h ? <Crest team={h} size={30} /> : <SportIcon sport={m.sport} size={24} />}
+          {a && <Crest team={a} size={30} />}
+        </span>
+        <span className="tonight-game">
+          <b>{matchTitle(m)}</b>
+          <small>{v ? `${v.name}, ${v.area}. ${proofLine(best)}.` : 'No bar has confirmed it yet. Ask one.'}</small>
+        </span>
+        {best ? <ProofPint b={best} size={56} /> : <Pint pct={0} size={46} />}
+      </Link>
     </li>
+  )
+}
+
+const BUBBLES = [4, 11, 17, 26, 33, 41, 48, 55, 63, 70, 78, 84, 91, 96]
+function Bubbles() {
+  return (
+    <span className="bubbles" aria-hidden="true">
+      {BUBBLES.map((x, i) => (
+        <i key={x} style={{ left: `${x}%`, '--s': `${5 + ((i * 7) % 9)}px`, '--t': `${5 + ((i * 5) % 6)}s`, '--d': `${-((i * 1.7) % 8)}s` } as CSSProperties} />
+      ))}
+    </span>
+  )
+}
+
+/** Three trips meeting at one pint. */
+function CrewArt() {
+  return (
+    <svg viewBox="0 0 240 130" className="crewart" aria-hidden="true">
+      <path d="M26 30 L130 72 M214 24 L130 72 M58 114 L130 72" />
+      <circle cx="26" cy="30" r="14" fill="#ff7a59" />
+      <circle cx="214" cy="24" r="14" fill="#7fd1ae" />
+      <circle cx="58" cy="114" r="14" fill="#8fb8ff" />
+      <circle cx="130" cy="72" r="24" fill="#fff4df" />
+      <path d="M121 61h18l-3 23h-12z" className="glass" />
+    </svg>
   )
 }
 
@@ -414,7 +328,7 @@ export function SectionHead({
   to,
   toLabel = 'See all',
 }: {
-  eyebrow: string
+  eyebrow?: string
   title: ReactNode
   to?: string
   toLabel?: string
@@ -422,7 +336,7 @@ export function SectionHead({
   return (
     <header className="sect-head">
       <div>
-        <p className="eyebrow">{eyebrow}</p>
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h2 className="h2">{title}</h2>
       </div>
       {to && (

@@ -9,6 +9,8 @@ import { SearchPage } from './pages/SearchPage'
 import { Teams } from './pages/Teams'
 import { PrefsProvider } from './state/prefs'
 import { SessionProvider } from './state/session'
+import { AskPage } from './pages/AskPage'
+import { CrewPage } from './pages/CrewPage'
 import { AuthPage } from './pages/AuthPage'
 import { MePage } from './pages/MePage'
 import { PartyPage } from './pages/PartyPage'
@@ -18,6 +20,8 @@ import { TicketPage } from './pages/TicketPage'
 const MapPage = lazy(() => import('./pages/MapPage').then((m) => ({ default: m.MapPage })))
 const VenuePage = lazy(() => import('./pages/VenuePage').then((m) => ({ default: m.VenuePage })))
 const OwnerPage = lazy(() => import('./pages/OwnerPage').then((m) => ({ default: m.OwnerPage })))
+const RoarPage = lazy(() => import('./pages/RoarPage').then((m) => ({ default: m.RoarPage })))
+const TeamPage = lazy(() => import('./pages/TeamPage').then((m) => ({ default: m.TeamPage })))
 const CheckinPage = lazy(() => import('./pages/CheckinPage').then((m) => ({ default: m.CheckinPage })))
 const Loading = () => <div className="page-loading" aria-label="Loading" />
 
@@ -27,6 +31,7 @@ export default function App() {
       <SessionProvider>
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
         <Routes>
+          <Route path="roar/:id?" element={<Suspense fallback={<Loading />}><RoarPage /></Suspense>} />
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="games" element={<Games />} />
@@ -34,9 +39,12 @@ export default function App() {
             <Route path="teams" element={<Teams />} />
             <Route path="map" element={<Suspense fallback={<Loading />}><MapPage /></Suspense>} />
             <Route path="venue/:id" element={<Suspense fallback={<Loading />}><VenuePage /></Suspense>} />
+            <Route path="ask" element={<AskPage />} />
+            <Route path="crew" element={<CrewPage />} />
+            <Route path="team" element={<Suspense fallback={<Loading />}><TeamPage /></Suspense>} />
             <Route path="search" element={<SearchPage />} />
-            <Route path="signin" element={<AuthPage mode="signin" />} />
-            <Route path="join" element={<AuthPage mode="join" />} />
+            <Route path="signin" element={<AuthPage key="signin" mode="signin" />} />
+            <Route path="join" element={<AuthPage key="join" mode="join" />} />
             <Route path="me" element={<MePage />} />
             <Route path="ticket/:code" element={<TicketPage />} />
             <Route path="party/:slug" element={<PartyPage />} />

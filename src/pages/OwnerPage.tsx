@@ -5,18 +5,19 @@ import { Roundel } from '../components/Badges'
 import { Crest } from '../components/Crest'
 import { SportIcon } from '../components/Icons'
 import { errText, toast } from '../components/Social'
-import { BROADCASTS, MATCHES, getLeague, getMatch, getTeam, getVenue } from '../data/demo'
+import { BROADCASTS, MATCHES, REAL, getLeague, getMatch, getTeam, getVenue } from '../data/demo'
 import { slotLabel } from '../lib/booking'
 import { dayKey } from '../lib/filters'
 import { matchTitle, statusOf } from '../lib/match'
 import { fmtDate, fmtTime, relativeDay, useMinute } from '../lib/time'
-import { refreshLive } from '../state/live'
+import { refreshLive, useBroadcasts, useLive } from '../state/live'
 import { useSession } from '../state/session'
 import type { Match, Venue } from '../types'
 
-type Tab = 'tonight' | 'schedule' | 'bookings' | 'analytics' | 'settings'
+type Tab = 'tonight' | 'demand' | 'schedule' | 'bookings' | 'analytics' | 'settings'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'tonight', label: 'Tonight' },
+  { id: 'demand', label: 'Fans want' },
   { id: 'schedule', label: 'Broadcasts' },
   { id: 'bookings', label: 'Reservations' },
   { id: 'analytics', label: 'Analytics' },
@@ -54,7 +55,7 @@ export function OwnerPage() {
             <p className="eyebrow">Venue dashboard</p>
             <h1>{v.name}</h1>
             <p className="muted">
-              {v.area} · {v.screens} screens · signed in as {user.name}
+              {v.area}{v.screens ? ` · ${v.screens} screens` : ''} · signed in as {user.name}
             </p>
           </div>
           <div className="ow-head-actions">
@@ -76,6 +77,7 @@ export function OwnerPage() {
       </header>
       <div className="wrap ow-body" key={tab}>
         {tab === 'tonight' && <Tonight venue={v} />}
+        {tab === 'demand' && <Demand venue={v} />}
         {tab === 'schedule' && <Schedule venue={v} />}
         {tab === 'bookings' && <Reservations venue={v} />}
         {tab === 'analytics' && <Analytics />}
@@ -447,6 +449,59 @@ function BookingTable({ bookings, onChange, showGame = false }: { bookings: Book
 }
 
 /* ------------------------------------------------------------------ */
+/* Demand: what fans would come for, and a one-tap yes                 */
+/* ------------------------------------------------------------------ */
+
+function Demand({ venue }: { venue: Venue }) {
+  const now = useMinute()
+  const live = useLive()
+  const list = useBroadcasts()
+  const [busy, setBusy] = useState('')
+  const rows = live.requests
+    .filter((r) => r.venueId === venue.id)
+    .map((r) => ({ r, m: getMatch(r.matchId), on: list.some((b) => b.venueId === venue.id && b.matchId === r.matchId && b.listing === 'venue') }))
+    .filter((x): x is typeof x & { m: Match } => !!x.m && statusOf(x.m, now) === 'upcoming')
+    .sort((a, b) => Number(a.on) - Number(b.on) || b.r.guests - a.r.guests)
+  const waiting = rows.filter((x) => !x.on).reduce((n, x) => n + x.r.guests, 0)
+  const yes = async (m: Match) => {
+    setBusy(m.id)
+    try {
+      await api('PUT', `/owner/broadcasts/${m.id}`, { screens: 1, sound: true, status: 'verified' })
+      await refreshLive()
+      toast('You’re showing it. Every fan who asked can see that now.')
+    } catch (e) {
+      toast(errText(e), 'err')
+    } finally {
+      setBusy('')
+    }
+  }
+  if (!rows.length) return <p className="muted">No requests yet. When fans ask you for a game, it lands here with how many would come.</p>
+  return (
+    <section className="demand">
+      <h2>{waiting ? `${waiting} people would come if you put these on` : 'You said yes to everything. Good night ahead.'}</h2>
+      <ul>
+        {rows.map(({ r, m, on }) => (
+          <li key={m.id}>
+            <MatchLine m={m} />
+            <span className="demand-n">
+              <b>{r.guests}</b> people
+            </span>
+            {on ? (
+              <span className="ow-status ok">On your screens</span>
+            ) : (
+              <button className="btn btn-beer btn-sm" disabled={busy === m.id} onClick={() => yes(m)}>
+                Put it on
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {!REAL && <p className="fine">Includes demo requests.</p>}
+    </section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
 /* Broadcast schedule & screens                                       */
 /* ------------------------------------------------------------------ */
 
@@ -470,7 +525,7 @@ function Schedule({ venue }: { venue: Venue }) {
   }
   const reset = async (m: Match) => {
     await api('DELETE', `/owner/broadcasts/${m.id}`).catch(() => undefined)
-    toast('Back to the demo listing')
+    toast(REAL ? 'Removed from your screens' : 'Back to the demo listing')
     reload()
     void refreshLive()
   }
@@ -479,8 +534,8 @@ function Schedule({ venue }: { venue: Venue }) {
   return (
     <div className="ow-schedule">
       <p className="ow-intro">
-        Confirm what’s on your screens. Fans see <b>Verified by venue</b> only for games you confirm here — everything else shows as an unconfirmed
-        demo listing.
+        Confirm what’s on your screens. Fans see <b>Verified by venue</b> only for games you confirm here.
+        {!REAL && ' Everything else shows as an unconfirmed demo listing.'}
       </p>
       <ul className="sched">
         {rows.map((r) => (
@@ -493,7 +548,7 @@ function Schedule({ venue }: { venue: Venue }) {
         onSubmit={(e) => {
           e.preventDefault()
           const m = getMatch(adding)
-          if (m) void save(m, { screens: Math.min(2, venue.screens), sound: false, status: 'verified' }, `${matchTitle(m)} added to your screens`)
+          if (m) void save(m, { screens: Math.min(2, venue.screens ?? 2), sound: false, status: 'verified' }, `${matchTitle(m)} added to your screens`)
           setAdding('')
         }}
       >
@@ -548,7 +603,7 @@ function SchedRow({
           <span>
             <b>{screens}</b> {screens === 1 ? 'screen' : 'screens'}
           </span>
-          <button onClick={() => setScreens((s) => Math.min(venue.screens, s + 1))} disabled={hidden || screens >= venue.screens} aria-label="More screens">
+          <button onClick={() => setScreens((s) => Math.min(venue.screens ?? 30, s + 1))} disabled={hidden || screens >= (venue.screens ?? 30)} aria-label="More screens">
             +
           </button>
         </div>
@@ -795,7 +850,7 @@ function Settings({ venue }: { venue: Venue }) {
         <span>Bookable tables per game</span>
         <input type="number" min={0} max={200} value={tables} onChange={(e) => setTables(Number(e.target.value))} />
         <small>
-          Tables seat 4 and are split across four arrival slots. Set 0 to pause online bookings. Room capacity: about {venue.capacity}.
+          Tables seat 4 and are split across four arrival slots. Set 0 to pause online bookings. {venue.capacity && `Room capacity: about ${venue.capacity}.`}
         </small>
       </label>
       <button className="btn btn-primary" disabled={busy}>

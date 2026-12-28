@@ -6,13 +6,13 @@ import { IconChevronDown, IconPin, IconSearch, IconX, SportIcon } from '../compo
 import { MapView } from '../components/MapView'
 import { Sheet } from '../components/Sheet'
 import { VenueCard } from '../components/VenueCard'
-import { getCity, getLeague, getMatch, getTeam } from '../data/demo'
+import { REAL, getCity, getLeague, getMatch, getTeam } from '../data/demo'
 import { ATMOSPHERES } from '../data/venues'
 import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { DEFAULT_VENUE_FILTERS, filterRows, gamesInCity, venueRows, type VenueFilters } from '../lib/venues'
-import { showingsOf, useBroadcasts } from '../state/live'
+import { leadsFor, showingsOf, useBroadcasts } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import type { Atmosphere, Match } from '../types'
 
@@ -67,7 +67,8 @@ export function MapPage() {
   const [geo, setGeo] = useState<'idle' | 'finding' | 'failed' | 'unsupported' | 'done'>('idle')
   const listRef = useRef<HTMLDivElement>(null)
 
-  const list = useBroadcasts()
+  const listed = useBroadcasts()
+  const list = useMemo(() => (match ? [...listed, ...leadsFor(listed, match.id)] : listed), [listed, match])
   const all = useMemo(() => venueRows(list, prefs.city, origin, now, match?.id), [list, prefs.city, origin.lat, origin.lng, now, match?.id]) // eslint-disable-line
   const rows = useMemo(() => filterRows(all, f), [all, f.dist, f.sound, f.avail, f.verified, f.vibes.join(), f.sort]) // eslint-disable-line
   const selRow = rows.find((r) => r.venue.id === selected)
@@ -133,7 +134,7 @@ export function MapPage() {
           </button>
           <p className="mp-summary">
             <b>{rows.length}</b> {rows.length === 1 ? 'bar' : 'bars'} in {city.name}
-            {match && (
+            {match && !REAL && (
               <>
                 {' '}
                 · ~<b>{totalFans.toLocaleString('en-GB')}</b> fans expected
@@ -174,7 +175,7 @@ export function MapPage() {
               Venue-verified
             </Toggle>
             <span className="chip-sep" aria-hidden="true" />
-            {ATMOSPHERES.map((a) => {
+            {!REAL && ATMOSPHERES.map((a) => {
               const on = f.vibes.includes(a.id)
               return (
                 <Toggle
@@ -239,7 +240,7 @@ export function MapPage() {
               />
             ))
           )}
-          <p className="fine">Venues, broadcasts and fan counts are demo data. Venue names are illustrative, not real partners.</p>
+          <p className="fine">{REAL ? 'Bar locations from OpenStreetMap contributors. A bar only gets a score when someone vouches for the game.' : 'Venues, broadcasts and fan counts are demo data. Venue names are illustrative, not real partners.'}</p>
         </div>
 
         <div className="mp-map">

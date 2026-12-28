@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
-import { VENUES, getCity, getMatch } from '../data/demo'
+import { REAL, VENUES, getCity, getMatch } from '../data/demo'
 import { distanceKm } from '../lib/geo'
 import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
@@ -30,7 +30,7 @@ export function PutItOn({ match: m }: { match: Match }) {
   const mine = new Set(live.mine?.requests.filter((r) => r.matchId === m.id).map((r) => r.venueId))
   const bars = VENUES.filter((v) => v.city === city && !showing.has(v.id))
     .map((v) => ({ v, km: distanceKm(origin, v), r: asked.get(v.id) }))
-    .sort((a, b) => (b.r?.guests ?? 0) - (a.r?.guests ?? 0) || a.km - b.km)
+    .sort((a, b) => (b.r?.guests ?? 0) - (a.r?.guests ?? 0) || Number(!!b.v.showsSport) - Number(!!a.v.showsSport) || a.km - b.km)
   if (!bars.length) return null
 
   const toggle = (venueId: string, name: string) =>
@@ -55,7 +55,7 @@ export function PutItOn({ match: m }: { match: Match }) {
       <div className="wrap">
         <h2>Your bar isn’t showing it? Make them put it on.</h2>
         <p>
-          The owner sees how many people would walk in for {matchTitle(m)}, and can say yes with one tap.
+          {REAL ? `Add your group for ${matchTitle(m)}. The bar sees the total as soon as its owner joins, and you can call them right now.` : `The owner sees how many people would walk in for ${matchTitle(m)}, and can say yes with one tap.`}
         </p>
         <div className="puton-size">
           <span id="puton-l">We’d be</span>
@@ -74,6 +74,7 @@ export function PutItOn({ match: m }: { match: Match }) {
                 <b>{v.name}</b>
                 <small>
                   {v.area}, {fmtKm(km)}
+                  {v.showsSport && ', shows sport'}
                 </small>
               </span>
               <span className="puton-n">
@@ -85,6 +86,11 @@ export function PutItOn({ match: m }: { match: Match }) {
                   'Be the first'
                 )}
               </span>
+              {v.phone && (
+                <a className="btn btn-sm btn-ghost" href={`tel:${v.phone.replace(/[^+\d]/g, '')}`} aria-label={`Call ${v.name}`}>
+                  Call
+                </a>
+              )}
               <button className={`btn btn-sm ${mine.has(v.id) ? 'btn-ghost' : 'btn-dark'}`} disabled={busy === v.id} onClick={() => toggle(v.id, v.name)} aria-pressed={mine.has(v.id)}>
                 {mine.has(v.id) ? 'Asked ✓' : 'Put it on'}
               </button>
@@ -96,7 +102,7 @@ export function PutItOn({ match: m }: { match: Match }) {
             All {bars.length} bars in {getCity(city).name}
           </button>
         )}
-        <p className="fine">Request counts include demo fans.</p>
+        {!REAL && <p className="fine">Request counts include demo fans.</p>}
       </div>
     </section>
   )

@@ -1,4 +1,4 @@
-import { MATCHES, getLeague, getTeam } from '../data/demo'
+import { MATCHES, REAL, popularity, getLeague, getTeam } from '../data/demo'
 import type { CityId, Match } from '../types'
 import { showingIn, statusOf } from './match'
 
@@ -65,7 +65,7 @@ export function recommend(prefs: Prefs, now: number, limit = 6): Recommendation[
 /** Fallback when the fan hasn't picked teams yet: biggest local crowds. */
 export function trending(city: CityId, now: number, limit = 6): Match[] {
   return MATCHES.filter((m) => statusOf(m, now) !== 'finished' && m.start.getTime() - now < 4 * 86_400_000)
-    .map((m) => ({ m, fans: showingIn(m, city)?.fans ?? 0 }))
+    .map((m) => ({ m, fans: REAL ? popularity(m) : (showingIn(m, city)?.fans ?? 0) }))
     .sort((a, b) => b.fans - a.fans)
     .slice(0, limit)
     .map((x) => x.m)

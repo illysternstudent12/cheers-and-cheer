@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { getTeam } from '../data/demo'
+import { REAL, getTeam } from '../data/demo'
 import type { LiveBroadcast } from '../state/live'
 type Broadcast = LiveBroadcast
 import { Crest } from './Crest'
@@ -28,6 +28,20 @@ export function VerifiedBadge({ b, long = false }: { b: LiveBroadcast; long?: bo
         {long ? `Verified by venue · ${ago}` : 'Verified'}
       </span>
     )
+  if (b.listing === 'called')
+    return (
+      <span className="vb vb-ok" title="Our team phoned the bar about this game">
+        <IconVerified size={14} />
+        Confirmed by phone
+      </span>
+    )
+  if (b.listing === 'tip')
+    return (
+      <span className="vb vb-pending" title="Fans say this bar will show it. The bar hasn’t confirmed.">
+        <IconVerified size={14} />
+        Fan tip
+      </span>
+    )
   if (b.status === 'reported')
     return (
       <span className="vb vb-pending" title="Demo listing reported by fans — the venue hasn’t confirmed it">
@@ -44,6 +58,7 @@ export function VerifiedBadge({ b, long = false }: { b: LiveBroadcast; long?: bo
 }
 
 export function SoundBadge({ b }: { b: Broadcast }) {
+  if (REAL && b.listing !== 'venue' && !(b.checks.soundOn + b.checks.soundOff)) return null
   return (
     <span className={`vb ${b.sound ? 'vb-sound' : ''}`} title={b.sound ? 'Commentary on' : 'Showing muted — another game has the sound'}>
       <IconSound on={b.sound} />
@@ -53,6 +68,7 @@ export function SoundBadge({ b }: { b: Broadcast }) {
 }
 
 export function ScreensBadge({ b, bigScreen }: { b: Broadcast; bigScreen?: string }) {
+  if (REAL && b.listing !== 'venue') return null
   return (
     <span className="vb">
       <IconTv size={14} />
@@ -89,6 +105,13 @@ export function FanStack({
   capacity?: number
   compact?: boolean
 }) {
+  // Real bars: only fans who actually said they're going.
+  if (REAL)
+    return (
+      <span className={`fanstack${compact ? ' compact' : ''}`}>
+        <span className="fanstack-n">{confirmed > 0 ? <><b>{confirmed}</b> going</> : 'Nobody’s said they’re going yet'}</span>
+      </span>
+    )
   const shown = Math.min(compact ? 4 : 5, Math.max(1, Math.round(fans / 12)))
   const fill = capacity ? Math.min(1, fans / (capacity * 0.6)) : undefined
   return (
@@ -117,7 +140,7 @@ export function FanStack({
 }
 
 /** Vintage pub roundel: monogram + established year. */
-export function Roundel({ name, est, size = 64 }: { name: string; est: number; size?: number }) {
+export function Roundel({ name, est, size = 64 }: { name: string; est?: number; size?: number }) {
   const initials = name
     .replace(/^The\s+/i, '')
     .split(/\s+|&/)
@@ -136,10 +159,10 @@ export function Roundel({ name, est, size = 64 }: { name: string; est: number; s
       <circle cx="50" cy="50" r="29" fill="none" stroke="#B8935A" strokeOpacity=".5" />
       <text fontFamily="Barlow Condensed, DM Sans, sans-serif" fontSize="10.5" fontWeight="600" letterSpacing="3.2" fill="#B8935A">
         <textPath href={`#${id}`} startOffset="2%">
-          SPORTS · BAR · EST · {est} · CHEERS ·
+          {est ? `SPORTS · BAR · EST · ${est} · CHEERS ·` : 'SPORTS · BAR · CHEERS · AND · CHEER ·'}
         </textPath>
       </text>
-      <text x="50" y="59" textAnchor="middle" fontFamily="Cormorant Garamond, serif" fontWeight="700" fontStyle="italic" fontSize="28" fill="#F3E9DA">
+      <text x="50" y="59" textAnchor="middle" fontFamily="Roboto Slab, serif" fontWeight="800" fontSize="28" fill="#F3E9DA">
         {initials}
       </text>
     </svg>

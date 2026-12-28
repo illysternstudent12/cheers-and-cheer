@@ -140,6 +140,23 @@ CREATE TABLE IF NOT EXISTS screen_requests (
   PRIMARY KEY (user_id, venue_id, match_id)
 );
 
+-- Fans who say a bar will show a game, without being there yet.
+CREATE TABLE IF NOT EXISTS screen_tips (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  venue_id    TEXT NOT NULL,
+  match_id    TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (user_id, venue_id, match_id)
+);
+
+-- Games our own team confirmed by calling the bar.
+CREATE TABLE IF NOT EXISTS staff_listings (
+  venue_id    TEXT NOT NULL,
+  match_id    TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (venue_id, match_id)
+);
+
 CREATE TABLE IF NOT EXISTS venue_settings (
   venue_id    TEXT PRIMARY KEY,
   tables      INTEGER NOT NULL,
@@ -158,6 +175,9 @@ export function openDb(file: string): DB {
 
 /** Run fn inside a transaction (node:sqlite has no helper). */
 export function tx<T>(db: DB, fn: () => T): T {
+  // Cloudflare's SQLite has its own transaction call and refuses a hand-written BEGIN.
+  const own = (db as { transaction?: (fn: () => T) => T }).transaction
+  if (own) return own.call(db, fn)
   db.exec('BEGIN IMMEDIATE')
   try {
     const out = fn()

@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BigCountdown, StatusPill } from '../components/Countdown'
 import { Crest, Monogram } from '../components/Crest'
 import { IconArrowLeft, IconPin, IconStar, IconTv, IconUsers, SportIcon } from '../components/Icons'
+import { PutItOn } from '../components/PutItOn'
 import { VenueCard } from '../components/VenueCard'
 import { useOrigin } from '../lib/origin'
 import { DEFAULT_VENUE_FILTERS, filterRows, venueRows } from '../lib/venues'
 import { MatchCard } from '../components/MatchCard'
-import { MATCHES, getCity, getLeague, getTeam } from '../data/demo'
+import { MATCHES, REAL, getCity, getLeague, getTeam } from '../data/demo'
 import { liveState, matchTitle, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useNow } from '../lib/time'
 import { showingsOf, useBroadcasts, useGoingCount } from '../state/live'
@@ -43,7 +44,7 @@ export function MatchPage() {
   ).slice(0, 3)
 
   const hasSides = (home && away) || match.participants
-  const local = filterRows(venueRows(list, prefs.city, origin, now, match.id), { ...DEFAULT_VENUE_FILTERS, sort: 'fans' })
+  const local = filterRows(venueRows(list, prefs.city, origin, now, match.id), { ...DEFAULT_VENUE_FILTERS, sort: 'proof' })
 
   return (
     <div className="matchpage">
@@ -108,20 +109,22 @@ export function MatchPage() {
                   {relativeDay(match.start, now)} · {fmtTime(match.start)}
                 </span>
               </li>
-              <li>
-                <span className="fact-k">
-                  <IconTv size={14} /> On TV
-                </span>
-                <span className="fact-v">{match.broadcast}</span>
-              </li>
-              <li>
+              {match.broadcast && (
+                <li>
+                  <span className="fact-k">
+                    <IconTv size={14} /> On TV
+                  </span>
+                  <span className="fact-v">{match.broadcast}</span>
+                </li>
+              )}
+              {!REAL && <li>
                 <span className="fact-k">
                   <IconUsers size={14} /> Expected
                 </span>
                 <span className="fact-v" title="Demo estimate across all listed bars">
                   ~{showings.reduce((n, s) => n + s.fans, 0).toLocaleString('en-GB')}
                 </span>
-              </li>
+              </li>}
             </ul>
           </div>
         </div>
@@ -158,12 +161,22 @@ export function MatchPage() {
               )}
             </>
           ) : (
-            <p className="muted">No bar in {getCity(prefs.city).name} has listed this game yet.</p>
+            <p className="muted">No bar in {getCity(prefs.city).name} has confirmed this game yet. Know one that will show it? Open the bar and tip it.</p>
           )}
+          <div className="match-extras">
+            <Link to={`/crew?m=${match.id}&c=${prefs.city}`} className="btn btn-ghost">
+              Meet in the middle
+            </Link>
+            <Link to={`/roar/${match.id}`} className="btn btn-ghost">
+              Start a Roar
+            </Link>
+          </div>
         </div>
       </section>
 
-      <section className="band">
+      <PutItOn match={match} />
+
+      {!REAL && showings.length > 0 && <section className="band">
         <div className="wrap where">
           <div>
             <p className="eyebrow">Around the world</p>
@@ -201,7 +214,7 @@ export function MatchPage() {
             })}
           </ul>
         </div>
-      </section>
+      </section>}
 
       {more.length > 0 && (
         <section className="band">

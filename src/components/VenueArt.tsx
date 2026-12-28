@@ -53,7 +53,7 @@ export function VenueArt({
   const [s1, s2] = SCREEN_FILL[sp]
 
   const big = !!venue.bigScreen
-  const n = big ? 1 : Math.min(3, Math.max(2, Math.round(venue.screens / 2)))
+  const n = big ? 1 : Math.min(3, Math.max(2, Math.round((venue.screens ?? 4) / 2)))
   const sw = big ? 230 : n === 2 ? 128 : 96
   const sh = big ? 120 : n === 2 ? 72 : 58
   const gap = 14

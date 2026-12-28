@@ -1,9 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { REAL } from '../data/demo'
 import { api } from '../api/client'
 import { CHECK_OPENS_MIN } from '../lib/proof'
 import { matchTitle, statusOf } from '../lib/match'
 import { useMinute } from '../lib/time'
 import { refreshLive, useBroadcasts, useLive, type LiveBroadcast } from '../state/live'
+import { useSession } from '../state/session'
 import type { Match, Venue } from '../types'
 import { Pint } from './Pint'
 import { Sheet } from './Sheet'
@@ -15,6 +18,9 @@ export function proofLine(b: LiveBroadcast): string {
   if (b.proof.level === 'off') return `${no} ${no === 1 ? 'fan' : 'fans'} inside say it’s not on`
   if (yes) return `${yes} ${yes === 1 ? 'fan' : 'fans'} inside confirmed it`
   if (b.listing === 'venue') return 'Confirmed by the bar'
+  if (b.listing === 'lead') return 'Shows sport, but nobody has confirmed this game'
+  if (b.listing === 'called') return 'We called and they said yes'
+  if (b.tips > 1) return `${b.tips} fans say they’ll show it`
   return b.status === 'reported' ? 'A tip from a fan, nothing more yet' : 'Listed, waiting for proof'
 }
 
@@ -32,9 +38,14 @@ export function ProofPanel({ b, m, venue }: { b: LiveBroadcast; m: Match; venue:
   const now = useMinute()
   const live = useLive()
   const authed = useAuthed()
+  const [params] = useSearchParams()
   const [open, setOpen] = useState(false)
-  const st = statusOf(m, now)
-  const canReport = st === 'live' || (st === 'upcoming' && m.start.getTime() - now < CHECK_OPENS_MIN * 60_000)
+  const { user } = useSession()
+  // Back from telling us their name: carry on where they left off.
+  useEffect(() => {
+    if (user && params.get('check') === m.id) setOpen(true)
+  }, [user, params, m.id])
+  const canReport = canCheck(m, now)
   const mine = live.mine?.checks.find((c) => c.venueId === venue.id && c.matchId === m.id)
   const { yes, no, soundOn, soundOff, seeded } = b.checks
 
@@ -45,6 +56,8 @@ export function ProofPanel({ b, m, venue }: { b: LiveBroadcast; m: Match; venue:
         <h2>{b.proof.label}</h2>
         <ul className="signals">
           <Signal ok={b.listing === 'venue'}>{b.listing === 'venue' ? 'The bar confirmed this game' : 'The bar hasn’t confirmed yet'}</Signal>
+          {b.listing === 'called' && <Signal ok>We called the bar and they said yes</Signal>}
+          {b.tips > 0 && <Signal ok={b.tips > 1}>{b.tips === 1 ? 'One fan tipped it' : `${b.tips} fans tipped it`}</Signal>}
           <Signal ok={yes > no}>
             {yes + no === 0 ? (canReport ? 'No fans have reported from inside yet' : 'Fans can report from an hour before the game') : `${yes} say it’s on${no ? `, ${no} say it isn’t` : ''}`}
           </Signal>
@@ -78,6 +91,10 @@ function locate(): Promise<{ lat: number; lng: number }> {
   })
 }
 
+export function canCheck(m: Match, now: number) {
+  return statusOf(m, now) === 'live' || (statusOf(m, now) === 'upcoming' && m.start.getTime() - now < CHECK_OPENS_MIN * 60_000)
+}
+
 export function CheckSheet({ onClose, m, venue }: { onClose: () => void; m: Match; venue: Venue }) {
   const b = useBroadcasts().find((x) => x.venueId === venue.id && x.matchId === m.id)
   const [showing, setShowing] = useState<boolean | null>(null)
@@ -109,11 +126,11 @@ export function CheckSheet({ onClose, m, venue }: { onClose: () => void; m: Matc
 
   return (
     <Sheet open onClose={onClose} title={done ? 'That one’s on you. Thanks!' : `Is it on at ${venue.name}?`}>
-      {done && b ? (
+      {done ? (
         <div className="check-done">
-          <ProofPint b={b} size={180} />
+          {b && <ProofPint b={b} size={180} />}
           <p>
-            {b.proof.label}. Every fan looking for {matchTitle(m)} can see it now.
+            {b ? `${b.proof.label}. ` : ''}Every fan looking for {matchTitle(m)} can see it now.
           </p>
           <button className="btn btn-beer btn-block" onClick={() => (toast('Report added to your passport'), onClose())}>
             Back to the game
@@ -151,11 +168,14 @@ export function CheckSheet({ onClose, m, venue }: { onClose: () => void; m: Matc
           <button className="btn btn-beer btn-block" disabled={!ready || busy} onClick={() => send(false)}>
             {busy ? 'Checking you’re inside…' : 'Send from the bar'}
           </button>
-          <button className="btn btn-ghost btn-block" disabled={!ready || busy} onClick={() => send(true)}>
-            Demo: pretend I’m there
-          </button>
+          {!REAL && (
+            <button className="btn btn-ghost btn-block" disabled={!ready || busy} onClick={() => send(true)}>
+              Demo: pretend I’m there
+            </button>
+          )}
           <p className="fine">
-            We compare your location with the bar’s once and don’t save it. These bars are made up for the demo, so use the second button to try it.
+            We compare your location with the bar’s once and don’t save it.
+            {!REAL && ' These bars are made up for the demo, so use the second button to try it.'}
           </p>
         </>
       )}

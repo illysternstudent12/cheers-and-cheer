@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { REAL } from '../data/demo'
 import type { LatLng, VenueRow } from '../lib/venues'
 
 /*
@@ -39,8 +40,8 @@ function markerHtml(r: VenueRow): string {
   const fans = b?.fans ?? 0
   const party = b?.watchParty ? '<span class="vm-party" aria-hidden="true">★</span>' : ''
   const sound = b?.sound ? ' has-sound' : ''
-  const full = b && b.tablesLeft === 0 ? ' is-full' : ''
-  const label = b ? (fans >= 1000 ? `${(fans / 1000).toFixed(1)}k` : String(fans)) : '·'
+  const full = b?.bookable && b.tablesLeft === 0 ? ' is-full' : ''
+  const label = b && REAL ? (b.lead ? '?' : `${b.proof.pct}%`) : b ? (fans >= 1000 ? `${(fans / 1000).toFixed(1)}k` : String(fans)) : '·'
   return `<div class="vm${sound}${full}"><span class="vm-ring"></span><span class="vm-pin"><span class="vm-n">${label}</span></span>${party}<span class="vm-name">${escapeHtml(r.venue.name)}</span></div>`
 }
 

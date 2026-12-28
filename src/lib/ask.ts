@@ -265,11 +265,13 @@ function judge(v: Venue, b: LiveBroadcast, w: Wish, origin: LatLng): Pick {
   let score = b.proof.pct * 0.6 - km * (w.near && !w.area ? 14 : 4)
 
   if (b.proof.level === 'off') score -= 80
-  if (w.sound) {
+  if (w.sound && b.lead) say(false, 'Ask them about the sound')
+  else if (w.sound) {
     score += b.sound ? 30 : -35
     say(b.sound, b.sound ? 'Sound on for this game' : 'Muted: another game has the sound')
   } else if (b.sound) score += 6
-  if (w.party) {
+  if (w.party && !b.bookable) say(false, `Call ahead for ${w.party}`)
+  else if (w.party) {
     const need = Math.ceil(w.party / 4)
     const ok = b.tablesLeft >= need
     score += ok ? 12 : -45
@@ -286,21 +288,21 @@ function judge(v: Venue, b: LiveBroadcast, w: Wish, origin: LatLng): Pick {
       say(d < 1, `${d.toFixed(1)} km from ${w.area}`)
     }
   }
-  if (w.vibe) {
+  if (w.vibe && v.atmosphere) {
     const ok = v.atmosphere === w.vibe
     score += ok ? 24 : -4
     say(ok, ok ? VIBE_LABEL[w.vibe].replace(/^./, (c) => c.toUpperCase()) : `Not ${VIBE_LABEL[w.vibe]}`)
   }
-  if (w.cheap) {
+  if (w.cheap && v.priceLevel) {
     const ok = v.priceLevel === 1
     score += ok ? 18 : v.priceLevel === 3 ? -20 : -4
     say(ok, ok ? 'Budget prices' : v.priceLevel === 3 ? 'Premium prices' : 'Mid-range prices')
   }
-  if (w.outdoor) {
+  if (w.outdoor && v.terrace !== undefined) {
     score += v.terrace ? 20 : -12
     say(v.terrace, v.terrace ? 'Outdoor seating' : 'Indoor only')
   }
-  if (w.food) {
+  if (w.food && v.kitchen) {
     const ok = v.kitchen.toLowerCase().includes(w.food)
     score += ok ? 22 : -4
     say(ok, ok ? v.kitchen : `No ${w.food} on the menu`)

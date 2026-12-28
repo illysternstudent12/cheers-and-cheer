@@ -113,7 +113,12 @@ export interface LiveFeed {
   settings: { venueId: string; tables: number }[]
   checks: ({ venueId: string; matchId: string } & CheckTally)[]
   requests: { venueId: string; matchId: string; fans: number; guests: number; seeded: number }[]
+  /** Real bars only: fans' tips, and games our team confirmed by phone */
+  tips: { venueId: string; matchId: string; fans: number }[]
+  called: { venueId: string; matchId: string }[]
+  catalogAt: string
   mine: {
+    tips: { venueId: string; matchId: string }[]
     checks: { venueId: string; matchId: string; showing: number }[]
     requests: { venueId: string; matchId: string; guests: number }[]
     going: { matchId: string; venueId: string | null }[]

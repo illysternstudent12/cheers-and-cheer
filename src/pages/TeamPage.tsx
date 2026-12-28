@@ -1,0 +1,134 @@
+import { useState, type FormEvent } from 'react'
+import { MATCHES, VENUES, getVenue } from '../data/demo'
+import { matchTitle, statusOf } from '../lib/match'
+import { fmtTime, relativeDay, useMinute } from '../lib/time'
+import { errText, toast } from '../components/Social'
+import { refreshLive, useLive } from '../state/live'
+import { ApiError } from '../api/client'
+
+interface Code {
+  venueId: string
+  code: string
+  used: number
+  owner: string | null
+}
+
+/** For the people running the pilot: phone the bars, tick what they show, hand out owner codes. */
+export function TeamPage() {
+  const now = useMinute()
+  const live = useLive()
+  const [key, setKey] = useState('')
+  const [codes, setCodes] = useState<Code[] | null>(null)
+  const [err, setErr] = useState('')
+  const games = MATCHES.filter((m) => statusOf(m, now) !== 'finished' && m.start.getTime() - now < 8 * 86_400_000)
+  const [matchId, setMatchId] = useState('')
+  const m = games.find((x) => x.id === matchId) ?? games[0]
+
+  const call = async <T,>(method: string, path: string, body?: unknown): Promise<T> => {
+    const r = await fetch(`/api/team${path}`, {
+      method,
+      headers: { 'x-team-key': key, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok) throw new ApiError(r.status, d.error ?? 'Something went wrong.')
+    return d as T
+  }
+  const enter = async (e: FormEvent) => {
+    e.preventDefault()
+    setErr('')
+    try {
+      setCodes((await call<{ codes: Code[] }>('GET', '/bars')).codes)
+    } catch (e2) {
+      setErr(errText(e2))
+    }
+  }
+  const set = async (venueId: string, on: boolean) => {
+    try {
+      await call('PUT', '/listing', { venueId, matchId: m.id, on })
+      await refreshLive()
+      toast(on ? 'Listed. Fans can see it now.' : 'Taken down')
+    } catch (e2) {
+      toast(errText(e2), 'err')
+    }
+  }
+
+  if (!codes)
+    return (
+      <section className="auth">
+        <form className="auth-card form" onSubmit={enter}>
+          <h1 className="display display-sm">Team page</h1>
+          <label className="field">
+            <span>Team password</span>
+            <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" required />
+          </label>
+          {err && (
+            <p className="form-err" role="alert">
+              {err}
+            </p>
+          )}
+          <button className="btn btn-beer btn-block">Open</button>
+        </form>
+      </section>
+    )
+  return (
+    <div className="wrap teampage">
+      <h1>Call the bars</h1>
+      <p>Pick a game, phone each bar, and tick the ones that say yes. Fans see “We called and they said yes”.</p>
+      {m && (
+        <label className="crew-game">
+          Game
+          <select value={m.id} onChange={(e) => setMatchId(e.target.value)}>
+            {games.map((g) => (
+              <option key={g.id} value={g.id}>
+                {matchTitle(g)}, {relativeDay(g.start, now)} {fmtTime(g.start)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <ul className="teamlist">
+        {[...VENUES]
+          .sort((a, b) => Number(!!b.showsSport) - Number(!!a.showsSport))
+          .map((v) => {
+            const on = !!m && live.called.some((c) => c.venueId === v.id && c.matchId === m.id)
+            const want = live.requests.find((r) => r.venueId === v.id && r.matchId === m?.id)?.guests
+            return (
+              <li key={v.id}>
+                <span>
+                  <b>{v.name}</b>
+                  <small>
+                    {v.area}
+                    {want ? `, ${want} people asked for it` : ''}
+                  </small>
+                </span>
+                {v.phone && (
+                  <a className="btn btn-ghost btn-sm" href={`tel:${v.phone.replace(/[^+\d]/g, '')}`}>
+                    {v.phone}
+                  </a>
+                )}
+                {m && (
+                  <button className={`btn btn-sm ${on ? 'btn-beer' : 'btn-dark'}`} aria-pressed={on} onClick={() => set(v.id, !on)}>
+                    {on ? 'Showing it ✓' : 'They said yes'}
+                  </button>
+                )}
+              </li>
+            )
+          })}
+      </ul>
+      <h2>Codes for bar owners</h2>
+      <p>Give a bar its code. The owner opens “Run a sports bar?” on the sign-in page and enters it once.</p>
+      <ul className="teamlist">
+        {codes.map((c) => (
+          <li key={c.code}>
+            <span>
+              <b>{getVenue(c.venueId)?.name ?? c.venueId}</b>
+              {c.used ? <small>Taken over by {c.owner}</small> : null}
+            </span>
+            {!c.used && <code>{c.code}</code>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

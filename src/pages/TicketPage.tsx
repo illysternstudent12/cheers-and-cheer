@@ -121,7 +121,7 @@ export function TicketPage() {
                 title: `${b.matchTitle} at ${b.venueName}`,
                 start: arrive,
                 minutes: Math.round((start.getTime() - arrive.getTime()) / 60_000) + 120,
-                location: v ? `${v.name}, ${v.area}` : b.venueName,
+                location: v ? `${v.name}, ${v.address ?? v.area}` : b.venueName,
                 description: `Cheers & Cheer booking ${b.code} · ${b.partySize} guests`,
               })
             }
