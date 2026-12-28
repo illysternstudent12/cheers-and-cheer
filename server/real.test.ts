@@ -99,11 +99,24 @@ await step('the team page needs the password', async () => {
   assert.ok((await live()).called.some((c: any) => c.venueId === rival.id && c.matchId === game.id))
   assert.equal((await fan('PUT', '/team/listing', { venueId: rival.id, matchId: game.id, on: false }, team)).status, 200)
 })
+await step('a bar asks to join, and only the team sees it', async () => {
+  const ask = { venueId: bar.id, name: 'Dana', phone: '050-000 0000' }
+  assert.equal((await client()('POST', '/partners', { ...ask, phone: 'call me' })).status, 400)
+  assert.equal((await client()('POST', '/partners', ask)).status, 201)
+  assert.equal((await client()('POST', '/partners', ask)).status, 201)
+  assert.equal((await client()('GET', '/team/bars')).status, 401)
+  const asks = (await fan('GET', '/team/bars', undefined, team)).body.asks
+  assert.equal(asks.filter((a: any) => a.venueId === bar.id).length, 1)
+  assert.ok(!(await live()).partners.includes(bar.id), 'asking is not joining')
+  assert.equal((await fan('POST', `/team/asks/${asks[0].id}/done`, {}, team)).status, 200)
+})
 await step('an owner takes over the bar with its code, once', async () => {
   const me = { name: 'Bar owner', email: `owner-${tag}@example.com`, password: 'long enough 1' }
   assert.equal((await owner('POST', '/auth/register', { ...me, venueCode: `CLAIM-${bar.id.toUpperCase()}` })).status, 400)
   assert.equal((await owner('POST', '/auth/register', { ...me, venueCode: claim.code })).body.user.venueId, bar.id)
   assert.equal((await client()('POST', '/auth/register', { ...me, email: `x-${tag}@example.com`, venueCode: claim.code })).status, 400)
+  assert.ok((await live()).partners.includes(bar.id))
+  assert.equal((await client()('POST', '/partners', { venueId: bar.id, name: 'X', phone: '0500000000' })).status, 409)
   assert.equal((await client()('POST', '/auth/login', me)).status, 200)
   assert.equal((await client()('POST', '/auth/login', { ...me, password: 'wrong password' })).status, 401)
 })

@@ -237,7 +237,7 @@ export function Layout() {
   // The questions fill one screen exactly, so nothing sits above or below them.
   const { user } = useSession()
   const owner = loc.pathname === '/owner' || (user?.role === 'venue' && loc.pathname.startsWith('/checkin/'))
-  const asking = owner || ['/', '/fans'].includes(loc.pathname) || /^\/(coupon|party|checkin)\//.test(loc.pathname)
+  const asking = owner || ['/', '/fans', '/partners'].includes(loc.pathname) || /^\/(coupon|party|checkin)\//.test(loc.pathname)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
@@ -281,14 +281,14 @@ export function Layout() {
             <p className="sitefoot-tag">{t`Cheer together. Cheers together.`}</p>
           </div>
           <p className="sitefoot-more">
-            <Link to="/explore">{t`More to do`}</Link> <Link to="/crew">{t`Meet in the middle`}</Link> <Link to="/roar">{t`Roar`}</Link> <Link to="/teams">{t`My teams`}</Link>
+            <Link to="/explore">{t`More to do`}</Link> <Link to="/crew">{t`Meet in the middle`}</Link> <Link to="/roar">{t`Roar`}</Link> <Link to="/teams">{t`My teams`}</Link> <Link to="/partners">{t`For bars`}</Link>
           </p>
           <p className="sitefoot-note">
             {t(NOTICE)}{!REAL && ' ' + t`Team crests are generic placeholders, not official marks. Venue names are illustrative, not real partners.`}{' '}
             {STATIC_SITE
               ? t`This online preview runs entirely in your browser: accounts, bookings and RSVPs you make are saved only on this device and are not shared with anyone else.`
               : REAL
-                ? t`Listing a bar here doesn’t mean it works with us.`
+                ? t`Only bars with the partner badge work with us.`
                 : t`Bookings, RSVPs and venue confirmations you make are real and stored in this app’s database.`}
           </p>
         </div>

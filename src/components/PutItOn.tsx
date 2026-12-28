@@ -7,9 +7,10 @@ import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
 import { useMinute } from '../lib/time'
 import { fmtKm } from '../lib/venues'
-import { refreshLive, useBroadcasts, useLive } from '../state/live'
+import { isPartner, refreshLive, useBroadcasts, useLive } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import type { Match } from '../types'
+import { PartnerBadge } from './Badges'
 import { t } from '../lib/i18n'
 import { errText, toast, useAuthed } from './Social'
 
@@ -31,7 +32,7 @@ export function PutItOn({ match: m }: { match: Match }) {
   const mine = new Set(live.mine?.requests.filter((r) => r.matchId === m.id).map((r) => r.venueId))
   const bars = VENUES.filter((v) => v.city === city && !showing.has(v.id))
     .map((v) => ({ v, km: distanceKm(origin, v), r: asked.get(v.id) }))
-    .sort((a, b) => (b.r?.guests ?? 0) - (a.r?.guests ?? 0) || Number(!!b.v.showsSport) - Number(!!a.v.showsSport) || a.km - b.km)
+    .sort((a, b) => Number(isPartner(b.v.id)) - Number(isPartner(a.v.id)) || (b.r?.guests ?? 0) - (a.r?.guests ?? 0) || Number(!!b.v.showsSport) - Number(!!a.v.showsSport) || a.km - b.km)
   if (!bars.length) return null
 
   const toggle = (venueId: string, name: string) =>
@@ -56,7 +57,7 @@ export function PutItOn({ match: m }: { match: Match }) {
       <div className="wrap">
         <h2>{t`Your bar isn’t showing it? Make them put it on.`}</h2>
         <p>
-          {REAL ? t`Add your group for ${matchTitle(m)}. The bar sees the total as soon as its owner joins, and you can call them right now.` : t`The owner sees how many people would walk in for ${matchTitle(m)}, and can say yes with one tap.`}
+          {REAL ? t`Add your group for ${matchTitle(m)}. Partner bars see it straight away, the others when they join.` : t`The owner sees how many people would walk in for ${matchTitle(m)}, and can say yes with one tap.`}
         </p>
         <div className="puton-size">
           <span id="puton-l">{t`We’d be`}</span>
@@ -72,7 +73,7 @@ export function PutItOn({ match: m }: { match: Match }) {
           {(all ? bars : bars.slice(0, 4)).map(({ v, km, r }) => (
             <li key={v.id}>
               <span>
-                <b>{v.name}</b>
+                <b>{v.name}</b> <PartnerBadge venueId={v.id} />
                 <small>
                   {t(v.area)}, {fmtKm(km)}
                   {v.showsSport && t`, shows sport`}
@@ -86,7 +87,7 @@ export function PutItOn({ match: m }: { match: Match }) {
                   t`Be the first`
                 )}
               </span>
-              {v.phone && (
+              {v.phone && !isPartner(v.id) && (
                 <a className="btn btn-sm btn-ghost" href={`tel:${v.phone.replace(/[^+\d]/g, '')}`} aria-label={t`Call ${v.name}`}>{t`Call`}</a>
               )}
               <button className={`btn btn-sm ${mine.has(v.id) ? 'btn-ghost' : 'btn-dark'}`} disabled={busy === v.id} onClick={() => toggle(v.id, v.name)} aria-pressed={mine.has(v.id)}>

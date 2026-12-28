@@ -163,7 +163,7 @@ export function MapPage() {
             </label>
             <Toggle on={f.sound} onClick={() => set({ sound: f.sound ? null : '1' })}>{t`Sound on`}</Toggle>
             <Toggle on={f.avail} onClick={() => set({ avail: f.avail ? null : '1' })}>{t`Tables free`}</Toggle>
-            <Toggle on={f.verified} onClick={() => set({ verified: f.verified ? null : '1' })}>{t`Venue-verified`}</Toggle>
+            <Toggle on={f.verified} onClick={() => set({ verified: f.verified ? null : '1' })}>{REAL ? t`Partners` : t`Venue-verified`}</Toggle>
             <span className="chip-sep" aria-hidden="true" />
             {!REAL && ATMOSPHERES.map((a) => {
               const on = f.vibes.includes(a.id)
@@ -225,6 +225,11 @@ export function MapPage() {
                 onToggle={() => setExpanded((e) => (e === r.venue.id ? undefined : r.venue.id))}
               />
             ))
+          )}
+          {REAL && (
+            <p className="fine">
+              <Link to="/partners">{t`Own a bar? Become a partner`}</Link>
+            </p>
           )}
           <p className="fine">{REAL ? t`Bar locations from OpenStreetMap contributors. A bar only gets a score when someone vouches for the game.` : t`Venues, broadcasts and fan counts are demo data. Venue names are illustrative, not real partners.`}</p>
         </div>

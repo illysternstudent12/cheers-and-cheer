@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { REAL } from '../data/demo'
 import { matchTitle, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
-import { refreshLive, useLive } from '../state/live'
+import { isPartner, refreshLive, useLive } from '../state/live'
 import type { Match, Venue } from '../types'
 import { canCheck } from './Proof'
 import { t } from '../lib/i18n'
@@ -41,7 +41,7 @@ export function NotListed({ m, venue, onCheck }: { m: Match; venue: Venue; onChe
           {relativeDay(m.start, now)} {fmtTime(m.start)}
         </small>
       </p>
-      <p>{t`Nobody has confirmed this game at ${venue.name} yet.`}{total > 0 && t` ${total} people would come for it.`}
+      <p>{isPartner(venue.id) ? t`${venue.name} hasn’t put this game on yet. Ask, and they’ll see it.` : t`Nobody has confirmed this game at ${venue.name} yet.`}{total > 0 && t` ${total} people would come for it.`}
       </p>
       <div className="notlisted-do">
         {canCheck(m, now) && (
@@ -52,7 +52,7 @@ export function NotListed({ m, venue, onCheck }: { m: Match; venue: Venue; onChe
             {asked ? t`Asked ✓` : t`Put it on, we’re 3`}
           </button>
         )}
-        {REAL && (
+        {REAL && !isPartner(venue.id) && (
           <button className="btn btn-ghost" disabled={busy} onClick={() => send('/tips', {}, t`Thanks. Fans can see your tip now.`)}>{t`I know they show it`}</button>
         )}
       </div>

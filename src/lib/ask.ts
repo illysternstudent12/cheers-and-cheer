@@ -1,5 +1,5 @@
 import { CITIES, LEAGUES, MATCHES, SPORTS, TEAMS, VENUES, getTeam, popularity } from '../data/demo'
-import type { LiveBroadcast } from '../state/live'
+import { rank, type LiveBroadcast } from '../state/live'
 import type { Atmosphere, CityId, Match, SportId, Venue } from '../types'
 import { distanceKm, type LatLng } from './geo'
 import { matchTitle, statusOf } from './match'
@@ -339,7 +339,7 @@ export function ask(input: string, ctx: { city: CityId; origin: LatLng; list: Li
         .map((b) => ({ b, v: VENUES.find((v) => v.id === b.venueId)! }))
         .filter(({ v }) => v.city === ctx.city)
         .map(({ b, v }) => judge(v, b, wish, ctx.origin))
-        .sort((a, b) => b.score - a.score)
+        .sort((a, b) => rank(b.b) - rank(a.b) || b.score - a.score)
         .slice(0, 4)
     : []
   const w = wish

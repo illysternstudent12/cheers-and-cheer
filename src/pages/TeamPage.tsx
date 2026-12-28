@@ -5,6 +5,7 @@ import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { errText, toast } from '../components/Social'
 import { refreshLive, useLive } from '../state/live'
 import { t } from '../lib/i18n'
+import { siteUrl } from '../lib/origin'
 import { ApiError } from '../api/client'
 
 interface Code {
@@ -14,12 +15,21 @@ interface Code {
   owner: string | null
 }
 
-/** For the people running the pilot: phone the bars, tick what they show, hand out owner codes. */
+interface Ask {
+  id: number
+  venueId: string | null
+  bar: string
+  name: string
+  phone: string
+}
+
+/** For the people running the pilot: bring bars in as partners, and phone the ones that haven't joined. */
 export function TeamPage() {
   const now = useMinute()
   const live = useLive()
   const [key, setKey] = useState('')
   const [codes, setCodes] = useState<Code[] | null>(null)
+  const [asks, setAsks] = useState<Ask[]>([])
   const [err, setErr] = useState('')
   const games = MATCHES.filter((m) => statusOf(m, now) !== 'finished' && m.start.getTime() - now < 8 * 86_400_000)
   const [matchId, setMatchId] = useState('')
@@ -39,10 +49,26 @@ export function TeamPage() {
     e.preventDefault()
     setErr('')
     try {
-      setCodes((await call<{ codes: Code[] }>('GET', '/bars')).codes)
+      const r = await call<{ codes: Code[]; asks: Ask[] }>('GET', '/bars')
+      setCodes(r.codes)
+      setAsks(r.asks)
     } catch (e2) {
       setErr(errText(e2))
     }
+  }
+  const done = async (id: number) => {
+    try {
+      await call('POST', `/asks/${id}/done`)
+      setAsks((x) => x.filter((a) => a.id !== id))
+    } catch (e2) {
+      toast(errText(e2), 'err')
+    }
+  }
+  /** Opens WhatsApp with the code written out, ready to send. */
+  const sendCode = (a: Ask) => {
+    const code = codes?.find((c) => c.venueId === a.venueId && !c.used)?.code
+    const text = code ? t`Hi ${a.name}, welcome to Cheers & Cheer! Your code for ${a.bar} is ${code}. Open your account here:` + ` ${siteUrl('/join?venue=1')}` : t`Hi ${a.name}, thanks for asking to join Cheers & Cheer with ${a.bar}.`
+    return `https://wa.me/${a.phone.replace(/\D/g, '').replace(/^0/, '972')}?text=${encodeURIComponent(text)}`
   }
   const set = async (venueId: string, on: boolean) => {
     try {
@@ -74,7 +100,28 @@ export function TeamPage() {
     )
   return (
     <div className="wrap teampage">
-      <h1>{t`Call the bars`}</h1>
+      <h1>{t`Partners`}</h1>
+      <h2>{t`Bars that asked to join`}</h2>
+      {asks.length === 0 && <p>{t`Nobody is waiting. New requests show up here.`}</p>}
+      <ul className="teamlist">
+        {asks.map((a) => (
+          <li key={a.id}>
+            <span>
+              <b>
+                {a.bar}
+                {a.venueId && `, ${getCity(getVenue(a.venueId)!.city).name}`}
+              </b>
+              <small>
+                {a.name}, <bdi>{a.phone}</bdi>
+                {!a.venueId && t`, not on our map yet`}
+              </small>
+            </span>
+            <a className="btn btn-sm btn-wa" href={sendCode(a)} target="_blank" rel="noreferrer">{a.venueId ? t`Send the code` : t`Write to them`}</a>
+            <button className="btn btn-sm btn-dark" onClick={() => done(a.id)}>{t`Done`}</button>
+          </li>
+        ))}
+      </ul>
+      <h2>{t`Bars that haven’t joined`}</h2>
       <p>{t`Pick a game, phone each bar, and tick the ones that say yes. Fans see “We called and they said yes”.`}</p>
       {m && (
         <label className="crew-game">{t`Game`}<select value={m.id} onChange={(e) => setMatchId(e.target.value)}>
@@ -87,7 +134,7 @@ export function TeamPage() {
         </label>
       )}
       <ul className="teamlist">
-        {[...VENUES]
+        {VENUES.filter((v) => !live.partners.includes(v.id))
           .sort((a, b) => Number(!!b.showsSport) - Number(!!a.showsSport))
           .map((v) => {
             const on = !!m && live.called.some((c) => c.venueId === v.id && c.matchId === m.id)
@@ -116,13 +163,16 @@ export function TeamPage() {
           })}
       </ul>
       <h2>{t`Codes for bar owners`}</h2>
-      <p>{t`Give a bar its code. The owner opens “Run a sports bar?” on the sign-in page and enters it once.`}</p>
+      <p>{t`Give a bar its code. The owner opens an account with it, once, and the partner badge goes on.`}</p>
       <ul className="teamlist">
         {codes.map((c) => (
           <li key={c.code}>
             <span>
-              <b>{getVenue(c.venueId)?.name ?? c.venueId}</b>
-              {c.used ? <small>{t`Taken over by ${c.owner}`}</small> : null}
+              <b>
+                {getVenue(c.venueId)?.name ?? c.venueId}
+                {getVenue(c.venueId) && `, ${getCity(getVenue(c.venueId)!.city).name}`}
+              </b>
+              {c.used ? <small>{t`Joined: ${c.owner}`}</small> : null}
             </span>
             {!c.used && <code>{c.code}</code>}
           </li>

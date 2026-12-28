@@ -16,7 +16,7 @@ import { useOrigin } from '../lib/origin'
 import { recommend, trending } from '../lib/recommend'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { distanceKm, type VenueRow } from '../lib/venues'
-import { useBroadcasts, useLive } from '../state/live'
+import { useBroadcasts, useLive, rank } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { t } from '../lib/i18n'
 import type { Match } from '../types'
@@ -245,7 +245,7 @@ function TonightRow({ m }: { m: Match }) {
   const now = useMinute()
   const { city } = usePrefs()
   const list = useBroadcasts()
-  const bars = list.filter((b) => b.matchId === m.id && getVenue(b.venueId)!.city === city).sort((a, b) => b.proof.pct - a.proof.pct)
+  const bars = list.filter((b) => b.matchId === m.id && getVenue(b.venueId)!.city === city).sort((a, b) => rank(b) - rank(a) || b.proof.pct - a.proof.pct)
   const best = bars[0]
   const v = best && getVenue(best.venueId)
   const live = statusOf(m, now) === 'live'

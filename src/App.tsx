@@ -17,6 +17,7 @@ import { AuthPage } from './pages/AuthPage'
 import { MePage } from './pages/MePage'
 import { PartyPage } from './pages/PartyPage'
 import { CouponPage } from './pages/CouponPage'
+import { PartnersPage } from './pages/PartnersPage'
 import { TicketPage } from './pages/TicketPage'
 
 // The map (Leaflet) only loads when someone opens a map or venue page.
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="ask" element={<AskPage />} />
             <Route path="crew" element={<CrewPage />} />
             <Route path="team" element={<Suspense fallback={<Loading />}><TeamPage /></Suspense>} />
+            <Route path="partners" element={<PartnersPage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="signin" element={<AuthPage key="signin" mode="signin" />} />
             <Route path="join" element={<AuthPage key="join" mode="join" />} />

@@ -9,7 +9,7 @@ import { plural, t, tServer } from '../lib/i18n'
 import { statusOf } from '../lib/match'
 import { useMinute } from '../lib/time'
 import { directionsTo } from '../lib/venues'
-import { refreshLive, useBroadcasts, useLive } from '../state/live'
+import { isPartner, refreshLive, useBroadcasts, useLive } from '../state/live'
 import { useSession } from '../state/session'
 import { NotFound } from './NotFound'
 
@@ -106,7 +106,7 @@ export function PartyPage() {
         </p>
         {REAL && !sure && (
           <p className="night-warn">
-            {t`Nobody has checked yet that they’re showing it.`} {tel && <a href={tel}>{t`Call them`}</a>}
+            {t`Nobody has checked yet that they’re showing it.`} {tel && !isPartner(v.id) && <a href={tel}>{t`Call them`}</a>}
           </p>
         )}
         {p.joined ? (

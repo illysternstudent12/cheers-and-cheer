@@ -84,7 +84,9 @@ export function AuthPage({ mode }: { mode: 'signin' | 'join' }) {
             <label className="field">
               <span>{t`Venue code`}</span>
               <input value={venueCode} onChange={(e) => setVenueCode(e.target.value)} placeholder={t`From your Cheers & Cheer partner pack`} required />
-              <small>{t`Links this account to your venue. Each code works once.`}</small>
+              <small>
+                {t`Works once.`} <Link to="/partners">{t`No code yet? Ask for one`}</Link>
+              </small>
             </label>
           )}
           {err && (
@@ -108,7 +110,7 @@ export function AuthPage({ mode }: { mode: 'signin' | 'join' }) {
           {venueMode ? (
             <Link to={`/${mode}`}>{t`I’m a fan, not a venue`}</Link>
           ) : (
-            <Link to={`/${mode}?venue=1`}>{t`Run a sports bar? Venue sign-in`}</Link>
+            <Link to="/partners">{t`Own a bar? Become a partner`}</Link>
           )}
         </p>
       </div>

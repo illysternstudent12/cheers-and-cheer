@@ -1,3 +1,4 @@
+import { PartnerBadge } from '../components/Badges'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AskBar } from '../components/AskBar'
@@ -80,8 +81,9 @@ export function AskPage() {
             <article className="answer">
               <ProofPint b={best.b} size={150} />
               <div>
-                <p className="answer-lead">{best.b.lead ? t`Nobody has confirmed a bar yet. Start with` : t`Go to`}</p>
+                <p className="answer-lead">{best.b.lead ? best.b.partner ? t`Not on their screens yet. Ask` : t`Nobody has confirmed a bar yet. Start with` : t`Go to`}</p>
                 <h3>{best.venue.name}</h3>
+                <PartnerBadge venueId={best.venue.id} />
                 <p className="answer-meta">{t`${t(best.venue.area)}, ${fmtKm(best.km)} from ${origin.gps ? t`you` : t`the centre`}. ${proofLine(best.b)}.`}</p>
                 <ul className="reasons">
                   {best.reasons.map((r) => (
@@ -91,13 +93,13 @@ export function AskPage() {
                   ))}
                 </ul>
                 <div className="answer-actions">
-                  {!best.b.bookable && best.venue.phone && (
-                    <a className="btn btn-beer" href={`tel:${best.venue.phone.replace(/[^+\d]/g, '')}`}>{t`Call them`}</a>
+                  {!best.b.partner && best.venue.phone && (
+                    <a className="btn btn-ghost" href={`tel:${best.venue.phone.replace(/[^+\d]/g, '')}`}>{t`Call them`}</a>
                   )}
                   {best.b.tablesLeft > 0 && (
                     <Link className="btn btn-beer" to={`/venue/${best.venue.id}?match=${m.id}&book=1`}>{t`Reserve a table`}</Link>
                   )}
-                  <Link className="btn btn-ghost" to={`/venue/${best.venue.id}?match=${m.id}`}>{t`See the bar`}</Link>
+                  <Link className={`btn ${best.b.tablesLeft > 0 ? 'btn-ghost' : 'btn-beer'}`} to={`/venue/${best.venue.id}?match=${m.id}`}>{t`See the bar`}</Link>
                 </div>
               </div>
             </article>

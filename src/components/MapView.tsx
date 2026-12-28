@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { REAL } from '../data/demo'
+import { isPartner } from '../state/live'
 import { t } from '../lib/i18n'
 import type { LatLng, VenueRow } from '../lib/venues'
 
@@ -65,7 +66,7 @@ function markerHtml(r: VenueRow): string {
   const sound = b?.sound ? ' has-sound' : ''
   const full = b?.bookable && b.tablesLeft === 0 ? ' is-full' : ''
   const label = b && REAL ? (b.lead ? '?' : `${b.proof.pct}%`) : b ? (fans >= 1000 ? `${(fans / 1000).toFixed(1)}k` : String(fans)) : '·'
-  return `<div class="vm${sound}${full}"><span class="vm-ring"></span><span class="vm-pin"><span class="vm-n">${label}</span></span>${party}<span class="vm-name">${escapeHtml(r.venue.name)}</span></div>`
+  return `<div class="vm${sound}${full}${isPartner(r.venue.id) ? ' is-partner' : ''}"><span class="vm-ring"></span><span class="vm-pin"><span class="vm-n">${label}</span></span>${party}<span class="vm-name">${escapeHtml(r.venue.name)}</span></div>`
 }
 
 function escapeHtml(s: string) {

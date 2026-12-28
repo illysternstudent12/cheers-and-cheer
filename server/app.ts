@@ -360,6 +360,7 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
     const called = REAL ? db.prepare('SELECT venue_id AS venueId, match_id AS matchId FROM staff_listings').all() : []
     settle(db)
     const deals = db.prepare(`SELECT venue_id AS venueId, welcome, treat FROM venue_deals WHERE welcome != '' OR treat != ''`).all()
+    const partners = (db.prepare("SELECT DISTINCT venue_id FROM users WHERE role = 'venue' AND venue_id IS NOT NULL").all() as { venue_id: string }[]).map((r) => r.venue_id)
     let mine = null
     if (req.user) {
       const uid = req.user.id
@@ -377,7 +378,7 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
         sides: db.prepare('SELECT match_id AS matchId, side FROM fan_sides WHERE user_id = ?').all(uid),
       }
     }
-    res.json({ deals, offers: offers(db).map(({ total, taken, ...o }) => ({ ...o, left: Math.max(0, total - taken) })), crowds: crowds(db), overrides, going, booked, settings, checks, requests, tips, called, mine, catalogAt: CATALOG_AT, at: nowIso() })
+    res.json({ partners, deals, offers: offers(db).map(({ total, taken, ...o }) => ({ ...o, left: Math.max(0, total - taken) })), crowds: crowds(db), overrides, going, booked, settings, checks, requests, tips, called, mine, catalogAt: CATALOG_AT, at: nowIso() })
   })
 
   /* --------------------------- availability --------------------------- */
@@ -659,6 +660,26 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
     res.json({ ok: true })
   })
 
+  /* ----------------------------- partners ------------------------------ */
+  // A bar becomes a partner when its owner joins with the code we send. This is how it asks for one.
+
+  api.post('/partners', (req, res) => {
+    const text = (x: unknown) => String(x ?? '').trim()
+    const v = getVenue(text(req.body.venueId))
+    const bar = v?.name ?? text(req.body.bar)
+    const name = text(req.body.name)
+    const phone = text(req.body.phone)
+    if (!bar || bar.length > 80) throw bad('Tell us which bar it is.')
+    if (!name) throw bad('Name is required.')
+    if (name.length > 60) throw bad('Name is too long.')
+    if (!/^\+?[\d\s()-]{8,20}$/.test(phone) || phone.replace(/\D/g, '').length < 8) throw bad('That phone number looks wrong.')
+    if (v && db.prepare("SELECT 1 FROM users WHERE role = 'venue' AND venue_id = ?").get(v.id)) throw new HttpError(409, 'This bar is already a partner.')
+    limit(`partner:${req.ip}`, 10)
+    const open = db.prepare('SELECT id FROM partner_requests WHERE bar = ? AND phone = ? AND done_at IS NULL').get(bar, phone)
+    if (!open) db.prepare('INSERT INTO partner_requests (venue_id, bar, name, phone, created_at) VALUES (?, ?, ?, ?, ?)').run(v?.id ?? null, bar, name, phone, nowIso())
+    res.status(201).json({ ok: true })
+  })
+
   /* ---------------------------- team page ------------------------------ */
   // For the people running the pilot: bar codes, and games confirmed by phone.
 
@@ -680,7 +701,13 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
       codes: db
         .prepare('SELECT c.venue_id AS venueId, c.code, c.used_by IS NOT NULL AS used, u.name AS owner FROM venue_claims c LEFT JOIN users u ON u.id = c.used_by')
         .all(),
+      asks: db.prepare('SELECT id, venue_id AS venueId, bar, name, phone, created_at AS createdAt FROM partner_requests WHERE done_at IS NULL ORDER BY id DESC').all(),
     })
+  })
+
+  api.post('/team/asks/:id/done', team, (req, res) => {
+    db.prepare('UPDATE partner_requests SET done_at = ? WHERE id = ?').run(nowIso(), Number(req.params.id))
+    res.json({ ok: true })
   })
 
   api.put('/team/listing', team, (req, res) => {

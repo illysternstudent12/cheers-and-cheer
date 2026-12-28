@@ -163,6 +163,17 @@ CREATE TABLE IF NOT EXISTS venue_settings (
   updated_at  TEXT NOT NULL
 );
 
+-- Bars that asked to become partners. Only the team page reads these.
+CREATE TABLE IF NOT EXISTS partner_requests (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  venue_id    TEXT,
+  bar         TEXT NOT NULL,
+  name        TEXT NOT NULL,
+  phone       TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  done_at     TEXT
+);
+
 -- What a bar has agreed to give. Empty means the bar gives nothing.
 CREATE TABLE IF NOT EXISTS venue_deals (
   venue_id    TEXT PRIMARY KEY,

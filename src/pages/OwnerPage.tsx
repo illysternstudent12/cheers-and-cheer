@@ -42,7 +42,7 @@ export function OwnerPage() {
       <section className="wrap empty empty-page">
         <p className="empty-title">{t`This page is for bars`}</p>
         <p className="muted">{t`You’re signed in as a fan. Bars sign in with their own account.`}</p>
-        <Link to="/join?venue=1" className="btn btn-primary">
+        <Link to="/partners" className="btn btn-primary">
           {t`I have a bar`}
         </Link>
       </section>

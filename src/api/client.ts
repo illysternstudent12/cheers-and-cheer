@@ -129,6 +129,8 @@ export interface GuessBoard {
 }
 
 export interface LiveFeed {
+  /** Bars whose owner has joined */
+  partners: string[]
   /** What bars agreed to give: a welcome for coming through the app, a treat for the best guess */
   deals: { venueId: string; welcome: string; treat: string }[]
   /** "Fill my bar": one game, while coupons last */

@@ -11,7 +11,7 @@ import type { Broadcast, CityId, Showing } from '../types'
  * source so simulated numbers are never presented as verified.
  */
 
-const EMPTY: LiveFeed = { deals: [], offers: [], crowds: [], overrides: [], going: [], booked: [], settings: [], checks: [], requests: [], tips: [], called: [], catalogAt: '', mine: null, at: '' }
+const EMPTY: LiveFeed = { partners: [], deals: [], offers: [], crowds: [], overrides: [], going: [], booked: [], settings: [], checks: [], requests: [], tips: [], called: [], catalogAt: '', mine: null, at: '' }
 let state: LiveFeed = EMPTY
 let version = 0
 const subs = new Set<() => void>()
@@ -55,6 +55,12 @@ function subscribe(cb: () => void) {
 }
 const onFocus = () => void refreshLive()
 
+/** Has this bar's owner joined? Read it where useLive or useBroadcasts already keeps the screen fresh. */
+export const isPartner = (venueId: string) => state.partners.includes(venueId)
+
+/** Partner bars that say they show the game, then bars others vouch for, then partners to ask, then the rest. */
+export const rank = (b: LiveBroadcast) => (b.proof.level === 'off' ? 0 : b.lead ? (b.partner ? 1 : 0) : b.partner && b.listing === 'venue' ? 3 : 2)
+
 export function useLive(): LiveFeed {
   return useSyncExternalStore(subscribe, () => state)
 }
@@ -70,6 +76,8 @@ export interface LiveBroadcast extends Broadcast {
   tips: number
   /** Not a listing at all, just a bar worth calling */
   lead?: boolean
+  /** The bar works with us */
+  partner: boolean
   /** The bar takes bookings in the app */
   bookable: boolean
   /** Real fans who said "I'm going" here (or booked) */
@@ -119,6 +127,7 @@ export function mergeBroadcasts(feed: LiveFeed): LiveBroadcast[] {
       watchParty: b?.watchParty,
       listing: o ? 'venue' : phoned ? 'called' : REAL ? 'tip' : 'demo',
       tips: tips.get(key) ?? 0,
+      partner: feed.partners.includes(venueId),
       bookable: total > 0 && (!REAL || !!o),
       confirmed: going.get(key) ?? 0,
       updatedAt: o?.updatedAt,
@@ -154,7 +163,7 @@ export function leadsFor(list: LiveBroadcast[], matchId: string): LiveBroadcast[
   const m = getMatch(matchId)
   return VENUES.filter((v) => v.showsSport && !has.has(v.id) && m && v.sports.includes(m.sport)).map((v) => ({
     matchId, venueId: v.id, screens: 0, mainScreen: false, sound: false, status: 'reported', verifiedMinAgo: 0, fans: 0, tablesLeft: 0,
-    listing: 'lead', lead: true, tips: 0, bookable: false, confirmed: 0, checks: NO_CHECKS, proof: proofOf('lead'),
+    listing: 'lead', lead: true, partner: isPartner(v.id), tips: 0, bookable: false, confirmed: 0, checks: NO_CHECKS, proof: proofOf('lead'),
   }))
 }
 export const withLeads = (list: LiveBroadcast[]) => (REAL ? [...list, ...MATCHES.flatMap((m) => leadsFor(list, m.id))] : list)

@@ -1,5 +1,5 @@
-import { MATCHES, VENUES, getCity, getMatch } from '../data/demo'
-import type { LiveBroadcast } from '../state/live'
+import { MATCHES, REAL, VENUES, getCity, getMatch } from '../data/demo'
+import { isPartner, rank, type LiveBroadcast } from '../state/live'
 import type { Atmosphere, Broadcast, CityId, Match, Venue } from '../types'
 import { distanceKm, type LatLng } from './geo'
 import { t } from './i18n'
@@ -91,12 +91,14 @@ export function filterRows(rows: VenueRow[], f: VenueFilters): VenueRow[] {
     if (f.vibes.length && !(r.venue.atmosphere && f.vibes.includes(r.venue.atmosphere))) return false
     if (f.sound && !r.broadcast?.sound) return false
     if (f.avail && !(r.broadcast && r.broadcast.tablesLeft > 0)) return false
-    if (f.verified && r.broadcast?.listing !== 'venue') return false
+    if (f.verified && !(REAL ? isPartner(r.venue.id) : r.broadcast?.listing === 'venue')) return false
     return true
   })
   const key = (r: VenueRow) =>
     f.sort === 'proof' ? -(r.broadcast?.proof.pct ?? 0) + r.distance : f.sort === 'fans' ? -(r.broadcast?.fans ?? 0) : f.sort === 'tables' ? -(r.broadcast?.tablesLeft ?? -1) : r.distance
-  return out.sort((a, b) => key(a) - key(b))
+  // Bars that work with us come before the ones that don't.
+  const tier = (r: VenueRow) => (r.broadcast ? rank(r.broadcast) : isPartner(r.venue.id) ? 1 : 0)
+  return out.sort((a, b) => Number(isPartner(b.venue.id)) - Number(isPartner(a.venue.id)) || tier(b) - tier(a) || key(a) - key(b))
 }
 
 /** Upcoming games showing anywhere in a city — used by the map's game picker. */

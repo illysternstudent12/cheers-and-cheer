@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { FanStack, PartyBadge, Roundel, ScreensBadge, SoundBadge, VerifiedBadge } from '../components/Badges'
+import { FanStack, PartnerBadge, PartyBadge, Roundel, ScreensBadge, SoundBadge, VerifiedBadge } from '../components/Badges'
 import { StatusPill } from '../components/Countdown'
 import { Crest, Monogram } from '../components/Crest'
 import { NotListed } from '../components/NotListed'
@@ -21,7 +21,7 @@ import { api } from '../api/client'
 import { BookingSheet } from '../components/BookingSheet'
 import { FavVenueButton, GoingButton, useAuthed } from '../components/Social'
 import { DealStrip, GuessButton, WhatsAppButton } from '../components/Night'
-import { useBroadcasts, useLive, type LiveBroadcast } from '../state/live'
+import { isPartner, useBroadcasts, useLive, type LiveBroadcast } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { t } from '../lib/i18n'
 import { NotFound } from './NotFound'
@@ -81,6 +81,10 @@ export function VenuePage() {
                 <h1 className="display display-sm vh-name">{v.name}</h1>
                 <FavVenueButton venueId={v.id} name={v.name} />
               </div>
+              <p className="vh-partner">
+                <PartnerBadge venueId={v.id} />
+                {REAL && !isPartner(v.id) && <Link to={`/partners?bar=${v.id}`}>{t`Is it yours? Join`}</Link>}
+              </p>
               <p className="vh-tagline">{t(v.tagline)}</p>
               <ul className="vh-facts">
                 {v.rating && <li>
@@ -232,7 +236,7 @@ export function VenuePage() {
             </div>
             <p className="fine">
               {REAL ? (
-                <>{t`The picture is an illustration. Location from OpenStreetMap contributors. Is this your bar?`}{' '}<Link to="/join?venue=1">{t`Take it over`}</Link>{' '}{t`with your code.`}</>
+                <>{t`The picture is an illustration. Location from OpenStreetMap contributors.`}</>
               ) : (
                 t`Demo venue. Name, details and picture are illustrative.`
               )}
@@ -253,7 +257,7 @@ export function VenuePage() {
 function NoGames({ venue }: { venue: Venue }) {
   return (
     <div className="focus">
-      <p>{t`${venue.showsSport ? t`This bar shows sport, but nobody has confirmed a game yet.` : t`No games listed here yet.`} Pick a game to ask about.`}</p>
+      <p>{t`${venue.showsSport ? isPartner(venue.id) ? t`This partner hasn’t put a game on this week yet.` : t`This bar shows sport, but nobody has confirmed a game yet.` : t`No games listed here yet.`} Pick a game to ask about.`}</p>
       <Link to="/games" className="btn btn-ghost btn-block">{t`Choose a game`}</Link>
     </div>
   )

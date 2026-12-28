@@ -7,7 +7,7 @@ import { t } from './i18n'
  * simple, so the score can be explained to a fan in one line per signal.
  */
 
-/** 'called' = our team phoned the bar; 'lead' = the bar shows sport, but nobody has spoken for this game */
+/** 'called' = our team phoned the bar; 'lead' = the bar shows sport, but nobody has spoken for this game. A partner bar's own word needs no phone call. */
 export type Source = 'venue' | 'called' | 'listed' | 'reported' | 'lead'
 
 export interface CheckTally {
@@ -30,7 +30,7 @@ export const CHECK_OPENS_MIN = 60
 /** You have to be this close to the bar to report on it. */
 export const CHECK_RADIUS_KM = 0.3
 
-const BASE: Record<Source, number> = { venue: 75, called: 65, listed: 45, reported: 30, lead: 10 }
+const BASE: Record<Source, number> = { venue: 90, called: 65, listed: 45, reported: 30, lead: 10 }
 const CEILING = 98
 
 export type ProofLevel = 'sure' | 'likely' | 'unsure' | 'off'

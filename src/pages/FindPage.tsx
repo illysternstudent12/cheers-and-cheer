@@ -16,9 +16,10 @@ import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { directionsTo, distanceKm, fmtKm, type LatLng } from '../lib/venues'
-import { refreshLive, useBroadcasts, useLive, withLeads } from '../state/live'
+import { refreshLive, useBroadcasts, useLive, withLeads, rank } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { useSession } from '../state/session'
+import { PartnerBadge } from '../components/Badges'
 import { t } from '../lib/i18n'
 import type { CityId, Match } from '../types'
 
@@ -258,7 +259,8 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
   const authed = useAuthed()
   const [params, setParams] = useSearchParams()
   const [called, setCalled] = useState('')
-  const tipped = useLive().mine?.tips.some((x) => x.venueId === params.get('bar') && x.matchId === m.id)
+  const live = useLive()
+  const tipped = live.mine?.tips.some((x) => x.venueId === params.get('bar') && x.matchId === m.id)
   const [busy, setBusy] = useState(false)
   const nav = useNavigate()
 
@@ -269,7 +271,7 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
     return venues
       .map((b) => ({ b, v: getVenue(b.venueId) }))
       .flatMap(({ b, v }) => (v?.city === city ? [judge(v, b, wish, area ?? me ?? getCity(city))] : []))
-      .sort((x, y) => y.score - x.score)
+      .sort((x, y) => rank(y.b) - rank(x.b) || y.score - x.score)
   }, [listed, m, n, area, me, city]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The bar on screen is in the address, so "no" moves on and back returns to it.
@@ -294,14 +296,16 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
     }
   }
   const saidYes = () => post('/tips', {}, t`Great. Other fans can see it now.`)
+  const askThem = () => post('/requests', { guests: n }, best.b.partner ? t`${best.venue.name} will see you asked` : t`Saved. They’ll see it when they join.`)
   // Back from "what do we call you?": finish what they had already tapped.
-  const pending = params.get('yes') === '1'
+  const pending = params.get('yes') === '1' ? 'yes' : params.get('ask') === '1' ? 'ask' : ''
   useEffect(() => {
     if (!pending || !user || !best) return
     const rest = Object.fromEntries(params)
     delete rest.yes
+    delete rest.ask
     setParams(rest, { replace: true })
-    void saidYes()
+    void (pending === 'yes' ? saidYes() : askThem())
   }, [pending, user]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!best)
@@ -320,6 +324,9 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
   const tel = v.phone && `tel:${v.phone.replace(/[^+\d]/g, '')}`
   const asking = called === v.id && b.lead
   const room = b.bookable && b.tablesLeft > 0
+  const thisOne = (r: { venueId: string; matchId: string }) => r.venueId === v.id && r.matchId === m.id
+  const asked = !!live.mine?.requests.some(thisOne)
+  const want = live.requests.find(thisOne)?.guests ?? 0
 
   return (
     <section className="found">
@@ -337,6 +344,7 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
             <p className="found-where">
               {area?.name === v.area ? t`Right in ${t(v.area)}` : area || me ? t`${t(v.area)}, ${fmtKm(km)} from ${area ? t(area.name) : t`you`}` : `${t(v.area)}, ${getCity(city).name}`}
             </p>
+            <PartnerBadge venueId={v.id} />
           </div>
         </div>
         {asking ? (
@@ -351,17 +359,15 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
         ) : (
           <>
             <p className="found-why">
-              {b.lead ? (tel ? t`It shows sport, but nobody has checked this game yet. One call settles it.` : t`It shows sport, but nobody has checked this game yet.`) : tipped && b.listing === 'tip' ? t`You checked, and they said yes. See you there.` : `${proofLine(b)}.`}
+              {b.lead ? (asked ? t`You asked for it. ${want} people want this game here.` : b.partner ? t`They haven’t put this game on yet. Ask, and they’ll see it.` : t`This bar shows sport, but it hasn’t joined us, so we can’t promise this game.`) : tipped && b.listing === 'tip' ? t`You checked, and they said yes. See you there.` : `${proofLine(b)}.`}
             </p>
             {!b.lead && <DealStrip m={m} v={v} intent={`bar=${v.id}`} />}
             {room ? (
               <Link className="btn btn-beer btn-block" to={`/venue/${v.id}?match=${m.id}&book=1`}>{t`Reserve a table for ${n}`}</Link>
-            ) : tel ? (
-              <a className="btn btn-beer btn-block" href={tel} onClick={() => (show(v.id), setCalled(v.id))}>
-                {b.lead ? t`Call and ask` : t`Call to save a table`}
-              </a>
             ) : b.lead ? (
-              <button className="btn btn-beer btn-block" disabled={busy} onClick={() => authed(() => post('/requests', { guests: n }, `${v.name} will see you asked`), t`Tell us your name to ask a bar`, `bar=${v.id}`)}>{t`Ask them to put it on`}</button>
+              <button className="btn btn-beer btn-block" disabled={busy || asked} onClick={() => authed(askThem, t`Tell us your name to ask a bar`, `bar=${v.id}&ask=1`)}>
+                {asked ? t`Asked ✓` : t`Ask for this game here`}
+              </button>
             ) : (
               <a className="btn btn-beer btn-block" href={directionsTo(v)} target="_blank" rel="noreferrer">{t`Get directions`}</a>
             )}
@@ -373,6 +379,9 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
               )}
               <WhatsAppButton m={m} v={v} intent={`bar=${v.id}`} />
             </div>
+            {!b.partner && tel && (
+              <a className="found-link" href={tel} onClick={() => b.lead && (show(v.id), setCalled(v.id))}>{t`In a hurry? Call them`}</a>
+            )}
           </>
         )}
       </div>

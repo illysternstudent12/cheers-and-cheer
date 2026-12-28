@@ -163,3 +163,9 @@ keyless tiles only work on localhost.
 The app opens in Hebrew on a phone set to Hebrew, and the עב / EN button in the header switches it.
 Text is written in English in the code (``t`Which game?` ``) and translated in `src/lib/he.ts`, keyed by the English. A text
 without a translation shows in English. Team, league, city and street names are in the same file; bar names stay as they are.
+
+## Partner bars
+
+A bar is a partner once its owner has opened an account with the bar's code. Partners come first in every list, with a badge,
+and only they can list games as confirmed, take tables and give coupons. Every other bar says "Not a partner yet".
+Bars ask to join at `/partners`; the requests wait on `/team`, where one tap writes the WhatsApp message with the code.

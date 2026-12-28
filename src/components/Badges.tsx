@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { REAL, getTeam } from '../data/demo'
-import type { LiveBroadcast } from '../state/live'
+import { isPartner, type LiveBroadcast } from '../state/live'
 type Broadcast = LiveBroadcast
 import { Crest } from './Crest'
 import { t } from '../lib/i18n'
@@ -160,4 +160,16 @@ export function Roundel({ name, est, size = 64 }: { name: string; est?: number; 
       </text>
     </svg>
   )
+}
+
+/** Does this bar work with us? Demo bars are invented, so only a joined one says anything. */
+export function PartnerBadge({ venueId }: { venueId: string }) {
+  if (isPartner(venueId))
+    return (
+      <span className="partner is-partner">
+        <IconVerified size={15} />
+        {t`Partner bar`}
+      </span>
+    )
+  return REAL ? <span className="partner">{t`Not a partner yet`}</span> : null
 }

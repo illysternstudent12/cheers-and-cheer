@@ -5,7 +5,7 @@ import { ATMOSPHERES } from '../data/venues'
 import { matchTitle, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { availability, fmtKm, type VenueRow } from '../lib/venues'
-import { FanStack, PartyBadge, ScreensBadge, SoundBadge, VerifiedBadge } from './Badges'
+import { FanStack, PartnerBadge, PartyBadge, ScreensBadge, SoundBadge, VerifiedBadge } from './Badges'
 import { ProofPint } from './Proof'
 import { IconChevronDown, IconPin } from './Icons'
 import { t } from '../lib/i18n'
@@ -70,6 +70,7 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
               {v.name}
             </Link>
           </h3>
+          <PartnerBadge venueId={v.id} />
           {showMatch && m && (
             <p className="vcard-game">
               {live ? t`Now` : `${relativeDay(m.start, now)} ${fmtTime(m.start)}`} · <b>{matchTitle(m)}</b>
@@ -77,7 +78,7 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
           )}
           {b ? (
             <div className="vcard-badges">
-              <VerifiedBadge b={b} />
+              {!(REAL && b.listing === 'venue') && <VerifiedBadge b={b} />}
               <SoundBadge b={b} />
               <ScreensBadge b={b} />
               <PartyBadge b={b} />

@@ -276,6 +276,7 @@ const MORE_CITIES: City[] = [
   { id: 'eilat', name: 'Eilat', country: 'Israel', lat: 29.5519, lng: 34.9565, zoom: 14 },
 ]
 const ALL = { sports: [...SPORTS], leagues: [...LEAGUES], cities: [...CITIES, ...MORE_CITIES] }
+for (const c of MORE_CITIES) cityById.set(c.id, c)
 
 /** Swaps the demo schedule for real fixtures and bars, in place, so every module that imported it sees the change. */
 export function installCatalog(c: Catalog) {
