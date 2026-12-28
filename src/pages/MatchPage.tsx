@@ -136,7 +136,7 @@ export function MatchPage() {
             <div>
               <p className="eyebrow">Where to watch · {getCity(prefs.city).name}</p>
               <h2 className="h2">
-                {local.length ? `${local.length} ${local.length === 1 ? 'bar' : 'bars'} showing it` : 'No bar has confirmed it yet'}
+                {local.length ? `${local.length} ${local.length === 1 ? 'bar' : 'bars'} ${local.some((r) => r.broadcast!.proof.pct >= 60) || !REAL ? 'showing it' : 'might show it'}` : 'No bar has confirmed it yet'}
               </h2>
             </div>
             {local.length > 0 && (

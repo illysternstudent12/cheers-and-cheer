@@ -1367,3 +1367,21 @@ h3,
     padding-right: 58px;
   }
 }
+.vh-contact {
+  margin-bottom: 20px;
+}
+.nav-cta-ico {
+  display: none;
+}
+.app:has(.beer) .topbar:not(.is-scrolled) .onair b,
+.app:has(.beer) .topbar:not(.is-scrolled) .onair-txt {
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .teamlist li:has(.btn) > span:first-child {
+    flex: 1 1 100%;
+  }
+  .teamlist li .btn {
+    flex: 1;
+  }
+}

@@ -119,7 +119,7 @@ export function mergeBroadcasts(feed: LiveFeed): LiveBroadcast[] {
       watchParty: b?.watchParty,
       listing: o ? 'venue' : phoned ? 'called' : REAL ? 'tip' : 'demo',
       tips: tips.get(key) ?? 0,
-      bookable: total > 0,
+      bookable: total > 0 && (!REAL || !!o),
       confirmed: going.get(key) ?? 0,
       updatedAt: o?.updatedAt,
     }

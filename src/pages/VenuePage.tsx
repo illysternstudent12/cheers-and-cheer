@@ -194,7 +194,7 @@ export function VenuePage() {
                           <span className="vsched-flags">
                             {b.sound && <span className="flag">Sound</span>}
                             {b.watchParty && <span className="flag flag-party">Party</span>}
-                            <span className="vsched-fans">{REAL ? `${b.proof.pct}%` : b.fans}</span>
+                            {REAL ? <b>{b.proof.pct}%</b> : <span className="vsched-fans">{b.fans}</span>}
                           </span>
                         </Link>
                       </li>
@@ -347,7 +347,7 @@ function FocusCard({
             Call to save a table
           </a>
         ) : (
-          <p className="fine">This bar doesn’t take bookings here yet. Walk in early.</p>
+          <p className="fine">No bookings here for this game yet. Walk in early.</p>
         )
       ) : (
         <button

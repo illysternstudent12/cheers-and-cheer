@@ -390,7 +390,8 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
     if (m.start.getTime() + m.durationMin * 60_000 < Date.now()) throw bad('This game has finished.')
     if (!broadcastFor(db, venueId, matchId)) throw bad('This venue isn’t showing that game.')
 
-    if (REAL && !venueTables(db, venueId)) throw new HttpError(409, `${v.name} doesn’t take bookings here yet. Give them a call.`)
+    // At a real bar, the owner has to have said yes to this game and set how many tables to give.
+    if (REAL && !(venueTables(db, venueId) && broadcastFor(db, venueId, matchId)!.ov)) throw new HttpError(409, `${v.name} doesn’t take bookings here for this game yet. Give them a call.`)
 
     const out = tx(db, () => {
       const dup = db

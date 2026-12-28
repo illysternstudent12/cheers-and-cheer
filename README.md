@@ -4,12 +4,32 @@ Mobile-first sports discovery and social booking, with two sides:
 - **Fans:** find a game, explore the bars showing it, see who's going, reserve a table, and check in with a QR code.
 - **Venues:** confirm their broadcasts, manage capacity, check guests in and track attendance.
 
+There are two ways to run it:
+- **Demo** (`npm run dev`, and the GitHub Pages build): invented bars and games, so every feature has something to show.
+- **Real** (`npm run dev:real`, and Cloudflare): real fixtures and real Tel Aviv bars. A game is only listed at a bar when the owner, a fan or the team says so.
+
 ```bash
 npm install
 npm run dev        # app + API on http://localhost:5173 (SQLite at data/cheers.db, seeded on first run)
-npm run test:api   # 23 end-to-end API checks against an in-memory database
+npm run test:api   # end-to-end API checks against an in-memory database
 npm run build && npm start   # production: one Node process serves dist/ + /api on :8787
 ```
+
+## Putting the real app online (Cloudflare, free plan)
+
+`wrangler.jsonc` has everything: the app's files are static assets, and `/api` runs in one Durable Object with its own SQLite database, so every phone shares the same data.
+
+1. In Cloudflare: Workers & Pages, create, import this repository. The defaults are right: the deploy command `npx wrangler deploy` also builds the app. Every push to `main` then updates the site.
+2. In the new Worker's settings, add a secret called `TEAM_KEY` (a password you choose). It opens `/team`, where you tick games that bars confirm by phone and find each bar owner's one-time code.
+
+```bash
+npm run dev:real     # real mode on your computer (TEAM_KEY=... to open /team)
+npm run dev:worker   # the same thing inside Cloudflare's own runtime
+npm run test:real    # end-to-end checks for real mode (BASE=http://localhost:8787 to test the Worker)
+npm run snapshot     # refresh the fixtures a new server starts with
+```
+
+Fixtures come from TheSportsDB (free API, refreshed in the background a few times a day and every few minutes while games are on). Bar locations are © OpenStreetMap contributors. Bars live in `server/real/venues.ts`.
 
 ## Status
 
