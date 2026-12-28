@@ -61,6 +61,6 @@ async function startOffline() {
   await navigator.serviceWorker.ready
   const files = performance.getEntriesByType('resource').map((r) => r.name)
   const ours = files.filter((f) => f.startsWith(location.origin) && f.includes('/assets/'))
-  const cache = await caches.open('cheers-v1') // the same name as in public/sw.js
+  const cache = await caches.open('cheers-v2') // the same name as in public/sw.js
   await Promise.all(ours.map(async (f) => (await cache.match(f)) || cache.add(f)))
 }
