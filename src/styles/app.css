@@ -3052,3 +3052,8 @@ a.found-link {
     line-height: 1.3;
   }
 }
+/* A crowded header gives up space, never the shape of its buttons. */
+.topbar-end > *,
+.topbar-end svg {
+  flex-shrink: 0;
+}

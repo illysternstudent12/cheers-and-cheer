@@ -126,7 +126,7 @@ function AtBar({ what, m, title, back }: { what: 'guess' | 'invite'; m: Match; t
             {what === 'guess' ? (
               <>
                 {treat && <p className="partners-want">{t`Best guess: ${t(treat)}`}</p>}
-                <GuessHere key={m.id} m={m} v={bar} onDone={() => nav(`/venue/${bar.id}?match=${m.id}`)} />
+                <GuessHere key={m.id} m={m} v={bar} onDone={() => nav(bars.find((x) => x.v.id === bar.id)?.b.lead ? '/guess' : `/venue/${bar.id}?match=${m.id}`)} />
               </>
             ) : (
               <>
