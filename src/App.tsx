@@ -2,7 +2,8 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Games } from './pages/Games'
-import { Home } from './pages/Home'
+import { Explore } from './pages/Explore'
+import { FindPage } from './pages/FindPage'
 import { MatchPage } from './pages/MatchPage'
 import { NotFound } from './pages/NotFound'
 import { SearchPage } from './pages/SearchPage'
@@ -33,7 +34,8 @@ export default function App() {
         <Routes>
           <Route path="roar/:id?" element={<Suspense fallback={<Loading />}><RoarPage /></Suspense>} />
           <Route element={<Layout />}>
-            <Route index element={<Home />} />
+            <Route index element={<FindPage />} />
+            <Route path="explore" element={<Explore />} />
             <Route path="games" element={<Games />} />
             <Route path="match/:id" element={<MatchPage />} />
             <Route path="teams" element={<Teams />} />

@@ -1385,3 +1385,348 @@ h3,
     flex: 1;
   }
 }
+
+/* ------------------------- find: one question per screen ------------------------- */
+.explore-head {
+  padding-top: 32px;
+}
+.explore-head h1 {
+  margin: 0;
+  font-size: clamp(32px, 7vw, 52px);
+}
+.find,
+.found {
+  display: flex;
+  box-sizing: border-box;
+  /* the whole screen between the header and the tabs, never more */
+  min-height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom));
+}
+.find {
+  margin-top: calc(-1 * var(--topbar-h) - 1px);
+  padding: calc(var(--topbar-h) + 40px) 0 14px;
+}
+.found {
+  min-height: calc(100dvh - var(--topbar-h) - var(--tabbar-h) - env(safe-area-inset-bottom));
+  padding: 12px 0 14px;
+}
+.find .find-in,
+.found-in {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+}
+.find-in > *,
+.found-in > * {
+  animation: arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+.find-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+.find-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px 0 -10px -10px;
+  color: var(--ink);
+}
+.find-steps {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.find-steps li {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(26, 10, 12, 0.2);
+}
+.find-steps .on {
+  background: var(--ink);
+}
+.find h1 {
+  font-size: clamp(27px, 7.6vw, 44px);
+  line-height: 1.08;
+  outline: 0;
+}
+.find-sub {
+  margin: -4px 0 0;
+  font-weight: 500;
+  font-size: 16px;
+}
+.find .saidyes {
+  margin: 0;
+}
+.picks {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  max-height: 420px;
+}
+.picks-2 {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(58px, 1fr);
+}
+.picks-1 {
+  grid-auto-rows: minmax(64px, 96px);
+}
+.picks-area {
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(44px, 60px);
+  gap: 8px;
+}
+.pickbtn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--foam);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.2;
+  text-align: left;
+  box-shadow: 0 3px 0 rgba(110, 58, 0, 0.32);
+  transition: transform 0.12s;
+}
+.pickbtn b {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.pickbtn svg {
+  flex: none;
+}
+.pickbtn:hover {
+  background: #fff;
+}
+.pickbtn:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.pickbtn:focus-visible {
+  outline-color: var(--ink);
+}
+.pickbtn-any,
+.pickbtn-near {
+  background: var(--ink);
+  color: var(--foam);
+}
+.pickbtn-any:hover,
+.pickbtn-near:hover {
+  background: #35171a;
+}
+.pickbtn-tall {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  font-size: 18px;
+}
+.glasses {
+  max-width: 100%;
+  width: auto;
+}
+.pickbtn-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.pickbtn-near {
+  justify-content: center;
+  min-height: 54px;
+  font-size: 18px;
+}
+.pickbtn-small {
+  justify-content: center;
+  font-weight: 600;
+  text-align: center;
+}
+.sides {
+  display: flex;
+  flex: none;
+}
+.sides > * + * {
+  margin-left: -8px;
+}
+.find-alt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.found-in {
+  justify-content: center;
+  gap: 14px;
+}
+.found-game {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--cream);
+  font-size: 15px;
+  text-align: left;
+}
+.found-game > span:last-child {
+  color: var(--beer-hi);
+  font-weight: 600;
+}
+.found-bar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: center;
+}
+.found-lead {
+  margin: 0 0 4px;
+  color: var(--muted);
+}
+.found h1 {
+  margin: 0;
+  font-size: clamp(30px, 8.4vw, 50px);
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+}
+.found-where {
+  margin: 8px 0 0;
+  color: var(--text-2);
+}
+.found-why {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.found .btn {
+  min-height: 54px;
+  font-size: 17px;
+}
+.found-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.found-link {
+  min-height: 44px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mh-find {
+  max-width: 420px;
+  margin: 18px auto 0;
+}
+@media (min-width: 900px) {
+  .find,
+  .found {
+    min-height: calc(100dvh - var(--topbar-h));
+  }
+  .find {
+    min-height: 100dvh;
+    padding-top: calc(var(--topbar-h) + 64px);
+  }
+  .find .find-in {
+    max-width: 720px;
+    gap: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .find-in > *,
+  .found-in > * {
+    animation: none;
+  }
+}
+.picks-area {
+  grid-template-columns: repeat(3, 1fr);
+}
+.pickbtn-small {
+  padding: 4px 6px;
+  font-size: 15px;
+}
+.app:has(.find, .found) .nav-cta {
+  display: none;
+}
+@media (max-width: 380px) {
+  .picks-2 .pickbtn:not(.pickbtn-tall) {
+    gap: 8px;
+    padding: 8px;
+    font-size: 15px;
+  }
+  .picks-2 .crest {
+    width: 28px;
+  }
+}
+/* Small phones: tighter, and the three nearest games instead of four. */
+@media (max-height: 680px) {
+  .picks-1 > :nth-child(4) {
+    display: none;
+  }
+  .picks-1 .pickbtn {
+    padding-block: 6px;
+  }
+  .find .find-in,
+  .found-in {
+    gap: 9px;
+  }
+  .find {
+    padding-top: calc(var(--topbar-h) + 34px);
+  }
+  .found .btn {
+    min-height: 48px;
+  }
+  .pickbtn-near {
+    min-height: 46px;
+  }
+}
+.sitefoot-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.sitefoot-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--beer-hi);
+  font-weight: 600;
+}
+.app {
+  overflow-x: clip;
+}
+@media (max-width: 760px) {
+  /* the day strip already covers it */
+  .chips-when {
+    display: none;
+  }
+  .vh-art {
+    aspect-ratio: 16 / 7;
+    border-radius: var(--r-lg);
+  }
+  .vh-art .vh-roundel {
+    transform: scale(0.7);
+    transform-origin: 100% 100%;
+  }
+}

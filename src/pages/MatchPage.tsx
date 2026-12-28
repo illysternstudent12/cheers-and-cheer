@@ -85,6 +85,12 @@ export function MatchPage() {
 
             {hasSides && <h1 className="sr-only">{matchTitle(match)}</h1>}
 
+            {status !== 'finished' && (
+              <Link to={`/?g=${match.id}`} className="btn btn-beer btn-block mh-find">
+                Find me a bar
+              </Link>
+            )}
+
             {status === 'upcoming' && <BigCountdown match={match} />}
 
             {status !== 'finished' && (

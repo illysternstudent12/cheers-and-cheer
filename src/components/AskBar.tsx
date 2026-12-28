@@ -14,7 +14,7 @@ interface Recognition {
 const Speech = (window as unknown as Record<string, (new () => Recognition) | undefined>).SpeechRecognition ?? (window as unknown as Record<string, (new () => Recognition) | undefined>).webkitSpeechRecognition
 
 /** Type it or say it. Speech follows the language toggle, since browsers can't listen for two at once. */
-export function AskBar({ value = '', onAsk, autoFocus }: { value?: string; onAsk: (q: string) => void; autoFocus?: boolean }) {
+export function AskBar({ value = '', onAsk, autoFocus, placeholder = 'Try Maccabi tonight' }: { value?: string; placeholder?: string; onAsk: (q: string) => void; autoFocus?: boolean }) {
   const [q, setQ] = useState(value)
   const [lang, setLang] = useState<'en-US' | 'he-IL'>(() => (navigator.language.startsWith('he') ? 'he-IL' : 'en-US'))
   const [hearing, setHearing] = useState(false)
@@ -58,7 +58,7 @@ export function AskBar({ value = '', onAsk, autoFocus }: { value?: string; onAsk
         onChange={(e) => setQ(e.target.value)}
         dir="auto"
         aria-label="What do you want to watch?"
-        placeholder={hearing ? 'Listening…' : 'Try Maccabi tonight'}
+        placeholder={hearing ? 'Listening…' : placeholder}
         enterKeyHint="search"
         autoComplete="off"
         autoFocus={autoFocus}

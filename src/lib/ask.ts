@@ -259,7 +259,7 @@ function rankMatches(w: Wish, now: number, favTeams: string[]): { m: Match; fits
     .sort((a, b) => b.s - a.s)
 }
 
-function judge(v: Venue, b: LiveBroadcast, w: Wish, origin: LatLng): Pick {
+export function judge(v: Venue, b: LiveBroadcast, w: Wish, origin: LatLng): Pick {
   const km = distanceKm(origin, v)
   const reasons: Reason[] = []
   const say = (ok: boolean, text: string) => reasons.push({ ok, text })

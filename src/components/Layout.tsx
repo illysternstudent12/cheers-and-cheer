@@ -5,7 +5,7 @@ import { matchTitle, showingIn, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { useShowing } from '../state/live'
 import { usePrefs } from '../state/prefs'
-import { IconCalendar, IconChevronDown, IconHome, IconPin, IconTicket, IconUsers } from './Icons'
+import { IconCalendar, IconChevronDown, IconPin, IconSearch, IconTicket } from './Icons'
 import { Toasts } from './Social'
 import { useSession } from '../state/session'
 import { STATIC_SITE } from '../api/client'
@@ -66,10 +66,9 @@ function PromoStrip() {
 /* Centre navigation with a highlight that glides between links        */
 /* ------------------------------------------------------------------ */
 const NAV = [
-  { to: '/', label: 'Home', icon: IconHome, end: true },
+  { to: '/', label: 'Find', icon: IconSearch, end: true },
   { to: '/games', label: 'Games', icon: IconCalendar, end: false },
   { to: '/map', label: 'Bars', icon: IconPin, end: false },
-  { to: '/crew', label: 'Crew', icon: IconUsers, end: false },
   { to: '/me', label: 'My nights', icon: IconTicket, end: false },
 ]
 
@@ -170,6 +169,7 @@ function CityPicker() {
 function OnAir() {
   const now = useMinute()
   const n = MATCHES.filter((m) => statusOf(m, now) === 'live').length
+  if (!n) return null
   return (
     <Link to="/games?date=live" className={`onair${n ? ' is-on' : ''}`} aria-label={`${n} games live now`} title="Live now">
       <span className="onair-lamp" aria-hidden="true" />
@@ -211,7 +211,7 @@ function AccountButton() {
 
 function NavCta({ children }: { children: ReactNode }) {
   return (
-    <Link to="/map" className="nav-cta">
+    <Link to="/" className="nav-cta">
       {children}
       <span className="nav-cta-ico" aria-hidden="true">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -237,6 +237,8 @@ function useScrolled(threshold = 16) {
 export function Layout() {
   const loc = useLocation()
   const scrolled = useScrolled()
+  // The questions fill one screen exactly, so nothing sits above or below them.
+  const asking = loc.pathname === '/'
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
@@ -247,7 +249,7 @@ export function Layout() {
       <a href="#main" className="skip">
         Skip to content
       </a>
-      {!REAL && <PromoStrip />}
+      {!REAL && !asking && <PromoStrip />}
       <header className={`topbar${scrolled ? ' is-scrolled' : ''}`}>
         <div className="topbar-in">
           <Link to="/" className="brand" aria-label="Cheers & Cheer home">
@@ -261,7 +263,7 @@ export function Layout() {
           <TopNav />
           <div className="topbar-end">
             <OnAir />
-            <CityPicker />
+            {CITIES.length > 1 && <CityPicker />}
             <AccountButton />
             <NavCta>
               <Roll>Find a bar</Roll>
@@ -274,7 +276,7 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="sitefoot">
+      {!asking && <footer className="sitefoot">
         <div className="wrap sitefoot-in">
           <div>
             <Wordmark small />
@@ -282,6 +284,9 @@ export function Layout() {
               Cheer together. Cheers together.
             </p>
           </div>
+          <p className="sitefoot-more">
+            <Link to="/explore">More to do</Link> <Link to="/crew">Meet in the middle</Link> <Link to="/roar">Roar</Link> <Link to="/teams">My teams</Link>
+          </p>
           <p className="sitefoot-note">
             {NOTICE} Team crests are generic placeholders, not official marks.{!REAL && ' Venue names are illustrative, not real partners.'}{' '}
             {STATIC_SITE
@@ -291,7 +296,7 @@ export function Layout() {
                 : 'Bookings, RSVPs and venue confirmations you make are real and stored in this app’s database.'}
           </p>
         </div>
-      </footer>
+      </footer>}
 
       <Toasts />
       <nav className="tabbar" aria-label="Main">

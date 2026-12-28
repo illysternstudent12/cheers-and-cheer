@@ -1,18 +1,16 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { AskBar } from '../components/AskBar'
+import { Link } from 'react-router-dom'
 import { Crest } from '../components/Crest'
 import { IconChevron, IconStar, SportIcon } from '../components/Icons'
 import { InstallCard } from '../components/Install'
 import { MatchCard } from '../components/MatchCard'
 import { Pint } from '../components/Pint'
 import { ProofPint, proofLine } from '../components/Proof'
-import { TheyPutItOn } from '../components/PutItOn'
 import { Sheet } from '../components/Sheet'
 import { TeamPicker } from '../components/TeamPicker'
 import { Crowd, TvWall } from '../components/TvWall'
 import { VenueCard } from '../components/VenueCard'
-import { MATCHES, SPORTS, getCity, getMatch, getTeam, getVenue, popularity } from '../data/demo'
+import { MATCHES, SPORTS, getMatch, getTeam, getVenue, popularity } from '../data/demo'
 import { liveState, matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
 import { recommend, trending } from '../lib/recommend'
@@ -21,15 +19,13 @@ import { distanceKm, type VenueRow } from '../lib/venues'
 import { useBroadcasts, useLive } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import type { Match } from '../types'
-import { EXAMPLES } from './AskPage'
 
-export function Home() {
+/** Everything that isn't the quick questions: the TV wall, crew, roar, your teams, parties and sports. */
+export function Explore() {
   const now = useMinute()
   const prefs = usePrefs()
-  const nav = useNavigate()
   const [picking, setPicking] = useState(false)
   const [cheer, setCheer] = useState(false)
-  const city = getCity(prefs.city)
   const origin = useOrigin()
   const list = useBroadcasts()
 
@@ -57,32 +53,12 @@ export function Home() {
   // The game most people are asking one bar for.
   const { requests } = useLive()
   const wanted = Math.max(0, ...requests.filter((r) => getMatch(r.matchId)).map((r) => r.guests))
-  const go = (q: string) => nav(`/ask?q=${encodeURIComponent(q)}`)
 
   return (
     <>
-      {/* A pint, seen up close: lager below, foam on top. */}
-      <section className="beer">
-        <Bubbles />
-        <div className="wrap">
-          <h1>What are you watching tonight?</h1>
-          <p className="beer-sub">Name a game. We’ll tell you which bar in {city.name} is really showing it.</p>
-          <AskBar onAsk={go} />
-          <ul className="examples">
-            {EXAMPLES.slice(0, 3).map((e) => (
-              <li key={e}>
-                <button onClick={() => go(e)} dir="auto">
-                  {e}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <div className="wrap">
-        <TheyPutItOn />
-      </div>
+      <header className="wrap explore-head">
+        <h1>More to do</h1>
+      </header>
 
       {tonight.length > 0 && (
         <section className="tonight">
@@ -299,17 +275,6 @@ function TonightRow({ m }: { m: Match }) {
         {best ? <ProofPint b={best} size={56} /> : <Pint pct={0} size={46} />}
       </Link>
     </li>
-  )
-}
-
-const BUBBLES = [4, 11, 17, 26, 33, 41, 48, 55, 63, 70, 78, 84, 91, 96]
-function Bubbles() {
-  return (
-    <span className="bubbles" aria-hidden="true">
-      {BUBBLES.map((x, i) => (
-        <i key={x} style={{ left: `${x}%`, '--s': `${5 + ((i * 7) % 9)}px`, '--t': `${5 + ((i * 5) % 6)}s`, '--d': `${-((i * 1.7) % 8)}s` } as CSSProperties} />
-      ))}
-    </span>
   )
 }
 

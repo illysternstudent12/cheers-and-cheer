@@ -40,7 +40,8 @@ export function Games() {
     setParams(next, { replace })
   }
 
-  const results = useMemo(() => applyFilters(f, now), [f.q, f.sport, f.date, f.league, f.team, f.city, now]) // eslint-disable-line
+  // Finished games stay under their own day; the full list only looks ahead.
+  const results = useMemo(() => applyFilters(f, now).filter((m) => f.date !== 'all' || f.q || statusOf(m, now) !== 'finished'), [f.q, f.sport, f.date, f.league, f.team, f.city, now]) // eslint-disable-line
 
   // Counts per sport / date ignore their own dimension so chips show what you'd get.
   const sportCount = (s: SportId | '') => applyFilters({ ...f, sport: s }, now).length
@@ -109,7 +110,7 @@ export function Games() {
               </button>
             ))}
           </div>
-          <div className="chips chips-scroll" role="group" aria-label="When">
+          <div className="chips chips-scroll chips-when" role="group" aria-label="When">
             {DATE_CHIPS.map((d) => (
               <button
                 key={d.id}
