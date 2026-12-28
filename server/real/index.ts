@@ -28,6 +28,16 @@ CREATE TABLE IF NOT EXISTS feed_jobs (
   key         TEXT PRIMARY KEY,
   due_at      INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS feed_status (
+  id          INTEGER PRIMARY KEY CHECK (id = 1),
+  ok          INTEGER NOT NULL DEFAULT 0,
+  failed      INTEGER NOT NULL DEFAULT 0,
+  ok_at       TEXT,
+  error       TEXT,
+  error_at    TEXT
+);
+INSERT OR IGNORE INTO feed_status (id) VALUES (1);
 `
 
 const MIN = 60_000
@@ -99,11 +109,22 @@ export function openReal(db: DB, now = Date.now()) {
   publish(db, now)
 }
 
+/** Is the fixtures feed answering? Shown at /api/feed. */
+export const feedStatus = (db: DB) => ({
+  ...(db.prepare('SELECT ok, failed, ok_at AS okAt, error, error_at AS errorAt FROM feed_status').get() as object),
+  waiting: (db.prepare('SELECT COUNT(*) AS n FROM feed_jobs WHERE due_at <= ?').get(Date.now()) as { n: number }).n,
+})
+
 const DAY_MS = 24 * HOUR
 const dayStr = (t: number) => new Date(t).toISOString().slice(0, 10)
 
 /** Runs the next due job, if any. Returns how long to wait before calling again. */
-export async function refreshStep(db: DB, get: Get = getFeed, now = Date.now()): Promise<number> {
+export async function refreshStep(db: DB, ask: Get = getFeed, now = Date.now()): Promise<number> {
+  const get: Get = async (path) => {
+    const events = await ask(path)
+    db.prepare('UPDATE feed_status SET ok = ok + 1, ok_at = ?').run(nowIso())
+    return events
+  }
   const job = db.prepare('SELECT key, due_at FROM feed_jobs ORDER BY due_at LIMIT 1').get() as { key: string; due_at: number } | undefined
   if (!job) return HOUR
   if (job.due_at > now) return Math.max(GAP, job.due_at - now)
@@ -142,7 +163,9 @@ export async function refreshStep(db: DB, get: Get = getFeed, now = Date.now()):
     return GAP
   } catch (e) {
     // Over the limit or offline: leave everything as it is and try again shortly.
-    console.warn('[fixtures]', e instanceof Error ? e.message : e)
+    const why = e instanceof Error ? e.message : String(e)
+    console.warn('[fixtures]', why)
+    db.prepare('UPDATE feed_status SET failed = failed + 1, error = ?, error_at = ?').run(why.slice(0, 200), nowIso())
     later(db, job.key, now + 3 * MIN)
     return 65_000
   }

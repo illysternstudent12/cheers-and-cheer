@@ -9,7 +9,7 @@ import { DurableObject } from 'cloudflare:workers'
 import type { ShimReq } from '../browser/express'
 import { createApp } from '../server/app'
 import { openDb } from '../server/db'
-import { catalog, openReal, refreshStep } from '../server/real/index'
+import { catalog, feedStatus, openReal, refreshStep } from '../server/real/index'
 import { useStorage } from './sqlite'
 
 export interface Env {
@@ -37,7 +37,7 @@ export class CheersApp extends DurableObject<Env> {
     useStorage(ctx.storage)
     this.db = openDb(':memory:')
     openReal(this.db)
-    this.app = createApp(this.db, { secureCookies: true, catalog, teamKey: env.TEAM_KEY, timeZone: 'Asia/Jerusalem' }) as unknown as Handler
+    this.app = createApp(this.db, { secureCookies: true, catalog, feedStatus: () => feedStatus(this.db), teamKey: env.TEAM_KEY, timeZone: 'Asia/Jerusalem' }) as unknown as Handler
     void ctx.blockConcurrencyWhile(async () => {
       if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + 1000)
     })

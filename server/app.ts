@@ -134,6 +134,8 @@ export interface ApiOptions {
   secureCookies?: boolean
   /** Real mode: the fixtures and bars the app should load instead of its demo data */
   catalog?: () => Catalog | null
+  /** Real mode: whether the fixtures feed is answering */
+  feedStatus?: () => object
   /** Real mode: opens the team page (/team). Without it, the team page stays shut. */
   teamKey?: string
   /** Calendar used to group a bar's bookings into days */
@@ -216,6 +218,10 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
 
   api.get('/catalog', (_req, res) => {
     res.json(opts.catalog?.() ?? { real: false })
+  })
+
+  api.get('/feed', (_req, res) => {
+    res.json(opts.feedStatus?.() ?? {})
   })
 
   /* ------------------------------ auth -------------------------------- */
