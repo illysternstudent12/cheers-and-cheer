@@ -17,8 +17,10 @@ const root = createRoot(document.getElementById('root')!)
 // The schedule has to be in place before any screen is imported.
 async function start() {
   await loadLanguage()
+  let App
   try {
     await loadCatalog()
+    App = (await import('./App.tsx')).default
   } catch {
     root.render(
       <main className="offline">
@@ -31,12 +33,19 @@ async function start() {
     )
     return
   }
-  const { default: App } = await import('./App.tsx')
   root.render(
     <StrictMode>
       <App />
     </StrictMode>,
   )
 }
+// A page left open while a new version went out asks for files that are gone: load the new one.
+window.addEventListener('vite:preloadError', (e) => {
+  const last = Number(sessionStorage.getItem('cc-reloaded') ?? 0)
+  if (Date.now() - last < 20_000) return
+  sessionStorage.setItem('cc-reloaded', String(Date.now()))
+  e.preventDefault()
+  location.reload()
+})
 void start()
 registerServiceWorker()

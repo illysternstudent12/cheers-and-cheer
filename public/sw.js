@@ -3,7 +3,7 @@
  * up at once; hashed files never change, so they come from the cache.
  * API answers and map tiles are never stored here.
  */
-const CACHE = 'cheers-v1'
+const CACHE = 'cheers-v2'
 const HOME = new URL('./', self.location).href
 
 self.addEventListener('install', (e) => {
@@ -45,7 +45,8 @@ self.addEventListener('fetch', (e) => {
       (hit) =>
         hit ||
         fetch(request).then((r) => {
-          if (r.ok) {
+          // While a new version rolls out, a missing file can answer with the home page: never keep that.
+          if (r.ok && !(ours && (r.headers.get('content-type') || '').includes('text/html'))) {
             const copy = r.clone()
             e.waitUntil(caches.open(CACHE).then((c) => c.put(request, copy)))
           }
