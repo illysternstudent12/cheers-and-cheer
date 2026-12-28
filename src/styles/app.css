@@ -3022,3 +3022,9 @@ a.found-link {
     height: 32px;
   }
 }
+/* The check-in page has no owner frame around it, so it brings its own edges. */
+.page > .ow-tonight {
+  max-width: 720px;
+  margin-inline: auto;
+  padding: 16px var(--gutter);
+}
