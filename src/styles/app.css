@@ -2867,3 +2867,73 @@ a.found-link {
 .tick {
   animation: none;
 }
+
+/* ------------------------------------------------------------------ */
+/* Coupons & more: every feature on one screen                         */
+/* ------------------------------------------------------------------ */
+.picks-more {
+  grid-template-columns: 1fr 1fr;
+}
+.morebtn {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 1px;
+  min-height: 88px;
+  padding: 8px 14px;
+  text-align: start;
+}
+.morebtn b {
+  font-size: 17px;
+  line-height: 1.2;
+}
+.morebtn small {
+  font-size: 13.5px;
+  line-height: 1.2;
+  color: #5b3a33;
+}
+.start-game {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.find-top h1 {
+  margin: 0;
+}
+@media (max-width: 420px) {
+  .tab span {
+    white-space: nowrap;
+    letter-spacing: 0;
+    font-size: 11px;
+  }
+  html:not([dir='rtl']) .tab span {
+    font-size: 10.5px;
+  }
+}
+@media (max-height: 620px) {
+  .morebtn {
+    min-height: 62px;
+    padding-block: 3px;
+  }
+  .more .picks {
+    gap: 7px;
+  }
+  .partners .guess-note {
+    display: none;
+  }
+  .morebtn svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (min-width: 900px) {
+  .picks-more {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .morebtn {
+    min-height: 150px;
+    gap: 5px;
+    padding: 16px 20px;
+  }
+}

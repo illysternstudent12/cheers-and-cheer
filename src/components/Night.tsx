@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Coupon, type GuessBoard, type Party } from '../api/client'
 import { getTeam } from '../data/demo'
 import { t } from '../lib/i18n'
@@ -8,6 +8,7 @@ import { siteUrl } from '../lib/origin'
 import { MAX_SCORE, canGuess, usualScore } from '../lib/predict'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { dealAt, refreshLive, useLive } from '../state/live'
+import { useSession } from '../state/session'
 import type { Match, Venue } from '../types'
 import { Crest } from './Crest'
 import { IconChevron, IconGift } from './Icons'
@@ -138,7 +139,8 @@ export function JoinSides({ m, busy, onJoin }: { m: Match; busy?: boolean; onJoi
 export function GuessButton({ m, v }: { m: Match; v: Venue }) {
   const live = useLive()
   const now = useMinute()
-  const [open, setOpen] = useState(false)
+  const [params] = useSearchParams()
+  const [open, setOpen] = useState(params.has('guess'))
   const mine = live.mine?.guesses.find((g) => g.matchId === m.id && g.venueId === v.id)
   const treat = live.deals.find((d) => d.venueId === v.id)?.treat
   if (!canGuess(m)) return null
@@ -160,59 +162,25 @@ export function GuessButton({ m, v }: { m: Match; v: Venue }) {
   )
 }
 
+function useBoard(m: Match, v: Venue) {
+  const [board, setBoard] = useState<GuessBoard | null>(null)
+  useEffect(() => {
+    let gone = false
+    setBoard(null)
+    api<GuessBoard>('GET', `/guesses/${v.id}/${m.id}`).then((b) => gone || setBoard(b), () => undefined)
+    return () => void (gone = true)
+  }, [v.id, m.id])
+  return board
+}
+
 function GuessSheet({ m, v, mine, onClose }: { m: Match; v: Venue; mine?: { home: number; away: number }; onClose: () => void }) {
   const now = useMinute()
-  const authed = useAuthed()
-  const [board, setBoard] = useState<GuessBoard | null>(null)
-  const [score, setScore] = useState<[number, number]>(mine ? [mine.home, mine.away] : usualScore(m))
-  const [busy, setBusy] = useState(false)
-  const load = useCallback(() => {
-    api<GuessBoard>('GET', `/guesses/${v.id}/${m.id}`).then(setBoard, () => undefined)
-  }, [v.id, m.id])
-  useEffect(load, [load])
+  const board = useBoard(m, v)
   const before = statusOf(m, now) === 'upcoming'
-  const set = (i: number, n: number) => setScore(score.map((x, k) => (k === i ? Math.max(0, Math.min(MAX_SCORE, n)) : x)) as [number, number])
-  const save = async () => {
-    setBusy(true)
-    try {
-      await api('POST', '/guesses', { venueId: v.id, matchId: m.id, home: score[0], away: score[1] })
-      await refreshLive()
-      toast(t`Your guess is in. You can change it until kick-off.`)
-      onClose()
-    } catch (e) {
-      toast(errText(e), 'err')
-    } finally {
-      setBusy(false)
-    }
-  }
-  const teams = [getTeam(m.home)!, getTeam(m.away)!]
-  const others = board?.guesses.filter((g) => !g.me).map((g) => g.name) ?? []
   return (
     <Sheet open onClose={onClose} title={before ? t`Guess the score` : board?.score ? t`Final score ${scoreText(board.score[0], board.score[1])}` : t`The guesses`}>
       {before ? (
-        <>
-          <div className="guess">
-            {teams.map((team, i) => (
-              <div key={team.id}>
-                <Crest team={team} size={40} />
-                <b>{team.name.replace(/ BC$/, '')}</b>
-                <button onClick={() => set(i, score[i] - 1)} aria-label={t`One less for ${team.name}`}>
-                  −
-                </button>
-                <input inputMode="numeric" value={score[i]} aria-label={team.name} onFocus={(e) => e.target.select()} onChange={(e) => set(i, Number(e.target.value.replace(/\D/g, '')) || 0)} />
-                <button onClick={() => set(i, score[i] + 1)} aria-label={t`One more for ${team.name}`}>
-                  +
-                </button>
-              </div>
-            ))}
-          </div>
-          <button className="btn btn-beer btn-block" disabled={busy} onClick={() => authed(save, t`Your name goes next to your guess`)}>
-            {mine ? t`Change my guess` : t`That’s my guess`}
-          </button>
-          <p className="muted guess-note">
-            {others.length ? t`Already in: ${others.slice(0, 6).join(', ')}. Guesses open at kick-off.` : t`Closest guess wins. Everyone’s guesses open at kick-off.`}
-          </p>
-        </>
+        <GuessForm m={m} v={v} mine={mine} board={board} onDone={onClose} />
       ) : board?.guesses.length ? (
         <ul className="guesslist">
           {board.guesses.map((g, i) => (
@@ -229,5 +197,69 @@ function GuessSheet({ m, v, mine, onClose }: { m: Match; v: Venue; mine?: { home
         <p className="muted">{t`Nobody guessed here this time.`}</p>
       )}
     </Sheet>
+  )
+}
+
+/** The same form with nothing around it, for the page that starts from a game. */
+export function GuessHere({ m, v, onDone }: { m: Match; v: Venue; onDone: () => void }) {
+  const mine = useLive().mine?.guesses.find((g) => g.matchId === m.id)
+  return <GuessForm m={m} v={v} mine={mine} board={useBoard(m, v)} onDone={onDone} />
+}
+
+function GuessForm({ m, v, mine, board, onDone }: { m: Match; v: Venue; mine?: { home: number; away: number }; board: GuessBoard | null; onDone: () => void }) {
+  const authed = useAuthed()
+  const { user } = useSession()
+  const [params, setParams] = useSearchParams()
+  // Back from "what do we call you?": the guess they had already tapped is in the address.
+  const tapped = /^(\d+)-(\d+)$/.exec(params.get('guess') ?? '')
+  const [score, setScore] = useState<[number, number]>(tapped ? [Number(tapped[1]), Number(tapped[2])] : mine ? [mine.home, mine.away] : usualScore(m))
+  const [busy, setBusy] = useState(false)
+  const set = (i: number, n: number) => setScore(score.map((x, k) => (k === i ? Math.max(0, Math.min(MAX_SCORE, n)) : x)) as [number, number])
+  const save = async () => {
+    setBusy(true)
+    try {
+      await api('POST', '/guesses', { venueId: v.id, matchId: m.id, home: score[0], away: score[1] })
+      await refreshLive()
+      toast(t`Your guess is in. You can change it until kick-off.`)
+      onDone()
+    } catch (e) {
+      toast(errText(e), 'err')
+    } finally {
+      setBusy(false)
+    }
+  }
+  useEffect(() => {
+    if (!tapped || !user) return
+    const rest = Object.fromEntries(params)
+    delete rest.guess
+    setParams(rest, { replace: true })
+    void save()
+  }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
+  const teams = [getTeam(m.home)!, getTeam(m.away)!]
+  const others = board?.guesses.filter((g) => !g.me).map((g) => g.name) ?? []
+  return (
+    <>
+      <div className="guess">
+        {teams.map((team, i) => (
+          <div key={team.id}>
+            <Crest team={team} size={40} />
+            <b>{team.name.replace(/ BC$/, '')}</b>
+            <button onClick={() => set(i, score[i] - 1)} aria-label={t`One less for ${team.name}`}>
+              −
+            </button>
+            <input inputMode="numeric" value={score[i]} aria-label={team.name} onFocus={(e) => e.target.select()} onChange={(e) => set(i, Number(e.target.value.replace(/\D/g, '')) || 0)} />
+            <button onClick={() => set(i, score[i] + 1)} aria-label={t`One more for ${team.name}`}>
+              +
+            </button>
+          </div>
+        ))}
+      </div>
+      <button className="btn btn-beer btn-block" disabled={busy} onClick={() => authed(save, t`Your name goes next to your guess`, `guess=${score.join('-')}&bar=${v.id}`)}>
+        {mine ? t`Change my guess` : t`That’s my guess`}
+      </button>
+      <p className="muted guess-note">
+        {others.length ? t`Already in: ${others.slice(0, 6).join(', ')}. Guesses open at kick-off.` : t`Closest guess wins. Everyone’s guesses open at kick-off.`}
+      </p>
+    </>
   )
 }

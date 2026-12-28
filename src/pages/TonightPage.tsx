@@ -16,13 +16,13 @@ import { useOrigin } from '../lib/origin'
 import { recommend, trending } from '../lib/recommend'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { distanceKm, type VenueRow } from '../lib/venues'
-import { useBroadcasts, useLive, rank } from '../state/live'
+import { useBroadcasts, rank } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { t } from '../lib/i18n'
 import type { Match } from '../types'
 
-/** Everything that isn't the quick questions: the TV wall, crew, roar, your teams, parties and sports. */
-export function Explore() {
+/** What's on soon: the surest bars, the TV wall, your teams, parties and sports. */
+export function TonightPage() {
   const now = useMinute()
   const prefs = usePrefs()
   const [picking, setPicking] = useState(false)
@@ -51,14 +51,10 @@ export function Explore() {
         .map(({ b, m, v }): VenueRow => ({ venue: v, broadcast: b, match: m, distance: distanceKm(origin, v) })),
     [list, prefs.city, now, origin.lat, origin.lng], // eslint-disable-line
   )
-  // The game most people are asking one bar for.
-  const { requests } = useLive()
-  const wanted = Math.max(0, ...requests.filter((r) => getMatch(r.matchId)).map((r) => r.guests))
-
   return (
     <>
       <header className="wrap explore-head">
-        <h1>{t`More to do`}</h1>
+        <h1>{t`On the screens`}</h1>
       </header>
 
       {tonight.length > 0 && (
@@ -81,29 +77,6 @@ export function Explore() {
           <TvWall onCheer={setCheer} />
         </div>
         <Crowd />
-      </section>
-
-      <section className="tools">
-        <div className="wrap">
-          <Link to="/crew" className="tool tool-crew">
-            <CrewArt />
-            <h2>{t`One bar. Fair for everyone.`}</h2>
-            <p>{t`Your friends live all over town. Find the bar nobody has to cross the city for.`}</p>
-          </Link>
-          <Link to="/roar" className="tool tool-roar">
-            <Pint pct={78} size={128} />
-            <h2>{t`Roar`}</h2>
-            <p>{t`Two sides, five seconds each. The loudest one fills the glass.`}</p>
-          </Link>
-          <Link to="/games" className="tool tool-puton">
-            <h2>{t`Not showing your game?`}</h2>
-            <p>{t`Pick it, say how many you are, and make the bar an offer it can’t refuse.`}</p>
-            {wanted > 1 && (
-              <span className="tool-count">
-                <b>{wanted}</b>{' '}{t`would come`}</span>
-            )}
-          </Link>
-        </div>
       </section>
 
       {/* ---------------- For you ---------------- */}
@@ -275,20 +248,6 @@ function TonightRow({ m }: { m: Match }) {
         {best ? <ProofPint b={best} size={56} /> : <Pint pct={0} size={46} />}
       </Link>
     </li>
-  )
-}
-
-/** Three trips meeting at one pint. */
-function CrewArt() {
-  return (
-    <svg viewBox="0 0 240 130" className="crewart" aria-hidden="true">
-      <path d="M26 30 L130 72 M214 24 L130 72 M58 114 L130 72" />
-      <circle cx="26" cy="30" r="14" fill="#ff7a59" />
-      <circle cx="214" cy="24" r="14" fill="#7fd1ae" />
-      <circle cx="58" cy="114" r="14" fill="#8fb8ff" />
-      <circle cx="130" cy="72" r="24" fill="#fff4df" />
-      <path d="M121 61h18l-3 23h-12z" className="glass" />
-    </svg>
   )
 }
 

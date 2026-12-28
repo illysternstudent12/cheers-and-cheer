@@ -1,9 +1,12 @@
 import { t } from './lib/i18n'
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Games } from './pages/Games'
-import { Explore } from './pages/Explore'
+import { CouponsPage } from './pages/CouponsPage'
+import { MorePage } from './pages/MorePage'
+import { StartWithGame } from './pages/StartWithGame'
+import { TonightPage } from './pages/TonightPage'
 import { FindPage } from './pages/FindPage'
 import { MatchPage } from './pages/MatchPage'
 import { NotFound } from './pages/NotFound'
@@ -39,7 +42,12 @@ export default function App() {
           <Route path="roar/:id?" element={<Suspense fallback={<Loading />}><RoarPage /></Suspense>} />
           <Route element={<Layout />}>
             <Route index element={<FindPage />} />
-            <Route path="explore" element={<Explore />} />
+            <Route path="more" element={<MorePage />} />
+            <Route path="explore" element={<Navigate to="/more" replace />} />
+            <Route path="tonight" element={<TonightPage />} />
+            <Route path="coupons" element={<CouponsPage />} />
+            <Route path="guess" element={<StartWithGame key="guess" what="guess" />} />
+            <Route path="invite" element={<StartWithGame key="invite" what="invite" />} />
             <Route path="games" element={<Games />} />
             <Route path="match/:id" element={<MatchPage />} />
             <Route path="teams" element={<Teams />} />

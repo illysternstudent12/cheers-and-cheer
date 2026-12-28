@@ -5,7 +5,7 @@ import { matchTitle, showingIn, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { useShowing } from '../state/live'
 import { usePrefs } from '../state/prefs'
-import { IconCalendar, IconChevronDown, IconFlame, IconPin, IconSearch, IconTicket } from './Icons'
+import { IconCalendar, IconChevronDown, IconGift, IconPin, IconSearch, IconTicket } from './Icons'
 import { Toasts } from './Social'
 import { useSession } from '../state/session'
 import { LANG, t } from '../lib/i18n'
@@ -60,18 +60,26 @@ function PromoStrip() {
 }
 
 /* ------------------------------ navigation ----------------------------- */
+const MORE = '/more'
+/** Pages that open from "Coupons & more", so that button stays marked on them. */
+const UNDER_MORE = ['/more', '/coupons', '/coupon', '/guess', '/invite', '/fans', '/crew', '/tonight', '/teams', '/partners']
 const NAV = [
   { to: '/', label: t`Find`, icon: IconSearch, end: true },
   { to: '/games', label: t`Games`, icon: IconCalendar, end: false },
-  { to: '/fans', label: t`Fan map`, icon: IconFlame, end: false },
   { to: '/map', label: t`Bars`, icon: IconPin, end: false },
+  { to: MORE, label: t`Coupons & more`, icon: IconGift, end: false },
   { to: '/me', label: t`My bookings`, icon: IconTicket, end: false },
 ]
 
 /** Find picks up where the person left the questions; the logo starts them over. */
 function useNav() {
   const { pathname, search } = useLocation()
-  return NAV.map((n) => (n.to === '/' ? { ...n, to: pathname === '/' ? `/${search}` : findAddress() } : n))
+  const more = UNDER_MORE.includes(pathname.replace(/^(\/[^/]+).*/, '$1'))
+  return NAV.map((n) => ({
+    ...n,
+    to: n.to === '/' ? (pathname === '/' ? `/${search}` : findAddress()) : n.to,
+    on: n.to === MORE && more ? ' active' : '',
+  }))
 }
 
 function TopNav() {
@@ -79,7 +87,7 @@ function TopNav() {
   return (
     <nav className="topnav" aria-label={t`Main`}>
       {nav.map((n) => (
-        <NavLink key={n.label} to={n.to} end={n.end} className="topnav-link">
+        <NavLink key={n.label} to={n.to} end={n.end} className={`topnav-link${n.on}`}>
           {n.label}
         </NavLink>
       ))}
@@ -211,7 +219,7 @@ export function Layout() {
   // The questions fill one screen exactly, so nothing sits above or below them.
   const { user } = useSession()
   const owner = loc.pathname === '/owner' || (user?.role === 'venue' && loc.pathname.startsWith('/checkin/'))
-  const asking = owner || ['/', '/fans', '/partners'].includes(loc.pathname) || /^\/(coupon|party|checkin)\//.test(loc.pathname)
+  const asking = owner || ['/', '/fans', '/partners', '/more', '/coupons', '/guess', '/invite'].includes(loc.pathname) || /^\/(coupon|party|checkin)\//.test(loc.pathname)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
@@ -255,7 +263,7 @@ export function Layout() {
             <p className="sitefoot-tag">{t`Cheer together. Cheers together.`}</p>
           </div>
           <p className="sitefoot-more">
-            <Link to="/explore">{t`More to do`}</Link> <Link to="/crew">{t`Meet in the middle`}</Link> <Link to="/roar">{t`Roar`}</Link> <Link to="/teams">{t`My teams`}</Link> <Link to="/partners">{t`For bars`}</Link>
+            <Link to="/more">{t`Coupons & more`}</Link> <Link to="/partners">{t`For bars`}</Link>
           </p>
           <p className="sitefoot-note">
             {t(NOTICE)}{!REAL && ' ' + t`Team crests are generic placeholders, not official marks. Venue names are illustrative, not real partners.`}{' '}
@@ -271,7 +279,7 @@ export function Layout() {
       <Toasts />
       {!owner && <nav className="tabbar" aria-label={t`Main`}>
         {nav.map((n) => (
-          <NavLink key={n.label} to={n.to} end={n.end} className="tab">
+          <NavLink key={n.label} to={n.to} end={n.end} className={`tab${n.on}`}>
             <n.icon size={22} />
             <span>{n.label}</span>
           </NavLink>
