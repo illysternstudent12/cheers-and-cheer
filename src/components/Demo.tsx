@@ -157,7 +157,8 @@ export function DemoAlerts() {
   const mine = user?.role === 'fan' ? live.mine : null
 
   useEffect(() => {
-    if (!mine || shown) return
+    // An alert leaves with the side it was for.
+    if (!mine) return setShown(null)
     const out: Alert[] = []
     for (const r of mine.requests) {
       const m = getMatch(r.matchId)
@@ -177,6 +178,11 @@ export function DemoAlerts() {
         out.push({ key: `soon:${m.id}`, title: t`Kick-off in an hour`, text: n.table ? t`${matchTitle(m)}, ${fmtTime(m.start)}. Your table at ${v.name} is waiting.` : t`${matchTitle(m)}, ${fmtTime(m.start)}. Your coupon at ${v.name} is ready.`, to: n.to })
       if (n.inside && statusOf(m, now) === 'finished' && !mine.ratings.some((r) => r.matchId === m.id && r.venueId === v.id))
         out.push({ key: `after:${m.id}`, title: t`What a night`, text: t`How was it at ${v.name}?`, to: `/after/${v.id}/${m.id}` })
+    }
+    // One that is no longer true, like a kick-off after the game, goes at once.
+    if (shown) {
+      if (!out.some((a) => a.key === shown.key)) setShown(null)
+      return
     }
     const fresh = out.find((a) => !seen().includes(a.key))
     if (!fresh) return
