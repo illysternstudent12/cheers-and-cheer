@@ -245,9 +245,9 @@ h3,
   height: var(--s);
   border-radius: 50%;
   background: rgba(255, 244, 223, 0.6);
-  animation: rise var(--t) linear var(--d) infinite;
+  animation: bubble var(--t) linear var(--d) infinite;
 }
-@keyframes rise {
+@keyframes bubble {
   from {
     transform: translateY(0);
   }
@@ -1296,5 +1296,74 @@ h3,
   }
   .pint-liquid {
     transition: none;
+  }
+}
+
+.other-day {
+  margin: 0 0 6px;
+  color: var(--beer-hi);
+  font-weight: 600;
+}
+.see-all,
+.see-all:hover {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--beer-hi);
+  white-space: nowrap;
+}
+.see-all::before,
+.see-all::after {
+  display: none;
+}
+@media (max-width: 899px) {
+  .nav-cta {
+    display: none;
+  }
+}
+
+/* Cream cards need dark controls. */
+.focus .btn-ghost,
+.focus .btn-ghost:hover {
+  color: var(--ink);
+  border-color: #c9ad7c;
+}
+.focus .btn-dark {
+  background: var(--ink);
+  color: var(--foam);
+}
+.focus .notlisted-game small {
+  color: #6b4a3d;
+}
+.vh-tagline,
+.mh-vs,
+.feat-vs {
+  font-style: normal;
+}
+.vh-tagline {
+  font: 500 18px/1.45 var(--font-body);
+  letter-spacing: 0;
+}
+.linkish,
+.going,
+.follow {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.field > span:first-child {
+  font: 600 15px var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-2);
+}
+@media (max-width: 760px) {
+  .vcard-main:has(> .proof) .vcard-body {
+    padding-right: 58px;
   }
 }

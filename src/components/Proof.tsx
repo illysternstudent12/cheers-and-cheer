@@ -26,9 +26,9 @@ export function proofLine(b: LiveBroadcast): string {
 
 export function ProofPint({ b, size = 56 }: { b: LiveBroadcast; size?: number }) {
   return (
-    <span className={`proof proof-${b.proof.level}`} role="img" aria-label={`Proof ${b.proof.pct} percent: ${proofLine(b)}`}>
-      <Pint pct={b.proof.pct} size={size} tone={b.proof.level === 'off' ? 'off' : 'beer'} />
-      <b>{b.proof.pct}%</b>
+    <span className={`proof proof-${b.proof.level}`} role="img" aria-label={b.lead ? proofLine(b) : `Proof ${b.proof.pct} percent: ${proofLine(b)}`}>
+      <Pint pct={b.lead ? 0 : b.proof.pct} size={size} tone={b.proof.level === 'off' ? 'off' : 'beer'} />
+      <b>{b.lead ? 'Ask' : `${b.proof.pct}%`}</b>
     </span>
   )
 }

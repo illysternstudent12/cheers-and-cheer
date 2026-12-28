@@ -136,7 +136,7 @@ export function MatchPage() {
             <div>
               <p className="eyebrow">Where to watch · {getCity(prefs.city).name}</p>
               <h2 className="h2">
-                {local.length} {local.length === 1 ? 'bar' : 'bars'} <em>showing it.</em>
+                {local.length ? `${local.length} ${local.length === 1 ? 'bar' : 'bars'} showing it` : 'No bar has confirmed it yet'}
               </h2>
             </div>
             {local.length > 0 && (
@@ -161,7 +161,7 @@ export function MatchPage() {
               )}
             </>
           ) : (
-            <p className="muted">No bar in {getCity(prefs.city).name} has confirmed this game yet. Know one that will show it? Open the bar and tip it.</p>
+            <p className="muted">Be the one who finds it. Ask a bar below, or call them.</p>
           )}
           <div className="match-extras">
             <Link to={`/crew?m=${match.id}&c=${prefs.city}`} className="btn btn-ghost">

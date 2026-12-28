@@ -25,3 +25,7 @@ dist-ssr
 
 # local database
 /data/
+
+# cloudflare
+.wrangler
+.dev.vars*

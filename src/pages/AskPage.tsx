@@ -71,6 +71,7 @@ export function AskPage() {
         )}
         {m && best && (
           <>
+            {a!.otherDay && <p className="other-day">Nothing fits that day. This is the next one.</p>}
             <h2 className="asked-game">
               <Link to={`/match/${m.id}`}>{matchTitle(m)}</Link>
               <small>{statusOf(m, now) === 'live' ? 'On now' : `${relativeDay(m.start, now)} at ${fmtTime(m.start)}`}</small>

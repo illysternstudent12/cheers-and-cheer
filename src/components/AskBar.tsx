@@ -58,7 +58,7 @@ export function AskBar({ value = '', onAsk, autoFocus }: { value?: string; onAsk
         onChange={(e) => setQ(e.target.value)}
         dir="auto"
         aria-label="What do you want to watch?"
-        placeholder={hearing ? 'Listening…' : 'Maccabi tonight, sound on, 4 of us'}
+        placeholder={hearing ? 'Listening…' : 'Try Maccabi tonight'}
         enterKeyHint="search"
         autoComplete="off"
         autoFocus={autoFocus}

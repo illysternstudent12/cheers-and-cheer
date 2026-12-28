@@ -18,7 +18,7 @@ import { useOrigin } from '../lib/origin'
 import { recommend, trending } from '../lib/recommend'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { distanceKm, type VenueRow } from '../lib/venues'
-import { useBroadcasts } from '../state/live'
+import { useBroadcasts, useLive } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import type { Match } from '../types'
 import { EXAMPLES } from './AskPage'
@@ -38,7 +38,7 @@ export function Home() {
   const hasFavs = prefs.favTeams.length + prefs.favLeagues.length > 0
   const tonight = useMemo(
     () =>
-      MATCHES.filter((m) => statusOf(m, now) !== 'finished' && m.start.getTime() - now < 30 * 3_600_000)
+      MATCHES.filter((m) => statusOf(m, now) !== 'finished' && m.start.getTime() - now < 36 * 3_600_000)
         .sort((a, b) => popularity(b) - popularity(a))
         .slice(0, 5)
         .sort((a, b) => a.start.getTime() - b.start.getTime()),
@@ -54,6 +54,9 @@ export function Home() {
         .map(({ b, m, v }): VenueRow => ({ venue: v, broadcast: b, match: m, distance: distanceKm(origin, v) })),
     [list, prefs.city, now, origin.lat, origin.lng], // eslint-disable-line
   )
+  // The game most people are asking one bar for.
+  const { requests } = useLive()
+  const wanted = Math.max(0, ...requests.filter((r) => getMatch(r.matchId)).map((r) => r.guests))
   const go = (q: string) => nav(`/ask?q=${encodeURIComponent(q)}`)
 
   return (
@@ -84,7 +87,7 @@ export function Home() {
       {tonight.length > 0 && (
         <section className="tonight">
           <div className="wrap">
-            <SectionHead title="Tonight, and the surest bar for it" to="/games" toLabel="All games" />
+            <SectionHead title="Coming up, and the surest bar for it" to="/games" toLabel="All games" />
             <ul>
               {tonight.map((m) => (
                 <TonightRow key={m.id} m={m} />
@@ -118,9 +121,11 @@ export function Home() {
           <Link to="/games" className="tool tool-puton">
             <h2>Not showing your game?</h2>
             <p>Pick it, say how many you are, and make the bar an offer it can’t refuse.</p>
-            <span className="tool-count">
-              <b>12</b> would come
-            </span>
+            {wanted > 1 && (
+              <span className="tool-count">
+                <b>{wanted}</b> would come
+              </span>
+            )}
           </Link>
         </div>
       </section>

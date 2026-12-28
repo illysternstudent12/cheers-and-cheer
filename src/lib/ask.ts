@@ -47,6 +47,8 @@ export interface Answer {
   /** What we understood, in the order we show it */
   heard: string[]
   match?: Match
+  /** They named a day, and this game isn't on it */
+  otherDay?: boolean
   others: Match[]
   picks: Pick[]
 }
@@ -225,7 +227,7 @@ export function parseWish(input: string, city: CityId): Wish {
 
 /* -------------------------------- ranking ------------------------------ */
 
-function rankMatches(w: Wish, now: number, favTeams: string[]): Match[] {
+function rankMatches(w: Wish, now: number, favTeams: string[]): { m: Match; fits: boolean }[] {
   const named = w.teams.length + w.leagues.length + w.matches.length > 0 || !!w.sport
   return MATCHES.filter((m) => statusOf(m, now) !== 'finished')
     .map((m) => {
@@ -251,11 +253,10 @@ function rankMatches(w: Wish, now: number, favTeams: string[]): Match[] {
         : true
       if (w.when) s += fits ? 18 : -30
       s -= Math.max(0, hours) * 0.12
-      return { m, s, ok: named ? hit : w.when ? fits : true }
+      return { m, s, fits, ok: named ? hit : w.when ? fits : true }
     })
     .filter((x) => x.ok && x.s > 0)
     .sort((a, b) => b.s - a.s)
-    .map((x) => x.m)
 }
 
 function judge(v: Venue, b: LiveBroadcast, w: Wish, origin: LatLng): Pick {
@@ -320,8 +321,10 @@ const WHEN_LABEL: Record<When, string> = { now: 'on now', tonight: 'tonight', to
 
 export function ask(input: string, ctx: { city: CityId; origin: LatLng; list: LiveBroadcast[]; now: number; favTeams: string[] }, matchId?: string): Answer {
   const wish = parseWish(input, ctx.city)
-  const ranked = rankMatches(wish, ctx.now, ctx.favTeams)
-  const match = ranked.find((m) => m.id === matchId) ?? ranked[0]
+  const found = rankMatches(wish, ctx.now, ctx.favTeams)
+  const ranked = found.map((x) => x.m)
+  const top = found.find((x) => x.m.id === matchId) ?? found[0]
+  const match = top?.m
   const picks = match
     ? ctx.list
         .filter((b) => b.matchId === match.id)
@@ -345,5 +348,5 @@ export function ask(input: string, ctx: { city: CityId; origin: LatLng; list: Li
     ...(w.outdoor ? ['outdoors'] : []),
     ...(w.food ? [w.food] : []),
   ]
-  return { wish, heard, match, others: ranked.filter((m) => m !== match).slice(0, 4), picks }
+  return { wish, heard, match, otherDay: !!wish.when && !!top && !top.fits, others: ranked.filter((m) => m !== match).slice(0, 4), picks }
 }

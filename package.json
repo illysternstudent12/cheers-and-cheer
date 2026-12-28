@@ -14,7 +14,10 @@
     "test:api": "tsx server/api.test.ts",
     "snapshot": "tsx scripts/snapshot.ts",
     "dev:real": "REAL=1 vite --configLoader bundle",
-    "start:real": "REAL=1 tsx server/start.ts"
+    "start:real": "REAL=1 tsx server/start.ts",
+    "build:worker": "vite build",
+    "dev:worker": "wrangler dev",
+    "test:real": "tsx server/real.test.ts"
   },
   "dependencies": {
     "express": "^5.1.0",
@@ -26,6 +29,7 @@
     "sql.js": "^1.13.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/express": "^5.0.3",
     "@types/leaflet": "1.9",
     "@types/node": "^24.19.2",
@@ -37,6 +41,7 @@
     "oxlint": "^1.90.0",
     "tsx": "^4.20.3",
     "typescript": "~7.0.2",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "wrangler": "^4.177.0"
   }
 }
