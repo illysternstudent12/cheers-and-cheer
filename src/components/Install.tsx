@@ -52,5 +52,15 @@ export function InstallCard() {
 
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || PREVIEW || !('serviceWorker' in navigator)) return
-  window.addEventListener('load', () => void navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => undefined))
+  window.addEventListener('load', () => void startOffline().catch(() => undefined))
+}
+
+/** The files of the very first visit load before the service worker can store them, so hand them over. */
+async function startOffline() {
+  await navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js')
+  await navigator.serviceWorker.ready
+  const files = performance.getEntriesByType('resource').map((r) => r.name)
+  const ours = files.filter((f) => f.startsWith(location.origin) && f.includes('/assets/'))
+  const cache = await caches.open('cheers-v1') // the same name as in public/sw.js
+  await Promise.all(ours.map(async (f) => (await cache.match(f)) || cache.add(f)))
 }
