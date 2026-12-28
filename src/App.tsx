@@ -15,10 +15,12 @@ import { CrewPage } from './pages/CrewPage'
 import { AuthPage } from './pages/AuthPage'
 import { MePage } from './pages/MePage'
 import { PartyPage } from './pages/PartyPage'
+import { CouponPage } from './pages/CouponPage'
 import { TicketPage } from './pages/TicketPage'
 
 // The map (Leaflet) only loads when someone opens a map or venue page.
 const MapPage = lazy(() => import('./pages/MapPage').then((m) => ({ default: m.MapPage })))
+const FanMapPage = lazy(() => import('./pages/FanMapPage').then((m) => ({ default: m.FanMapPage })))
 const VenuePage = lazy(() => import('./pages/VenuePage').then((m) => ({ default: m.VenuePage })))
 const OwnerPage = lazy(() => import('./pages/OwnerPage').then((m) => ({ default: m.OwnerPage })))
 const RoarPage = lazy(() => import('./pages/RoarPage').then((m) => ({ default: m.RoarPage })))
@@ -40,6 +42,8 @@ export default function App() {
             <Route path="match/:id" element={<MatchPage />} />
             <Route path="teams" element={<Teams />} />
             <Route path="map" element={<Suspense fallback={<Loading />}><MapPage /></Suspense>} />
+            <Route path="fans" element={<Suspense fallback={<Loading />}><FanMapPage /></Suspense>} />
+            <Route path="coupon/:code" element={<CouponPage />} />
             <Route path="venue/:id" element={<Suspense fallback={<Loading />}><VenuePage /></Suspense>} />
             <Route path="ask" element={<AskPage />} />
             <Route path="crew" element={<CrewPage />} />

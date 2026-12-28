@@ -1,5 +1,6 @@
 import { TEAMS } from '../../src/data/demo'
 import type { SportId, Team } from '../../src/types'
+import fromLogos from './colors.json' with { type: 'json' }
 
 /*
  * Names from the fixtures feed → the app's teams. Teams that are already in
@@ -101,6 +102,8 @@ const PALETTE: [string, string][] = [
   ['#5A2D82', '#F2C230'],
   ['#1B2F5C', '#C8202F'],
 ]
+/** Read off each club's logo, for teams not listed above. */
+const LOGO_COLORS = fromLogos as unknown as Record<string, [string, string]>
 /** Club prefixes that would make every short code look the same. */
 const FILLER = /^(fc|bc|kk|sk|cf|ac|as|rb|real|hapoel|maccabi|bnei|ironi|club|de|the)$/i
 
@@ -123,5 +126,5 @@ export function teamFromFeed(name: string, sport: SportId, league: string): Team
   const short = slug(words.length > 0 ? words[words.length > 1 && sport !== 'football' ? words.length - 1 : 0] : name).slice(0, 3).toUpperCase()
   let h = 0
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return { id, name, short, sport, league, city: '', colors: PALETTE[h % PALETTE.length], aliases: [] }
+  return { id, name, short, sport, league, city: '', colors: LOGO_COLORS[name] ?? PALETTE[h % PALETTE.length], aliases: [] }
 }

@@ -4,7 +4,8 @@ import { Link, useParams } from 'react-router-dom'
 import { api, type Booking } from '../api/client'
 import { Roundel } from '../components/Badges'
 import { downloadIcs, errText, QR, toast, useAuthed } from '../components/Social'
-import { getVenue } from '../data/demo'
+import { DealStrip, GuessButton, WhatsAppButton } from '../components/Night'
+import { getMatch, getVenue } from '../data/demo'
 import { slotLabel } from '../lib/booking'
 import { fmtDate, fmtTime } from '../lib/time'
 import { refreshLive } from '../state/live'
@@ -39,6 +40,7 @@ export function TicketPage() {
   if (!b) return <div className="page-loading" />
 
   const v = getVenue(b.venueId)
+  const match = getMatch(b.matchId)
   const start = new Date(b.matchStart)
   const arrive = new Date(b.arriveAt)
 
@@ -112,7 +114,14 @@ export function TicketPage() {
         </div>
       </article>
 
+      {v && match && (
+        <div className="ticket-extras">
+          <DealStrip m={match} v={v} />
+          <GuessButton m={match} v={v} />
+        </div>
+      )}
       <div className="ticket-actions">
+        {v && match && b.status === 'confirmed' && <WhatsAppButton m={match} v={v} />}
         {b.status === 'confirmed' && (
           <button
             className="btn btn-ghost"

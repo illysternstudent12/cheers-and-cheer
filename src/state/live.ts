@@ -11,7 +11,7 @@ import type { Broadcast, CityId, Showing } from '../types'
  * source so simulated numbers are never presented as verified.
  */
 
-const EMPTY: LiveFeed = { overrides: [], going: [], booked: [], settings: [], checks: [], requests: [], tips: [], called: [], catalogAt: '', mine: null, at: '' }
+const EMPTY: LiveFeed = { deals: [], offers: [], crowds: [], overrides: [], going: [], booked: [], settings: [], checks: [], requests: [], tips: [], called: [], catalogAt: '', mine: null, at: '' }
 let state: LiveFeed = EMPTY
 let version = 0
 const subs = new Set<() => void>()
@@ -194,4 +194,12 @@ export function useShowing(matchId: string, city: CityId) {
 export function useGoingCount(matchId: string): number {
   const feed = useLive()
   return feed.going.filter((g) => g.matchId === matchId).reduce((n, g) => n + g.n, 0)
+}
+
+/** What a bar gives for coming to this game through the app, if it agreed to anything. */
+export function dealAt(feed: LiveFeed, venueId: string, matchId: string): { text: string; left?: number } | undefined {
+  const o = feed.offers.find((x) => x.venueId === venueId && x.matchId === matchId && x.left > 0)
+  if (o) return { text: o.text, left: o.left }
+  const welcome = feed.deals.find((d) => d.venueId === venueId)?.welcome
+  return welcome ? { text: welcome } : undefined
 }

@@ -184,3 +184,20 @@ export const IconShare = (p: P) => (
     <path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
   </Base>
 )
+
+export const IconSound = ({ off, ...p }: P & { off?: boolean }) => (
+  <Base {...p}>
+    <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+    {off ? <path d="m16 9.5 5 5m0-5-5 5" /> : <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />}
+  </Base>
+)
+export const IconGift = (p: P) => (
+  <Base {...p}>
+    <path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C10 3 5.5 4 7 7.5M12 7.5c2-4.5 6.5-3.5 5 0" />
+  </Base>
+)
+export const IconFlame = (p: P) => (
+  <Base {...p}>
+    <path d="M12 3c.6 3.6 5.5 5.7 5.5 11a5.5 5.5 0 0 1-11 0c0-2.2 1-3.7 2.2-5 .3 1.5 1 2.3 1.9 2.600C10.2 8.7 10.5 5.6 12 3Z" />
+  </Base>
+)

@@ -41,7 +41,7 @@
 .toasts {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 72px);
+  top: calc(var(--topbar-h) + 8px);
   translate: -50% 0;
   z-index: 80;
   display: grid;

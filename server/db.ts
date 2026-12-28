@@ -162,6 +162,70 @@ CREATE TABLE IF NOT EXISTS venue_settings (
   tables      INTEGER NOT NULL,
   updated_at  TEXT NOT NULL
 );
+
+-- What a bar has agreed to give. Empty means the bar gives nothing.
+CREATE TABLE IF NOT EXISTS venue_deals (
+  venue_id    TEXT PRIMARY KEY,
+  welcome     TEXT NOT NULL DEFAULT '',
+  treat       TEXT NOT NULL DEFAULT '',
+  updated_at  TEXT NOT NULL
+);
+
+-- "Fill my bar": an offer for one game, for the first so many groups.
+CREATE TABLE IF NOT EXISTS offers (
+  venue_id    TEXT NOT NULL,
+  match_id    TEXT NOT NULL,
+  text        TEXT NOT NULL,
+  total       INTEGER NOT NULL,
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (venue_id, match_id)
+);
+
+-- One coupon per group, bar and game. The words are kept as they were promised.
+CREATE TABLE IF NOT EXISTS coupons (
+  code        TEXT PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  venue_id    TEXT NOT NULL,
+  match_id    TEXT NOT NULL,
+  kind        TEXT NOT NULL CHECK (kind IN ('visit','prize')),
+  from_offer  INTEGER NOT NULL DEFAULT 0,
+  text        TEXT NOT NULL,
+  match_title TEXT NOT NULL,
+  opens_at    TEXT NOT NULL,
+  ends_at     TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  used_at     TEXT,
+  UNIQUE (user_id, venue_id, match_id, kind)
+);
+CREATE INDEX IF NOT EXISTS coupons_venue ON coupons (venue_id, match_id);
+
+-- Guess the score with the people at your bar. No money, one guess per game.
+CREATE TABLE IF NOT EXISTS predictions (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  match_id    TEXT NOT NULL,
+  venue_id    TEXT NOT NULL,
+  home        INTEGER NOT NULL,
+  away        INTEGER NOT NULL,
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (user_id, match_id)
+);
+CREATE TABLE IF NOT EXISTS prediction_results (
+  match_id    TEXT NOT NULL,
+  venue_id    TEXT NOT NULL,
+  user_id     INTEGER NOT NULL,
+  home        INTEGER NOT NULL,
+  away        INTEGER NOT NULL,
+  settled_at  TEXT NOT NULL,
+  PRIMARY KEY (match_id, venue_id)
+);
+
+-- Who a fan is cheering for tonight. Only ever shown as totals.
+CREATE TABLE IF NOT EXISTS fan_sides (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  match_id    TEXT NOT NULL,
+  side        TEXT NOT NULL CHECK (side IN ('home','away')),
+  PRIMARY KEY (user_id, match_id)
+);
 `
 
 export type DB = DatabaseSync

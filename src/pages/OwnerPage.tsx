@@ -1,84 +1,100 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { api, type Booking, type Override } from '../api/client'
-import { Roundel } from '../components/Badges'
+import { api, type Booking, type Coupon, type Override } from '../api/client'
 import { Crest } from '../components/Crest'
-import { SportIcon } from '../components/Icons'
+import { IconCalendar, IconGift, IconTicket, IconUsers, SportIcon } from '../components/Icons'
 import { errText, toast } from '../components/Social'
-import { BROADCASTS, MATCHES, REAL, getLeague, getMatch, getTeam, getVenue } from '../data/demo'
+import { BROADCASTS, getLeague, getMatch, getTeam, getVenue } from '../data/demo'
+import { t } from '../lib/i18n'
 import { slotLabel } from '../lib/booking'
 import { dayKey } from '../lib/filters'
 import { matchTitle, statusOf } from '../lib/match'
 import { fmtDate, fmtTime, relativeDay, useMinute } from '../lib/time'
-import { refreshLive, useBroadcasts, useLive } from '../state/live'
+import { refreshLive, useLive } from '../state/live'
 import { useSession } from '../state/session'
+import { Offers } from './owner/Offers'
+import { Week } from './owner/Week'
 import type { Match, Venue } from '../types'
 
-type Tab = 'tonight' | 'demand' | 'schedule' | 'bookings' | 'analytics' | 'settings'
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'tonight', label: 'Tonight' },
-  { id: 'demand', label: 'Fans want' },
-  { id: 'schedule', label: 'Broadcasts' },
-  { id: 'bookings', label: 'Reservations' },
-  { id: 'analytics', label: 'Analytics' },
-  { id: 'settings', label: 'Settings' },
+type Tab = 'games' | 'offers' | 'door' | 'more' | 'bookings' | 'analytics' | 'settings'
+const TABS: { id: Tab; label: string; icon: typeof IconGift }[] = [
+  { id: 'games', label: t`Games`, icon: IconCalendar },
+  { id: 'offers', label: t`Offers`, icon: IconGift },
+  { id: 'door', label: t`Scan`, icon: IconTicket },
+  { id: 'more', label: t`More`, icon: IconUsers },
+]
+/** These live behind "More". */
+const EXTRA: { id: Tab; label: string; hint: string }[] = [
+  { id: 'settings', label: t`Tables`, hint: t`How many fans can book for each game` },
+  { id: 'bookings', label: t`Bookings`, hint: t`Everyone who saved a table` },
+  { id: 'analytics', label: t`Numbers`, hint: t`Guests, regulars and your best games` },
 ]
 
 export function OwnerPage() {
   const { user, ready, logout } = useSession()
   const [params, setParams] = useSearchParams()
-  const tab = (params.get('tab') as Tab) ?? 'tonight'
+  const asked = params.get('tab') as Tab | null
+  const tab: Tab = [...TABS, ...EXTRA].find((x) => x.id === asked)?.id ?? 'games'
 
   if (ready && !user) return <Navigate to="/signin?venue=1&next=/owner" replace />
   if (ready && user && user.role !== 'venue')
     return (
       <section className="wrap empty empty-page">
-        <p className="eyebrow">Venue dashboard</p>
-        <p className="empty-title">
-          This area is for <em>venues.</em>
-        </p>
-        <p className="muted">You’re signed in as a fan. Venue owners sign in with a venue account.</p>
-        <Link to="/me" className="btn btn-primary">
-          Go to My nights
+        <p className="empty-title">{t`This page is for bars`}</p>
+        <p className="muted">{t`You’re signed in as a fan. Bars sign in with their own account.`}</p>
+        <Link to="/join?venue=1" className="btn btn-primary">
+          {t`I have a bar`}
         </Link>
       </section>
     )
   if (!user?.venueId) return <div className="page-loading" />
   const v = getVenue(user.venueId)!
+  const extra = EXTRA.find((x) => x.id === tab)
 
   return (
     <div className="owner">
       <header className="ow-head">
-        <div className="wrap ow-head-in">
-          <Roundel name={v.name} est={v.est} size={56} />
-          <div className="ow-title">
-            <p className="eyebrow">Venue dashboard</p>
-            <h1>{v.name}</h1>
-            <p className="muted">
-              {v.area}{v.screens ? ` · ${v.screens} screens` : ''} · signed in as {user.name}
-            </p>
-          </div>
-          <div className="ow-head-actions">
-            <Link to={`/venue/${v.id}`} className="btn btn-ghost btn-sm">
-              Public page
-            </Link>
-            <button className="btn btn-ghost btn-sm" onClick={() => logout()}>
-              Sign out
-            </button>
-          </div>
-        </div>
-        <nav className="wrap ow-tabs" role="tablist" aria-label="Dashboard sections">
-          {TABS.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setParams({ tab: t.id }, { replace: true })}>
-              {t.label}
+        <h1>{v.name}</h1>
+        <nav className="ow-tabs" role="tablist" aria-label={t`Your bar`}>
+          {TABS.map((x) => (
+            <button key={x.id} role="tab" aria-selected={tab === x.id || (x.id === 'more' && !!extra)} onClick={() => setParams(x.id === 'games' ? {} : { tab: x.id }, { replace: true })}>
+              <x.icon size={20} />
+              {x.label}
             </button>
           ))}
         </nav>
       </header>
-      <div className="wrap ow-body" key={tab}>
-        {tab === 'tonight' && <Tonight venue={v} />}
-        {tab === 'demand' && <Demand venue={v} />}
-        {tab === 'schedule' && <Schedule venue={v} />}
+      <div className={`ow-body${extra ? ' wrap' : ''}`} key={tab}>
+        {tab === 'games' && <Week venue={v} />}
+        {tab === 'offers' && <Offers venue={v} />}
+        {tab === 'door' && <Tonight venue={v} />}
+        {tab === 'more' && (
+          <section className="gifts gifts-more">
+            {EXTRA.map((x) => (
+              <Link key={x.id} className="gift" to={`/owner?tab=${x.id}`}>
+                <span>
+                  <b>{x.label}</b>
+                  <small>{x.hint}</small>
+                </span>
+              </Link>
+            ))}
+            <Link className="gift" to={`/venue/${v.id}`}>
+              <span>
+                <b>{t`Your page`}</b>
+                <small>{t`What fans see`}</small>
+              </span>
+            </Link>
+            <Link className="gift" to="/">
+              <span>
+                <b>{t`The fans’ app`}</b>
+                <small>{t`Find a game like they do`}</small>
+              </span>
+            </Link>
+            <button className="btn btn-ghost btn-block" onClick={() => logout()}>
+              {t`Sign out`}
+            </button>
+          </section>
+        )}
         {tab === 'bookings' && <Reservations venue={v} />}
         {tab === 'analytics' && <Analytics />}
         {tab === 'settings' && <Settings venue={v} />}
@@ -158,6 +174,7 @@ function Tonight({ venue }: { venue: Venue }) {
     upcoming[0]
   const [bookings, setBookings] = useState<Booking[]>([])
   const [avail, setAvail] = useState<Avail | null>(null)
+  const tables = useLive().settings.find((s) => s.venueId === venue.id)?.tables ?? venue.tables
 
   const load = useCallback(() => {
     if (!current) return
@@ -177,8 +194,8 @@ function Tonight({ venue }: { venue: Venue }) {
     <div className="ow-tonight">
       <CheckIn onDone={load} />
 
-      {upcoming.length === 0 ? (
-        <p className="muted">No games on your screens in the next 30 hours. Add one under Broadcasts.</p>
+      {!tables && !bookings.length ? null : upcoming.length === 0 ? (
+        <p className="muted">{t`No games on your screens in the next 30 hours. Add one under Games.`}</p>
       ) : (
         <>
           <div className="chips chips-scroll ow-gamechips" role="tablist" aria-label="Game">
@@ -200,7 +217,7 @@ function Tonight({ venue }: { venue: Venue }) {
                 <Kpi label="Checked in" value={inside} sub={guests ? `${Math.round((inside / guests) * 100)}% arrived` : '—'} />
                 <Kpi label="Tables free" value={left} sub={avail ? `of ${avail.total} bookable` : ''} />
               </div>
-              {avail && (
+              {avail && avail.total > 0 && (
                 <div className="cap">
                   <p className="cap-title">Arrival slots</p>
                   {avail.plan.map((s) => {
@@ -249,7 +266,7 @@ function Kpi({ label, value, sub }: { label: string; value: string | number; sub
 /** Code entry + camera scan (where the browser supports BarcodeDetector). */
 export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: string }) {
   const [code, setCode] = useState(initial ?? '')
-  const [result, setResult] = useState<{ ok: boolean; text: string; b?: Booking } | null>(null)
+  const [result, setResult] = useState<{ ok: boolean; text: string; b?: Booking; give?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [scanning, setScanning] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
@@ -261,11 +278,23 @@ export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: st
       if (!c) return
       setBusy(true)
       try {
-        const r = await api<{ booking: Booking; already: boolean }>('POST', '/owner/checkin', { code: c })
+        const r = await api<{ booking?: Booking; coupon?: Coupon; extra?: Coupon | null; already: boolean }>('POST', '/owner/checkin', { code: c })
+        if (r.coupon) {
+          const who = r.coupon.guestName?.split(' ')[0] ?? ''
+          setResult(
+            r.already
+              ? { ok: false, text: t`Already used at ${fmtTime(new Date(r.coupon.usedAt!))}. Don’t give it again.` }
+              : { ok: true, text: r.coupon.kind === 'prize' ? t`${who} had the best guess.` : t`Welcome ${who}.`, give: t(r.coupon.text) },
+          )
+          setCode('')
+          return
+        }
+        if (!r.booking) return
         setResult({
           ok: true,
           b: r.booking,
-          text: r.already ? `${r.booking.code} was already checked in.` : `Welcome ${r.booking.guestName?.split(' ')[0] ?? ''} — party of ${r.booking.partySize}.`,
+          text: r.already ? t`${r.booking.code} was already checked in.` : t`Welcome ${r.booking.guestName?.split(' ')[0] ?? ''}, table for ${r.booking.partySize}.`,
+          give: r.extra ? t`They also have a coupon: ${t(r.extra.text)}. Scan it when they use it.` : undefined,
         })
         setCode('')
         onDone?.()
@@ -279,10 +308,13 @@ export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: st
     [onDone],
   )
 
-  // Arriving from a scanned QR link: check the guest in straight away.
+  // Arriving from a scanned QR link: check the guest in straight away, and only once.
+  const sent = useRef(false)
   useEffect(() => {
+    if (!initial || sent.current) return
+    sent.current = true
     // eslint-disable-next-line react/set-state-in-effect
-    if (initial) void submit(initial)
+    void submit(initial)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -311,7 +343,7 @@ export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: st
         tick()
       } catch {
         setScanning(false)
-        setResult({ ok: false, text: 'Couldn’t open the camera — type the code instead.' })
+        setResult({ ok: false, text: t('Couldn’t open the camera. Type the code instead.') })
       }
     })()
     return () => {
@@ -324,7 +356,10 @@ export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: st
   return (
     <section className="checkin">
       <div>
-        <p className="eyebrow">Guest check-in</p>
+        <header className="week-head">
+          <h2>{t`Scan a table or a coupon`}</h2>
+          <p>{canScan ? t`Or type the code under it.` : t`Point your phone’s camera at the guest’s code, or type it here.`}</p>
+        </header>
         <form
           className="checkin-form"
           onSubmit={(e: FormEvent) => {
@@ -335,22 +370,21 @@ export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: st
           <input
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="Booking code"
-            aria-label="Booking code"
+            placeholder={t`6-letter code`}
+            aria-label={t`6-letter code`}
             maxLength={40}
             autoCapitalize="characters"
             spellCheck={false}
           />
           <button className="btn btn-primary" disabled={busy || !code.trim()}>
-            Check in
+            {t`OK`}
           </button>
           {canScan && (
             <button type="button" className="btn btn-ghost" onClick={() => setScanning((s) => !s)}>
-              {scanning ? 'Stop camera' : 'Scan QR'}
+              {scanning ? t`Stop camera` : t`Open camera`}
             </button>
           )}
         </form>
-        {!canScan && <p className="fine">QR scanning needs a browser with camera barcode support (e.g. Chrome on Android). Typing the 6-letter code always works.</p>}
       </div>
       {scanning && <video ref={video} className="checkin-video" muted playsInline />}
       {result && (
@@ -360,6 +394,7 @@ export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: st
           </span>
           <div>
             <b>{result.text}</b>
+            {result.give && <p className="checkin-give">{result.b ? result.give : t`Give them: ${result.give}`}</p>}
             {result.b && (
               <small>
                 {result.b.matchTitle} · arrive {fmtTime(new Date(result.b.arriveAt))} · {result.b.tables} {result.b.tables === 1 ? 'table' : 'tables'}
@@ -445,192 +480,6 @@ function BookingTable({ bookings, onChange, showGame = false }: { bookings: Book
         </tbody>
       </table>
     </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Demand: what fans would come for, and a one-tap yes                 */
-/* ------------------------------------------------------------------ */
-
-function Demand({ venue }: { venue: Venue }) {
-  const now = useMinute()
-  const live = useLive()
-  const list = useBroadcasts()
-  const [busy, setBusy] = useState('')
-  const rows = live.requests
-    .filter((r) => r.venueId === venue.id)
-    .map((r) => ({ r, m: getMatch(r.matchId), on: list.some((b) => b.venueId === venue.id && b.matchId === r.matchId && b.listing === 'venue') }))
-    .filter((x): x is typeof x & { m: Match } => !!x.m && statusOf(x.m, now) === 'upcoming')
-    .sort((a, b) => Number(a.on) - Number(b.on) || b.r.guests - a.r.guests)
-  const waiting = rows.filter((x) => !x.on).reduce((n, x) => n + x.r.guests, 0)
-  const yes = async (m: Match) => {
-    setBusy(m.id)
-    try {
-      await api('PUT', `/owner/broadcasts/${m.id}`, { screens: 1, sound: true, status: 'verified' })
-      await refreshLive()
-      toast('You’re showing it. Every fan who asked can see that now.')
-    } catch (e) {
-      toast(errText(e), 'err')
-    } finally {
-      setBusy('')
-    }
-  }
-  if (!rows.length) return <p className="muted">No requests yet. When fans ask you for a game, it lands here with how many would come.</p>
-  return (
-    <section className="demand">
-      <h2>{waiting ? `${waiting} people would come if you put these on` : 'You said yes to everything. Good night ahead.'}</h2>
-      <ul>
-        {rows.map(({ r, m, on }) => (
-          <li key={m.id}>
-            <MatchLine m={m} />
-            <span className="demand-n">
-              <b>{r.guests}</b> people
-            </span>
-            {on ? (
-              <span className="ow-status ok">On your screens</span>
-            ) : (
-              <button className="btn btn-beer btn-sm" disabled={busy === m.id} onClick={() => yes(m)}>
-                Put it on
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {!REAL && <p className="fine">Includes demo requests.</p>}
-    </section>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Broadcast schedule & screens                                       */
-/* ------------------------------------------------------------------ */
-
-function Schedule({ venue }: { venue: Venue }) {
-  const { rows, reload, loading } = useVenueGames(venue)
-  const [adding, setAdding] = useState('')
-  const now = useMinute()
-  const candidates = MATCHES.filter(
-    (m) => statusOf(m, now) !== 'finished' && m.start.getTime() - now < 8 * 86_400_000 && !rows.some((r) => r.m.id === m.id),
-  )
-
-  const save = async (m: Match, body: { screens: number; sound: boolean; status: 'verified' | 'hidden' }, msg: string) => {
-    try {
-      await api('PUT', `/owner/broadcasts/${m.id}`, body)
-      toast(msg)
-      reload()
-      void refreshLive()
-    } catch (e) {
-      toast(errText(e), 'err')
-    }
-  }
-  const reset = async (m: Match) => {
-    await api('DELETE', `/owner/broadcasts/${m.id}`).catch(() => undefined)
-    toast(REAL ? 'Removed from your screens' : 'Back to the demo listing')
-    reload()
-    void refreshLive()
-  }
-
-  if (loading) return <div className="page-loading" />
-  return (
-    <div className="ow-schedule">
-      <p className="ow-intro">
-        Confirm what’s on your screens. Fans see <b>Verified by venue</b> only for games you confirm here.
-        {!REAL && ' Everything else shows as an unconfirmed demo listing.'}
-      </p>
-      <ul className="sched">
-        {rows.map((r) => (
-          <SchedRow key={r.m.id} row={r} venue={venue} onSave={save} onReset={reset} />
-        ))}
-      </ul>
-
-      <form
-        className="sched-add"
-        onSubmit={(e) => {
-          e.preventDefault()
-          const m = getMatch(adding)
-          if (m) void save(m, { screens: Math.min(2, venue.screens ?? 2), sound: false, status: 'verified' }, `${matchTitle(m)} added to your screens`)
-          setAdding('')
-        }}
-      >
-        <label className="field">
-          <span>Add a game you’re showing</span>
-          <select value={adding} onChange={(e) => setAdding(e.target.value)}>
-            <option value="">Choose a game…</option>
-            {candidates.map((m) => (
-              <option key={m.id} value={m.id}>
-                {fmtDate(m.start)} {fmtTime(m.start)} — {matchTitle(m)} ({getLeague(m.league).short})
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="btn btn-primary" disabled={!adding}>
-          Add & verify
-        </button>
-      </form>
-    </div>
-  )
-}
-
-function SchedRow({
-  row,
-  venue,
-  onSave,
-  onReset,
-}: {
-  row: Row
-  venue: Venue
-  onSave: (m: Match, b: { screens: number; sound: boolean; status: 'verified' | 'hidden' }, msg: string) => void
-  onReset: (m: Match) => void
-}) {
-  const gen = BROADCASTS.find((b) => b.venueId === venue.id && b.matchId === row.m.id)
-  const [screens, setScreens] = useState(row.ov?.screens ?? gen?.screens ?? 1)
-  const [sound, setSound] = useState(row.ov ? !!row.ov.sound : (gen?.sound ?? false))
-  const hidden = row.ov?.status === 'hidden'
-  const verified = row.ov?.status === 'verified'
-  const dirty = verified && (screens !== row.ov!.screens || sound !== !!row.ov!.sound)
-
-  return (
-    <li className={`sched-row${hidden ? ' is-hidden' : ''}${verified ? ' is-verified' : ''}`}>
-      <MatchLine m={row.m} />
-      <span className={`ow-status ${verified ? 'ok' : hidden ? 'off' : 'demo'}`}>
-        {verified ? 'Verified' : hidden ? 'Not showing' : row.listed ? 'Demo listing' : '—'}
-      </span>
-      <div className="sched-controls">
-        <div className="mini-stepper" aria-label="Screens">
-          <button onClick={() => setScreens((s) => Math.max(1, s - 1))} disabled={hidden || screens <= 1} aria-label="Fewer screens">
-            −
-          </button>
-          <span>
-            <b>{screens}</b> {screens === 1 ? 'screen' : 'screens'}
-          </span>
-          <button onClick={() => setScreens((s) => Math.min(venue.screens ?? 30, s + 1))} disabled={hidden || screens >= (venue.screens ?? 30)} aria-label="More screens">
-            +
-          </button>
-        </div>
-        <label className={`switch${hidden ? ' disabled' : ''}`}>
-          <input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} disabled={hidden} />
-          <span className="switch-track" aria-hidden="true" />
-          Sound
-        </label>
-      </div>
-      <div className="sched-actions">
-        {!hidden && (!verified || dirty) && (
-          <button className="btn btn-primary btn-xs" onClick={() => onSave(row.m, { screens, sound, status: 'verified' }, `${matchTitle(row.m)} verified`)}>
-            {verified ? 'Save' : 'Verify'}
-          </button>
-        )}
-        {!hidden && (
-          <button className="btn btn-ghost btn-xs" onClick={() => onSave(row.m, { screens, sound: false, status: 'hidden' }, 'Hidden from fans — no new bookings')}>
-            Not showing
-          </button>
-        )}
-        {row.ov && (
-          <button className="linkish" onClick={() => onReset(row.m)}>
-            Reset
-          </button>
-        )}
-      </div>
-    </li>
   )
 }
 

@@ -20,7 +20,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { BookingSheet } from '../components/BookingSheet'
 import { FavVenueButton, GoingButton, useAuthed } from '../components/Social'
-import { PartySheet } from './PartyPage'
+import { DealStrip, GuessButton, WhatsAppButton } from '../components/Night'
 import { useBroadcasts, useLive, type LiveBroadcast } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { NotFound } from './NotFound'
@@ -35,11 +35,11 @@ export function VenuePage() {
   const prefs = usePrefs()
   const list = useBroadcasts()
   const authed = useAuthed()
-  const [sheet, setSheet] = useState<'book' | 'party' | 'check' | null>(null)
-  // Deep links: ?book=1 opens the reservation, ?party=1 the watch-party form.
-  const wants = params.get('book') === '1' ? 'book' : params.get('party') === '1' ? 'party' : null
+  const [sheet, setSheet] = useState<'book' | 'check' | null>(null)
+  // Deep link: ?book=1 opens the reservation.
+  const wants = params.get('book') === '1' ? 'book' : null
   useEffect(() => {
-    if (wants) authed(() => setSheet(wants), wants === 'book' ? 'Sign in to reserve a table' : 'Sign in to start a watch party')
+    if (wants) authed(() => setSheet(wants), 'Sign in to reserve a table')
   }, [wants]) // eslint-disable-line react-hooks/exhaustive-deps
   const v = id ? getVenue(id) : undefined
   if (!v) return <NotFound what="venue" />
@@ -154,7 +154,7 @@ export function VenuePage() {
               {wanted && statusOf(wanted, now) !== 'finished' ? (
                 <NotListed m={wanted} venue={v} onCheck={() => setSheet('check')} />
               ) : focus ? (
-                <FocusCard b={focus.b} m={focus.m} venue={v} onBook={() => setSheet('book')} onParty={() => setSheet('party')} />
+                <FocusCard b={focus.b} m={focus.m} venue={v} onBook={() => setSheet('book')} />
               ) : (
                 <NoGames venue={v} />
               )}
@@ -260,7 +260,6 @@ export function VenuePage() {
       {focus && (
         <>
           {sheet === 'book' && <BookingSheet open onClose={() => setSheet(null)} venue={v} match={focus.m} />}
-          {sheet === 'party' && <PartySheet open onClose={() => setSheet(null)} venue={v} match={focus.m} />}
         </>
       )}
     </div>
@@ -283,13 +282,11 @@ function FocusCard({
   m,
   venue,
   onBook,
-  onParty,
 }: {
   b: LiveBroadcast
   m: Match
   venue: Venue
   onBook: () => void
-  onParty: () => void
 }) {
   const now = useMinute()
   const live = useLive()
@@ -358,13 +355,11 @@ function FocusCard({
           {finished ? 'Game finished' : b.tablesLeft === 0 ? 'Fully booked — walk-ins only' : 'Reserve a table'}
         </button>
       )}
+      <DealStrip m={m} v={venue} />
+      <GuessButton m={m} v={venue} />
       <div className="focus-social">
         <GoingButton matchId={m.id} venueId={venue.id} venueName={venue.name} />
-        {!finished && (
-          <button className="linkish" onClick={() => authed(onParty, 'Sign in to start a watch party', 'party=1')}>
-            + Start a watch party
-          </button>
-        )}
+        {!finished && <WhatsAppButton m={m} v={venue} className="btn btn-wa btn-sm" />}
       </div>
       {fans.length > 0 && (
         <p className="focus-fans">

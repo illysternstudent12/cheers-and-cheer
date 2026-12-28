@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
 import { siteUrl } from '../lib/origin'
-import { Link, useNavigate } from 'react-router-dom'
-import { api, type Booking, type SlotPlanResponse } from '../api/client'
+import { useNavigate } from 'react-router-dom'
+import { api, type Booking, type Coupon, type SlotPlanResponse } from '../api/client'
+import { t } from '../lib/i18n'
 import { matchTitle } from '../lib/match'
 import { MAX_PARTY, slotLabel, tablesFor } from '../lib/booking'
 import { fmtTime, relativeDay } from '../lib/time'
 import { refreshLive } from '../state/live'
 import type { Match, Venue } from '../types'
 import { Sheet } from './Sheet'
-import { errText, QR, toast } from './Social'
+import { errText, QR } from './Social'
+import { IconGift } from './Icons'
+import { WhatsAppButton } from './Night'
 
 type Step = 'party' | 'time' | 'confirm' | 'done'
 
@@ -26,6 +29,7 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [booking, setBooking] = useState<Booking | null>(null)
+  const [coupon, setCoupon] = useState<Coupon | null>(null)
   const nav = useNavigate()
 
   useEffect(() => {
@@ -44,8 +48,9 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
     setBusy(true)
     setErr('')
     try {
-      const r = await api<{ booking: Booking }>('POST', '/bookings', { venueId: venue.id, matchId: match.id, partySize: party, slotOffset: slot, note })
+      const r = await api<{ booking: Booking; coupon: Coupon | null }>('POST', '/bookings', { venueId: venue.id, matchId: match.id, partySize: party, slotOffset: slot, note })
       setBooking(r.booking)
+      setCoupon(r.coupon)
       setStep('done')
       void refreshLive()
     } catch (e) {
@@ -234,13 +239,12 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
               <p className="muted">Show this code at the door — staff scan it to check you in.</p>
             </div>
           </div>
-          <p className="bk-next">
-            Watching with friends?{' '}
-            <Link to={`/venue/${venue.id}?match=${match.id}&party=1`} onClick={() => toast('Create a watch party and share the link')}>
-              Start a watch party
-            </Link>{' '}
-            and send them the link.
-          </p>
+          {coupon && (
+            <p className="bk-gift">
+              <IconGift size={22} /> {t`You also get: ${t(coupon.text)}. It’s in My nights.`}
+            </p>
+          )}
+          <WhatsAppButton m={match} v={venue} className="btn btn-wa btn-block" />
         </div>
       )}
     </Sheet>

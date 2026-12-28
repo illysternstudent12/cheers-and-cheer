@@ -1,27 +1,30 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
-import { siteUrl } from '../lib/origin'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, type Party } from '../api/client'
-import { Sheet } from '../components/Sheet'
-import { errText, shareLink, toast, useAuthed } from '../components/Social'
-import { VenueArt } from '../components/VenueArt'
-import { getMatch, getTeam, getVenue } from '../data/demo'
-import { countdownShort, fmtDate, fmtTime, useNow } from '../lib/time'
-import { refreshLive } from '../state/live'
+import { DealStrip, GuessButton, JoinSides, WhatsAppButton, type Side } from '../components/Night'
+import { Sides, GameDay } from '../components/Sides'
+import { errText, toast, useAuthed } from '../components/Social'
+import { REAL, getMatch, getVenue } from '../data/demo'
+import { plural, t } from '../lib/i18n'
+import { statusOf } from '../lib/match'
+import { useMinute } from '../lib/time'
+import { directionsTo } from '../lib/venues'
+import { refreshLive, useBroadcasts, useLive } from '../state/live'
 import { useSession } from '../state/session'
-import type { Match, Venue } from '../types'
 import { NotFound } from './NotFound'
 
-const DOTS = ['#B8935A', '#C9A45C', '#8A5433', '#E4CFB3', '#5A6B8C', '#7A1F2B', '#3A7D5F']
-
+/** What friends see when they tap the link: the game, the bar, who's in, and one question. */
 export function PartyPage() {
   const { slug } = useParams()
   const { user, ready } = useSession()
   const authed = useAuthed()
-  const now = useNow()
+  const nav = useNavigate()
+  const live = useLive()
+  const list = useBroadcasts()
+  const now = useMinute()
+  const [params, setParams] = useSearchParams()
   const [p, setP] = useState<Party | null>(null)
   const [missing, setMissing] = useState(false)
-  const [invite, setInvite] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -29,184 +32,98 @@ export function PartyPage() {
     api<{ party: Party }>('GET', `/parties/${slug}`)
       .then((r) => setP(r.party))
       .catch(() => setMissing(true))
-  }, [slug, ready, user?.id])
+  }, [slug, ready, user?.id, live.at])
 
-  if (missing) return <NotFound what="watch party" />
-  if (!p) return <div className="page-loading" />
-
-  const v = getVenue(p.venueId)
-  const m = getMatch(p.matchId)
-  const start = new Date(p.matchStart)
-  const url = siteUrl(`/party/${p.slug}`)
-
-  const act = (path: string, msg: string) =>
-    authed(async () => {
-      setBusy(true)
-      try {
-        const r = await api<{ party: Party }>('POST', `/parties/${p.slug}/${path}`)
-        setP(r.party)
-        toast(msg)
-        void refreshLive()
-      } catch (e) {
-        toast(errText(e), 'err')
-      } finally {
-        setBusy(false)
-      }
-    }, 'Sign in to join the watch party')
-
-  const sendInvite = async (e: FormEvent) => {
-    e.preventDefault()
-    try {
-      const r = await api<{ party: Party }>('POST', `/parties/${p.slug}/invite`, { email: invite })
-      setP(r.party)
-      toast(`Invite saved — ${invite} will see it when they sign in`)
-      setInvite('')
-    } catch (e2) {
-      toast(errText(e2), 'err')
-    }
-  }
-
-  return (
-    <div className="partypage">
-      <section className="pp-hero">
-        {v && <VenueArt venue={v} sport={m?.sport} className="pp-art" />}
-        <div className="pp-shade" />
-        <div className="wrap pp-in">
-          <p className="eyebrow">Watch party · hosted by {p.host}</p>
-          <h1 className="display display-sm">{p.title}</h1>
-          <p className="pp-game">
-            <b>{p.matchTitle}</b>
-            <span>
-              {fmtDate(start)} · {fmtTime(start)} · {start.getTime() > now ? countdownShort(start, now) : 'on now'}
-            </span>
-          </p>
-          <p className="pp-venue">
-            at{' '}
-            <Link to={`/venue/${p.venueId}?match=${p.matchId}`}>
-              {p.venueName}
-              {v ? ` · ${v.area}` : ''}
-            </Link>
-          </p>
-        </div>
-      </section>
-
-      <section className="wrap pp-body">
-        <div className="pp-crowd">
-          <p className="eyebrow">Who’s in · {p.members.length}</p>
-          <ul className="crowd">
-            {p.members.map((n, i) => (
-              <li key={n + i} style={{ '--i': i, '--c': DOTS[i % DOTS.length] } as CSSProperties}>
-                <span className="crowd-av">{n[0]}</span>
-                <span className="crowd-n">{n}</span>
-              </li>
-            ))}
-          </ul>
-          {p.note && <blockquote className="pp-note">“{p.note}” — {p.host}</blockquote>}
-
-          <div className="pp-cta">
-            {p.joined ? (
-              <>
-                <span className="going on">
-                  <span className="going-check">✓</span> You’re in
-                </span>
-                {!p.isHost && (
-                  <button className="btn btn-ghost" onClick={() => act('leave', 'You left the watch party')} disabled={busy}>
-                    Leave
-                  </button>
-                )}
-              </>
-            ) : (
-              <button className="btn btn-primary" onClick={() => act('join', 'You’re in! See you there.')} disabled={busy}>
-                Join the crowd
-              </button>
-            )}
-            <button className="btn btn-ghost" onClick={() => shareLink(url, `${p.title} — Cheers & Cheer`)}>
-              Share link
-            </button>
-            {m && v && (
-              <Link className="btn btn-ghost" to={`/venue/${v.id}?match=${m.id}&book=1`}>
-                Book a table
-              </Link>
-            )}
-          </div>
-        </div>
-
-        {p.joined && (
-          <div className="pp-invite">
-            <p className="eyebrow">Invite friends</p>
-            <form onSubmit={sendInvite} className="invite-form">
-              <input type="email" value={invite} onChange={(e) => setInvite(e.target.value)} placeholder="friend@email.com" required aria-label="Friend’s email" />
-              <button className="btn btn-primary">Invite</button>
-            </form>
-            <p className="fine">
-              Invites appear in your friend’s account when they sign in with that email. Or just share the link — anyone with it can join.
-            </p>
-            {p.invites && p.invites.length > 0 && (
-              <ul className="invite-list">
-                {p.invites.map((i) => (
-                  <li key={i.email}>
-                    {i.email} <span className={`inv inv-${i.status}`}>{i.status}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </section>
-    </div>
-  )
-}
-
-/** Create-a-watch-party sheet (used on venue pages). */
-export function PartySheet({ open, onClose, venue, match }: { open: boolean; onClose: () => void; venue: Venue; match: Match }) {
-  const nav = useNavigate()
-  const home = getTeam(match.home)
-  const [title, setTitle] = useState(`${home ? home.name : match.title ?? 'Game'} night at ${venue.name}`)
-  const [note, setNote] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
+  const act = async (path: 'join' | 'leave', side?: Side) => {
     setBusy(true)
-    setErr('')
     try {
-      const r = await api<{ party: Party }>('POST', '/parties', { matchId: match.id, venueId: venue.id, title, note })
+      const r = await api<{ party: Party }>('POST', `/parties/${slug}/${path}`, { side })
+      setP(r.party)
+      toast(path === 'join' ? t`You’re in. See you there.` : t`You’re out this time.`)
       void refreshLive()
-      onClose()
-      nav(`/party/${r.party.slug}`)
-      toast('Watch party created — share the link with your crew')
-    } catch (e2) {
-      setErr(errText(e2))
+    } catch (e) {
+      toast(errText(e), 'err')
     } finally {
       setBusy(false)
     }
   }
+  // Back from "what do we call you?": finish the answer they already gave.
+  const answered = params.get('in')
+  useEffect(() => {
+    if (!answered || !user || !p) return
+    setParams({}, { replace: true })
+    if (!p.joined) void act('join', answered === 'home' || answered === 'away' ? answered : null)
+  }, [answered, user, !!p]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (missing && !p) return <NotFound what="watch party" />
+  if (!p) return <div className="page-loading" />
+  const v = getVenue(p.venueId)
+  const m = getMatch(p.matchId)
+  if (!v || !m || statusOf(m, now) === 'finished')
+    return (
+      <section className="found">
+        <div className="wrap found-in">
+          <h1>{t`This night is over`}</h1>
+          <p className="found-why">
+            {p.matchTitle}, {p.venueName}
+          </p>
+          {v && m && <GuessButton m={m} v={v} />}
+          <button className="btn btn-beer btn-block" onClick={() => nav('/')}>
+            {t`Find the next game`}
+          </button>
+        </div>
+      </section>
+    )
+  const sure = list.some((b) => b.venueId === v.id && b.matchId === m.id)
+  const tel = v.phone && `tel:${v.phone.replace(/[^+\d]/g, '')}`
+  const names = p.members.length > 4 ? t`${p.members.slice(0, 3).join(', ')} and ${p.members.length - 3} more` : p.members.join(', ')
+
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      eyebrow={`${venue.name} · ${fmtTime(match.start)}`}
-      title={
-        <>
-          Start a watch <em>party.</em>
-        </>
-      }
-    >
-      <form className="form" onSubmit={submit}>
-        <label className="field">
-          <span>Name it</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required />
-        </label>
-        <label className="field">
-          <span>A note for your crew (optional)</span>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} rows={3} placeholder="Wear the away kit. First round’s on me." />
-        </label>
-        {err && <p className="form-err">{err}</p>}
-        <button className="btn btn-primary btn-block" disabled={busy}>
-          {busy ? 'Creating…' : 'Create & get the link'}
-        </button>
-        <p className="fine">You’ll get a link anyone can open. You can also invite friends by email.</p>
-      </form>
-    </Sheet>
+    <section className="found night">
+      <div className="wrap found-in">
+        {!p.joined && <p className="found-lead">{t`${p.host} is asking who’s in`}</p>}
+        <div className="night-game">
+          <Sides m={m} />
+          <GameDay m={m} />
+        </div>
+        <div>
+          <h1>
+            <Link to={`/venue/${v.id}?match=${m.id}`}>{v.name}</Link>
+          </h1>
+          <p className="found-where">
+            <a href={directionsTo(v)} target="_blank" rel="noreferrer">
+              {v.address ?? v.area}
+            </a>
+          </p>
+        </div>
+        <p className="night-who">
+          <span aria-hidden="true">
+            {p.members.slice(0, 6).map((n, i) => (
+              <i key={i}>{n[0]}</i>
+            ))}
+          </span>
+          {plural(p.members.length, t`${names} is in`, t`${names} are in`)}
+        </p>
+        {REAL && !sure && (
+          <p className="night-warn">
+            {t`Nobody has checked yet that they’re showing it.`} {tel && <a href={tel}>{t`Call them`}</a>}
+          </p>
+        )}
+        {p.joined ? (
+          <>
+            <GuessButton m={m} v={v} />
+            <DealStrip m={m} v={v} />
+            <WhatsAppButton m={m} v={v} slug={p.slug} className="btn btn-wa btn-block" />
+            {!p.isHost && (
+              <button className="found-link" disabled={busy} onClick={() => act('leave')}>
+                {t`I can’t make it`}
+              </button>
+            )}
+          </>
+        ) : (
+          <JoinSides m={m} busy={busy} onJoin={(side) => authed(() => act('join', side), t`So ${p.host} knows who’s coming`, `in=${side ?? 'any'}`)} />
+        )}
+      </div>
+    </section>
   )
 }

@@ -3,16 +3,17 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { AskBar } from '../components/AskBar'
 import { Bubbles } from '../components/Bubbles'
-import { Crest, Monogram } from '../components/Crest'
 import { IconArrowLeft, IconPin, IconSpark, IconUsers, SportIcon } from '../components/Icons'
 import { ProofPint, proofLine } from '../components/Proof'
 import { TheyPutItOn } from '../components/PutItOn'
-import { errText, shareLink, toast, useAuthed } from '../components/Social'
-import { CITIES, MATCHES, SPORTS, VENUES, getCity, getMatch, getTeam, getVenue, popularity } from '../data/demo'
+import { GameDay, Sides } from '../components/Sides'
+import { DealStrip, WhatsAppButton } from '../components/Night'
+import { errText, toast, useAuthed } from '../components/Social'
+import { CITIES, MATCHES, SPORTS, VENUES, getCity, getMatch, getVenue, popularity } from '../data/demo'
 import { ask, judge, type Pick } from '../lib/ask'
 import { areasOf } from '../lib/crew'
 import { matchTitle, statusOf } from '../lib/match'
-import { siteUrl, useOrigin } from '../lib/origin'
+import { useOrigin } from '../lib/origin'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { directionsTo, distanceKm, fmtKm, type LatLng } from '../lib/venues'
 import { refreshLive, useBroadcasts, useLive, withLeads } from '../state/live'
@@ -249,7 +250,6 @@ function Where({ m, n, city, onPick }: { m: Match; n: number; city?: CityId; onP
 /* -------------------------------- answer ------------------------------- */
 
 function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from: string }) {
-  const now = useMinute()
   const { here } = usePrefs()
   // A shared or saved link may say "near me" on a phone that hasn't said where it is.
   const me = from === 'me' ? here : null
@@ -363,6 +363,7 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
             <p className="found-why">
               {b.lead ? (tel ? 'It shows sport, but nobody has checked this game yet. One call settles it.' : 'It shows sport, but nobody has checked this game yet.') : tipped && b.listing === 'tip' ? 'You checked, and they said yes. See you there.' : `${proofLine(b)}.`}
             </p>
+            {!b.lead && <DealStrip m={m} v={v} intent={`bar=${v.id}`} />}
             {room ? (
               <Link className="btn btn-beer btn-block" to={`/venue/${v.id}?match=${m.id}&book=1`}>
                 Reserve a table for {n}
@@ -390,9 +391,7 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
                   All bars
                 </Link>
               )}
-              <button className="btn btn-ghost" onClick={() => shareLink(siteUrl(`/venue/${v.id}?match=${m.id}`), `${matchTitle(m)} at ${v.name}, ${relativeDay(m.start, now)} ${fmtTime(m.start)}. Coming?`)}>
-                Tell friends
-              </button>
+              <WhatsAppButton m={m} v={v} intent={`bar=${v.id}`} />
             </div>
           </>
         )}
@@ -411,41 +410,6 @@ function GameLine({ m }: { m: Match }) {
   return (
     <span className="gameline">
       <b>{matchTitle(m)}</b>, <When m={m} />
-    </span>
-  )
-}
-/** Both teams, one above the other, each with its logo. */
-function Sides({ m }: { m: Match }) {
-  const teams = [getTeam(m.home), getTeam(m.away)]
-  return (
-    <span className="sides">
-      {teams[0] || m.participants ? (
-        [0, 1].map((i) => {
-          const t = teams[i]
-          const name = t?.name ?? m.participants?.[i] ?? ''
-          return (
-            <span key={i}>
-              {t ? <Crest team={t} size={28} /> : <Monogram label={name} size={28} />}
-              <b>{name.replace(/ BC$/, '')}</b>
-            </span>
-          )
-        })
-      ) : (
-        <span>
-          <SportIcon sport={m.sport} size={28} />
-          <b>{matchTitle(m)}</b>
-        </span>
-      )}
-    </span>
-  )
-}
-function GameDay({ m }: { m: Match }) {
-  const now = useMinute()
-  if (statusOf(m, now) === 'live') return <span className="gameday is-live">On now</span>
-  return (
-    <span className="gameday">
-      {relativeDay(m.start, now)}
-      <b>{fmtTime(m.start)}</b>
     </span>
   )
 }

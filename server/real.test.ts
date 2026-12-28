@@ -8,7 +8,7 @@ import type { AddressInfo } from 'node:net'
 import type { Catalog } from '../src/data/demo'
 import { createApp } from './app'
 import { openDb } from './db'
-import { catalog, openReal, refreshStep } from './real/index'
+import { catalog, openReal, publish, refreshStep } from './real/index'
 import { toFixture, feedOf } from './real/feeds'
 
 const KEY = 'test-team-key'
@@ -72,7 +72,8 @@ await step('a name is enough to join', async () => {
   assert.equal((await fan('GET', '/auth/me')).body.user.name, 'Dana')
 })
 await step('nothing is listed until somebody says so', async () => {
-  assert.equal((await fan('POST', '/going', at)).status, 400)
+  assert.equal((await fan('POST', '/bookings', { ...at, partySize: 2, slotOffset: 0 })).status, 400)
+  assert.equal((await fan('POST', '/coupons', at)).status, 400)
   assert.equal((await fan('GET', `/availability/${bar.id}/${game.id}`)).body.showing, false)
 })
 await step('one phone asks, the other phone sees it', async () => {
@@ -116,6 +117,68 @@ await step('the owner says yes, sets tables, and fans can book', async () => {
   assert.equal(c.body.booking.status, 'checked_in')
   assert.equal((await owner('GET', '/owner/analytics')).body.totals.bookings, 1)
 })
+await step('a bar gives nothing until it agrees, then one coupon per group that works once', async () => {
+  const guest = client()
+  await guest('POST', '/auth/guest', { name: 'Noa' })
+  assert.equal((await guest('POST', '/coupons', at)).status, 409)
+  assert.equal((await fan('PUT', '/owner/deals', { welcome: 'Free beer for all' })).status, 403)
+  await owner('PUT', '/owner/deals', { welcome: '10% off', treat: 'Free fries' })
+  const { coupon } = (await guest('POST', '/coupons', at)).body
+  assert.equal(coupon.text, '10% off')
+  assert.equal((await guest('POST', '/coupons', at)).body.coupon.code, coupon.code)
+  assert.equal((await fan('GET', `/coupons/${coupon.code}`)).status, 404)
+  assert.equal((await fan('POST', '/owner/checkin', { code: coupon.code })).status, 403)
+  const early = Date.parse(game.start) - Date.now() > 4 * 3_600_000
+  const first = await owner('POST', '/owner/checkin', { code: coupon.code })
+  if (early) assert.match(first.body.error, /opens four hours/)
+  else {
+    assert.equal(first.body.already, false)
+    assert.equal((await owner('POST', '/owner/checkin', { code: coupon.code })).body.already, true)
+  }
+})
+await step('an offer for one game runs out, then the welcome is back', async () => {
+  await owner('PUT', `/owner/broadcasts/${other.id}`, { screens: 1, sound: false, status: 'verified' })
+  const here = { venueId: bar.id, matchId: other.id }
+  assert.equal((await owner('PUT', `/owner/offers/${other.id}`, { text: 'Second round on us', total: 1 })).status, 200)
+  const [a, b] = [client(), client()]
+  await a('POST', '/auth/guest', { name: 'A' })
+  await b('POST', '/auth/guest', { name: 'B' })
+  assert.equal((await a('POST', '/coupons', here)).body.coupon.text, 'Second round on us')
+  assert.equal((await b('POST', '/coupons', here)).body.coupon.text, '10% off')
+  assert.equal((await live()).offers.find((o: any) => o.venueId === bar.id && o.matchId === other.id).left, 0)
+  assert.ok((await owner('GET', `/owner/reach/${other.id}`)).body.fans >= 2)
+})
+await step('fans show up on the map by side, as totals only', async () => {
+  const c = client()
+  await c('POST', '/auth/guest', { name: 'Lior' })
+  const before = (await live()).crowds.find((x: any) => x.venueId === bar.id && x.matchId === game.id)?.home ?? 0
+  assert.equal((await c('POST', '/going', { ...at, side: 'home' })).status, 200)
+  const now = (await live()).crowds.find((x: any) => x.venueId === bar.id && x.matchId === game.id)
+  assert.equal(now.home, before + 1)
+  assert.deepEqual(Object.keys(now).sort(), ['away', 'both', 'home', 'matchId', 'venueId'])
+})
+await step('guesses stay hidden until kick-off', async () => {
+  assert.equal((await fan('POST', '/guesses', { ...at, home: 2, away: 1 })).status, 201)
+  assert.equal((await friend('POST', '/guesses', { ...at, home: 0, away: 0 })).status, 201)
+  assert.equal((await friend('POST', '/guesses', { ...at, home: -1, away: 0 })).status, 400)
+  const { body } = await friend('GET', `/guesses/${bar.id}/${game.id}`)
+  assert.equal(body.treat, 'Free fries')
+  assert.deepEqual(body.guesses.map((g: any) => [g.name, g.me, g.home]), [['Dana', false, undefined], ['Omer', true, 0]])
+})
+if (!process.env.BASE)
+  await step('the best guess wins the treat when the result is in', async () => {
+    const row = db.prepare('SELECT data FROM fixtures WHERE id = ?').get(game.id) as { data: string }
+    const f = JSON.parse(row.data)
+    const save = (x: object) => (db.prepare('UPDATE fixtures SET data = ? WHERE id = ?').run(JSON.stringify(x), game.id), publish(db))
+    save({ ...f, state: 'finished', score: [3, 1] })
+    const { body } = await friend('GET', `/guesses/${bar.id}/${game.id}`)
+    assert.deepEqual(body.guesses.map((g: any) => [g.name, g.won]), [['Dana', true], ['Omer', false]])
+    const prize = (await live(fan)).mine.coupons.find((c: any) => c.kind === 'prize')
+    assert.equal(prize.text, 'Free fries')
+    assert.equal((await owner('POST', '/owner/checkin', { code: prize.code })).body.already, false)
+    assert.equal((await owner('POST', '/owner/checkin', { code: prize.code })).body.already, true)
+    save(f)
+  })
 await step('two bookings can’t take the same last table', async () => {
   await owner('PUT', '/owner/settings', { tables: 1 })
   await owner('PUT', `/owner/broadcasts/${other.id}`, { screens: 1, sound: false, status: 'verified' })

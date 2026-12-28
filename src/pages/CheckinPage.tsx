@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import { t } from '../lib/i18n'
 import { useSession } from '../state/session'
 import { CheckIn } from './OwnerPage'
 
@@ -12,29 +13,24 @@ export function CheckinPage() {
   if (!ready) return <div className="page-loading" />
   if (user?.role === 'venue')
     return (
-      <section className="wrap ow-body">
+      <section className="ow-body ow-tonight">
         <CheckIn initial={code} />
-        <p>
-          <Link to="/owner" className="see-all">
-            Back to dashboard →
-          </Link>
-        </p>
+        <Link to="/owner" className="btn btn-ghost btn-block">
+          {t`Back to your games`}
+        </Link>
       </section>
     )
   return (
-    <section className="wrap empty empty-page">
-      <p className="eyebrow">Check-in code {code.toUpperCase()}</p>
-      <p className="empty-title">
-        Show this at the <em>door.</em>
-      </p>
-      <p className="muted">Venue staff scan this code to check guests in. If it’s your booking, open your ticket.</p>
-      <div className="pp-cta">
-        <Link to={`/ticket/${code}`} className="btn btn-primary">
-          Open ticket
+    <section className="found">
+      <div className="wrap found-in">
+        <h1>{t`This code is for the bar`}</h1>
+        <p className="found-why">{t`Show it when you arrive. The staff scan it with their own phone.`}</p>
+        <Link to="/me" className="btn btn-beer btn-block">
+          {t`My nights`}
         </Link>
         {!user && (
-          <Link to={`/signin?venue=1&next=/checkin/${code}`} className="btn btn-ghost">
-            Venue staff sign-in
+          <Link to={`/signin?venue=1&next=/checkin/${code}`} className="btn btn-ghost btn-block">
+            {t`I work at the bar`}
           </Link>
         )}
       </div>

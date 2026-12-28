@@ -9,21 +9,23 @@ import './styles/controls.css'
 import './styles/header.css'
 import './styles/app.css'
 import { registerServiceWorker } from './components/Install'
+import { loadLanguage, t } from './lib/i18n'
 import { loadCatalog } from './state/catalog'
 
 const root = createRoot(document.getElementById('root')!)
 
 // The schedule has to be in place before any screen is imported.
 async function start() {
+  await loadLanguage()
   try {
     await loadCatalog()
   } catch {
     root.render(
       <main className="offline">
-        <h1>No signal down here</h1>
-        <p>We can’t reach the schedule. Check your connection and try again.</p>
+        <h1>{t`No signal down here`}</h1>
+        <p>{t`We can’t reach the schedule. Check your connection and try again.`}</p>
         <button className="btn btn-beer" onClick={start}>
-          Try again
+          {t`Try again`}
         </button>
       </main>,
     )

@@ -2,15 +2,17 @@ import { useCallback, useEffect, useState } from 'react'
 import { siteUrl } from '../lib/origin'
 import { Link, Navigate } from 'react-router-dom'
 import { api, type Booking, type Invite, type Party } from '../api/client'
+import { IconChevron, IconGift } from '../components/Icons'
 import { Passport } from '../components/Passport'
 import { VenueCard } from '../components/VenueCard'
 import { errText, QR, toast } from '../components/Social'
 import { getMatch, getVenue } from '../data/demo'
+import { t } from '../lib/i18n'
 import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
 import { fmtDate, fmtTime, relativeDay, useMinute } from '../lib/time'
 import { distanceKm, nextBroadcast } from '../lib/venues'
-import { refreshLive, useBroadcasts } from '../state/live'
+import { refreshLive, useBroadcasts, useLive } from '../state/live'
 import { useSession } from '../state/session'
 
 interface Community {
@@ -27,6 +29,7 @@ export function MePage() {
   const now = useMinute()
   const origin = useOrigin()
   const list = useBroadcasts()
+  const live = useLive()
   const [bookings, setBookings] = useState<Booking[] | null>(null)
   const [c, setC] = useState<Community | null>(null)
 
@@ -42,6 +45,7 @@ export function MePage() {
   if (!user || !bookings || !c) return <div className="page-loading" />
 
   const upcoming = bookings.filter((b) => b.status === 'confirmed' && Date.parse(b.matchStart) + 3 * 3_600_000 > now).sort((a, b) => a.arriveAt.localeCompare(b.arriveAt))
+  const coupons = (live.mine?.coupons ?? []).filter((x) => !x.usedAt && Date.parse(x.endsAt) > now)
   const past = bookings.filter((b) => !upcoming.includes(b))
   const bookedMatches = new Set(upcoming.map((b) => b.matchId))
   const goingOnly = c.going.filter((g) => !bookedMatches.has(g.matchId)).map((g) => ({ ...g, m: getMatch(g.matchId) })).filter((g) => g.m && statusOf(g.m, now) !== 'finished')
@@ -104,6 +108,24 @@ export function MePage() {
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {coupons.length > 0 && (
+          <section className="band-tight me-coupons">
+            <p className="eyebrow">{t`Your coupons`}</p>
+            {coupons.map((x) => (
+              <Link key={x.code} className="deal is-mine" to={`/coupon/${x.code}`}>
+                <IconGift size={24} />
+                <span>
+                  <b>{t(x.text)}</b>
+                  <small>
+                    {getVenue(x.venueId)?.name}, {x.kind === 'prize' ? t`best guess` : x.matchTitle}
+                  </small>
+                </span>
+                <IconChevron />
+              </Link>
+            ))}
           </section>
         )}
 

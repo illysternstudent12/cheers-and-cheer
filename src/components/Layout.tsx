@@ -5,7 +5,7 @@ import { matchTitle, showingIn, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { useShowing } from '../state/live'
 import { usePrefs } from '../state/prefs'
-import { IconCalendar, IconChevronDown, IconPin, IconSearch, IconTicket } from './Icons'
+import { IconCalendar, IconChevronDown, IconFlame, IconPin, IconSearch, IconTicket } from './Icons'
 import { Toasts } from './Social'
 import { useSession } from '../state/session'
 import { STATIC_SITE } from '../api/client'
@@ -68,6 +68,7 @@ function PromoStrip() {
 const NAV = [
   { to: '/', label: 'Find', icon: IconSearch, end: true },
   { to: '/games', label: 'Games', icon: IconCalendar, end: false },
+  { to: '/fans', label: 'Fan map', icon: IconFlame, end: false },
   { to: '/map', label: 'Bars', icon: IconPin, end: false },
   { to: '/me', label: 'My nights', icon: IconTicket, end: false },
 ]
@@ -238,14 +239,16 @@ export function Layout() {
   const loc = useLocation()
   const scrolled = useScrolled()
   // The questions fill one screen exactly, so nothing sits above or below them.
-  const asking = loc.pathname === '/'
+  const { user } = useSession()
+  const owner = loc.pathname === '/owner' || (user?.role === 'venue' && loc.pathname.startsWith('/checkin/'))
+  const asking = owner || ['/', '/fans'].includes(loc.pathname) || /^\/(coupon|party|checkin)\//.test(loc.pathname)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
   }, [loc.pathname])
 
   return (
-    <div className="app">
+    <div className={`app${owner ? ' is-owner' : ''}`}>
       <a href="#main" className="skip">
         Skip to content
       </a>
@@ -299,14 +302,14 @@ export function Layout() {
       </footer>}
 
       <Toasts />
-      <nav className="tabbar" aria-label="Main">
+      {!owner && <nav className="tabbar" aria-label="Main">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className="tab">
             <n.icon size={22} />
             <span>{n.label}</span>
           </NavLink>
         ))}
-      </nav>
+      </nav>}
     </div>
   )
 }

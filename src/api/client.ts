@@ -106,7 +106,35 @@ export interface Override {
   updatedAt: string
 }
 
+export interface Coupon {
+  code: string
+  venueId: string
+  matchId: string
+  /** 'visit' for coming, 'prize' for the best guess */
+  kind: 'visit' | 'prize'
+  text: string
+  matchTitle: string
+  opensAt: string
+  endsAt: string
+  usedAt: string | null
+  guestName?: string
+}
+
+export interface GuessBoard {
+  treat: string
+  /** From kick-off everybody sees everybody's guess */
+  open: boolean
+  score: [number, number] | null
+  guesses: { name: string; me: boolean; won: boolean; home?: number; away?: number }[]
+}
+
 export interface LiveFeed {
+  /** What bars agreed to give: a welcome for coming through the app, a treat for the best guess */
+  deals: { venueId: string; welcome: string; treat: string }[]
+  /** "Fill my bar": one game, while coupons last */
+  offers: { venueId: string; matchId: string; text: string; left: number }[]
+  /** People heading to each bar, by the side they cheer for */
+  crowds: { venueId: string; matchId: string; home: number; away: number; both: number }[]
   overrides: Override[]
   going: { matchId: string; venueId: string | null; n: number }[]
   booked: { venueId: string; matchId: string; tables: number; guests: number }[]
@@ -123,6 +151,9 @@ export interface LiveFeed {
     requests: { venueId: string; matchId: string; guests: number }[]
     going: { matchId: string; venueId: string | null }[]
     favorites: string[]
+    coupons: Coupon[]
+    guesses: { matchId: string; venueId: string; home: number; away: number }[]
+    sides: { matchId: string; side: 'home' | 'away' }[]
     bookings: { code: string; venueId: string; matchId: string; status: string }[]
   } | null
   at: string

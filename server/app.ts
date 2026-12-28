@@ -5,7 +5,9 @@ import { MAX_PARTY, SLOT_OFFSETS, makeCode, slotPlan, tablesFor } from '../src/l
 import { matchTitle } from '../src/lib/match'
 import { CHECK_FRESH_MIN, CHECK_OPENS_MIN, CHECK_RADIUS_KM } from '../src/lib/proof'
 import { distanceKm } from '../src/lib/geo'
+import { MAX_SCORE, canGuess } from '../src/lib/predict'
 import { type DB, nowIso, tx } from './db'
+import { couponByCode, couponsOf, crowds, dealsOf, dropCoupon, finalScore, giveCoupon, guesses, offers, reach, settle, useCoupon } from './night'
 import type { Catalog } from '../src/data/demo'
 
 /* ===================================================================== */
@@ -102,6 +104,15 @@ function broadcastFor(db: DB, venueId: string, matchId: string) {
   if (ov?.status === 'hidden') return undefined
   if (!gen && !ov && !(REAL && vouchedFor(db, venueId, matchId))) return undefined
   return { gen, ov }
+}
+
+/** Somewhere friends can agree to meet for a game: it's listed there, or it's a real bar that shows this sport. */
+function canMeetAt(db: DB, venueId: string, matchId: string) {
+  if (broadcastFor(db, venueId, matchId)) return true
+  const v = getVenue(venueId)
+  const m = getMatch(matchId)
+  const said = db.prepare(`SELECT 1 FROM broadcast_overrides WHERE venue_id = ? AND match_id = ?`).get(venueId, matchId)
+  return REAL && !said && !!v?.showsSport && !!m && v.sports.includes(m.sport)
 }
 
 function venueTables(db: DB, venueId: string): number {
@@ -212,6 +223,20 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
       if (usage.size > 5000) usage.clear()
       usage.set(key, { n: 1, until: t + 3_600_000 })
     } else if (++u.n > max) throw new HttpError(429, 'That’s a lot in one hour. Take a break and try again later.')
+  }
+
+  const goTo = (userId: number, matchId: string, venueId: string | null) =>
+    db
+      .prepare(
+        `INSERT INTO going (user_id, match_id, venue_id, created_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT (user_id, match_id) DO UPDATE SET venue_id = excluded.venue_id`,
+      )
+      .run(userId, matchId, venueId, nowIso())
+  const cheerFor = (userId: number, matchId: string, side: unknown) => {
+    if (side === 'home' || side === 'away')
+      db.prepare('INSERT INTO fan_sides (user_id, match_id, side) VALUES (?, ?, ?) ON CONFLICT (user_id, match_id) DO UPDATE SET side = excluded.side').run(userId, matchId, side)
+    // "Just here for the game" is an answer too.
+    else if (side === null) db.prepare('DELETE FROM fan_sides WHERE user_id = ? AND match_id = ?').run(userId, matchId)
   }
 
   /* ----------------------------- catalog ------------------------------ */
@@ -333,6 +358,8 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
       .all()
     const tips = REAL ? db.prepare('SELECT venue_id AS venueId, match_id AS matchId, COUNT(*) AS fans FROM screen_tips GROUP BY venue_id, match_id').all() : []
     const called = REAL ? db.prepare('SELECT venue_id AS venueId, match_id AS matchId FROM staff_listings').all() : []
+    settle(db)
+    const deals = db.prepare(`SELECT venue_id AS venueId, welcome, treat FROM venue_deals WHERE welcome != '' OR treat != ''`).all()
     let mine = null
     if (req.user) {
       const uid = req.user.id
@@ -345,9 +372,12 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
         bookings: db
           .prepare(`SELECT code, venue_id AS venueId, match_id AS matchId, status FROM bookings WHERE user_id = ? AND status IN ('confirmed','checked_in')`)
           .all(uid),
+        coupons: couponsOf(db, uid),
+        guesses: db.prepare('SELECT match_id AS matchId, venue_id AS venueId, home, away FROM predictions WHERE user_id = ?').all(uid),
+        sides: db.prepare('SELECT match_id AS matchId, side FROM fan_sides WHERE user_id = ?').all(uid),
       }
     }
-    res.json({ overrides, going, booked, settings, checks, requests, tips, called, mine, catalogAt: CATALOG_AT, at: nowIso() })
+    res.json({ deals, offers: offers(db).map(({ total, taken, ...o }) => ({ ...o, left: Math.max(0, total - taken) })), crowds: crowds(db), overrides, going, booked, settings, checks, requests, tips, called, mine, catalogAt: CATALOG_AT, at: nowIso() })
   })
 
   /* --------------------------- availability --------------------------- */
@@ -418,13 +448,10 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
         )
         .run(code, req.user!.id, venueId, matchId, party, need, offset, arrive, note || null, matchTitle(m), m.start.toISOString(), v.name, nowIso())
       // Booking implies going.
-      db.prepare(
-        `INSERT INTO going (user_id, match_id, venue_id, created_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT (user_id, match_id) DO UPDATE SET venue_id = excluded.venue_id`,
-      ).run(req.user!.id, matchId, venueId, nowIso())
+      goTo(req.user!.id, matchId, venueId)
       return db.prepare('SELECT * FROM bookings WHERE id = ?').get(Number(r.lastInsertRowid)) as Record<string, unknown>
     })
-    res.status(201).json({ booking: bookingOut(out) })
+    res.status(201).json({ booking: bookingOut(out), coupon: giveCoupon(db, req.user!.id, venueId, m) ?? null })
   })
 
   api.get('/me/bookings', auth, (req, res) => {
@@ -448,7 +475,68 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
     if (!b) throw new HttpError(404, 'Booking not found.')
     if (b.status !== 'confirmed') throw bad('Only confirmed bookings can be cancelled.')
     db.prepare(`UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE id = ?`).run(nowIso(), b.id as number)
+    dropCoupon(db, req.user!.id, b.venue_id as string, b.match_id as string)
     res.json({ booking: bookingOut({ ...b, status: 'cancelled' }) })
+  })
+
+  /* ----------------------------- coupons ------------------------------ */
+
+  /** Walking in without a booking: one coupon per group, bar and game. */
+  api.post('/coupons', auth, (req, res) => {
+    const venueId = String(req.body.venueId ?? '')
+    const m = getMatch(String(req.body.matchId ?? ''))
+    const v = getVenue(venueId)
+    if (!v || !m) throw bad('Unknown venue or game.')
+    if (m.start.getTime() + m.durationMin * 60_000 < Date.now()) throw bad('This game has finished.')
+    if (!broadcastFor(db, venueId, m.id)) throw bad('This venue isn’t showing that game.')
+    const coupon = giveCoupon(db, req.user!.id, venueId, m)
+    if (!coupon) throw new HttpError(409, 'These coupons are gone.')
+    goTo(req.user!.id, m.id, venueId)
+    res.status(201).json({ coupon })
+  })
+
+  api.get('/coupons/:code', auth, (req, res) => {
+    const c = couponByCode(db, String(req.params.code).toUpperCase())
+    if (!c || (c.userId !== req.user!.id && req.user!.venue_id !== c.venueId)) throw new HttpError(404, 'Coupon not found.')
+    res.json({ coupon: c })
+  })
+
+  /* -------------------------- guess the score ------------------------- */
+
+  api.get('/guesses/:venueId/:matchId', (req, res) => {
+    const venueId = String(req.params.venueId)
+    const m = getMatch(String(req.params.matchId))
+    if (!m || !getVenue(venueId)) throw new HttpError(404, 'Not found.')
+    settle(db)
+    const won = db.prepare('SELECT user_id AS userId FROM prediction_results WHERE match_id = ? AND venue_id = ?').get(m.id, venueId) as { userId: number } | undefined
+    // Guesses open at kick-off, so nobody copies.
+    const open = m.start.getTime() <= Date.now()
+    res.json({
+      treat: dealsOf(db, venueId).treat,
+      open,
+      score: finalScore(m),
+      guesses: guesses(db, m.id, venueId).map((g) => {
+        const me = g.userId === req.user?.id
+        return { name: g.name.split(' ')[0], me, won: g.userId === won?.userId, ...(open || me ? { home: g.home, away: g.away } : {}) }
+      }),
+    })
+  })
+
+  api.post('/guesses', auth, (req, res) => {
+    const venueId = String(req.body.venueId ?? '')
+    const m = getMatch(String(req.body.matchId ?? ''))
+    if (!m || !getVenue(venueId)) throw bad('Unknown venue or game.')
+    if (!canGuess(m)) throw bad('There’s no score to guess in this one.')
+    if (m.start.getTime() <= Date.now()) throw bad('Guesses closed at kick-off.')
+    if (!canMeetAt(db, venueId, m.id)) throw bad('That venue isn’t showing this game.')
+    const [home, away] = [Number(req.body.home), Number(req.body.away)]
+    if (![home, away].every((n) => Number.isInteger(n) && n >= 0 && n <= MAX_SCORE)) throw bad('Pick a score.')
+    db.prepare(
+      `INSERT INTO predictions (user_id, match_id, venue_id, home, away, created_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (user_id, match_id) DO UPDATE SET venue_id = excluded.venue_id, home = excluded.home, away = excluded.away, created_at = excluded.created_at`,
+    ).run(req.user!.id, m.id, venueId, home, away, nowIso())
+    goTo(req.user!.id, m.id, venueId)
+    res.status(201).json({ ok: true })
   })
 
   /* ---------------------------- I'm going ---------------------------- */
@@ -457,11 +545,9 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
     const matchId = String(req.body.matchId ?? '')
     if (!getMatch(matchId)) throw bad('Unknown game.')
     const venueId = req.body.venueId ? String(req.body.venueId) : null
-    if (venueId && !broadcastFor(db, venueId, matchId)) throw bad('That venue isn’t showing this game.')
-    db.prepare(
-      `INSERT INTO going (user_id, match_id, venue_id, created_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT (user_id, match_id) DO UPDATE SET venue_id = excluded.venue_id`,
-    ).run(req.user!.id, matchId, venueId, nowIso())
+    if (venueId && !canMeetAt(db, venueId, matchId)) throw bad('That venue isn’t showing this game.')
+    goTo(req.user!.id, matchId, venueId)
+    cheerFor(req.user!.id, matchId, req.body.side)
     res.json({ ok: true })
   })
 
@@ -655,9 +741,12 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
     const m = getMatch(matchId)
     const v = getVenue(venueId)
     if (!m || !v) throw bad('Unknown venue or game.')
-    if (!broadcastFor(db, venueId, matchId)) throw bad('That venue isn’t showing this game.')
+    if (!canMeetAt(db, venueId, matchId)) throw bad('That venue isn’t showing this game.')
     const title = text(req.body.title, 80, 'Title', true)
     const note = text(req.body.note, 400, 'Note')
+    // One link per plan: sending it to a second chat brings everyone to the same page.
+    const same = db.prepare('SELECT * FROM parties WHERE host_id = ? AND match_id = ? AND venue_id = ? AND title = ?').get(req.user!.id, matchId, venueId, title) as Record<string, unknown> | undefined
+    if (same) return res.json({ party: partyOut(same, req.user) })
     const slug = randomBytes(6).toString('base64url')
     const r = db
       .prepare(
@@ -667,10 +756,7 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
       .run(slug, req.user!.id, matchId, venueId, title, note || null, matchTitle(m), m.start.toISOString(), v.name, nowIso())
     const pid = Number(r.lastInsertRowid)
     db.prepare('INSERT INTO party_members (party_id, user_id, joined_at) VALUES (?, ?, ?)').run(pid, req.user!.id, nowIso())
-    db.prepare(
-      `INSERT INTO going (user_id, match_id, venue_id, created_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT (user_id, match_id) DO UPDATE SET venue_id = excluded.venue_id`,
-    ).run(req.user!.id, matchId, venueId, nowIso())
+    goTo(req.user!.id, matchId, venueId)
     const p = db.prepare('SELECT * FROM parties WHERE id = ?').get(pid) as Record<string, unknown>
     res.status(201).json({ party: partyOut(p, req.user) })
   })
@@ -689,10 +775,8 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
     const p = findParty(req.params.slug as string)
     db.prepare('INSERT OR IGNORE INTO party_members (party_id, user_id, joined_at) VALUES (?, ?, ?)').run(p.id as number, req.user!.id, nowIso())
     db.prepare(`UPDATE invites SET status = 'accepted' WHERE party_id = ? AND email = ?`).run(p.id as number, req.user!.email)
-    db.prepare(
-      `INSERT INTO going (user_id, match_id, venue_id, created_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT (user_id, match_id) DO UPDATE SET venue_id = excluded.venue_id`,
-    ).run(req.user!.id, p.match_id as string, p.venue_id as string, nowIso())
+    goTo(req.user!.id, p.match_id as string, p.venue_id as string)
+    cheerFor(req.user!.id, p.match_id as string, req.body?.side)
     res.json({ party: partyOut(p, req.user) })
   })
 
@@ -801,6 +885,53 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
     res.json({ ok: true, tables })
   })
 
+  /* What the bar gives: a welcome for anyone from the app, a treat for the best guess, and offers for one game. */
+
+  api.get('/owner/deals', auth, owner, (req, res) => {
+    const v = venueOf(req)
+    const used = db.prepare('SELECT COUNT(*) AS given, COUNT(used_at) AS used FROM coupons WHERE venue_id = ?').get(v.id) as { given: number; used: number }
+    res.json({ ...dealsOf(db, v.id), offers: offers(db, v.id), ...used })
+  })
+
+  api.put('/owner/deals', auth, owner, (req, res) => {
+    const v = venueOf(req)
+    const now = dealsOf(db, v.id)
+    const welcome = req.body.welcome === undefined ? now.welcome : text(req.body.welcome, 60, 'Offer')
+    const treat = req.body.treat === undefined ? now.treat : text(req.body.treat, 60, 'Offer')
+    db.prepare(
+      `INSERT INTO venue_deals (venue_id, welcome, treat, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (venue_id) DO UPDATE SET welcome = excluded.welcome, treat = excluded.treat, updated_at = excluded.updated_at`,
+    ).run(v.id, welcome, treat, nowIso())
+    res.json({ welcome, treat })
+  })
+
+  api.get('/owner/reach/:matchId', auth, owner, (req, res) => {
+    const m = getMatch(req.params.matchId as string)
+    if (!m) throw new HttpError(404, 'Unknown game.')
+    res.json({ fans: reach(db, venueOf(req).id, m) })
+  })
+
+  api.put('/owner/offers/:matchId', auth, owner, (req, res) => {
+    const v = venueOf(req)
+    const m = getMatch(req.params.matchId as string)
+    if (!m) throw new HttpError(404, 'Unknown game.')
+    if (m.start.getTime() < Date.now()) throw bad('This game has already started.')
+    if (!broadcastFor(db, v.id, m.id)) throw bad('Put the game on your screens first.')
+    const total = Number(req.body.total)
+    if (!Number.isInteger(total) || total < 1 || total > 200) throw bad('Coupons must be between 1 and 200.')
+    db.prepare(
+      `INSERT INTO offers (venue_id, match_id, text, total, created_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (venue_id, match_id) DO UPDATE SET text = excluded.text, total = excluded.total`,
+    ).run(v.id, m.id, text(req.body.text, 60, 'Offer', true), total, nowIso())
+    res.json({ ok: true })
+  })
+
+  /** Stops new coupons. The ones fans already hold still count. */
+  api.delete('/owner/offers/:matchId', auth, owner, (req, res) => {
+    db.prepare('DELETE FROM offers WHERE venue_id = ? AND match_id = ?').run(venueOf(req).id, req.params.matchId as string)
+    res.json({ ok: true })
+  })
+
   api.get('/owner/bookings', auth, owner, (req, res) => {
     const v = venueOf(req)
     const where = req.query.matchId ? 'AND b.match_id = ?' : ''
@@ -827,12 +958,21 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
     const b = db
       .prepare('SELECT b.*, u.name AS guest_name FROM bookings b JOIN users u ON u.id = b.user_id WHERE code = ?')
       .get(code) as Record<string, unknown> | undefined
-    if (!b) throw new HttpError(404, `No booking with code ${code}.`)
+    const gift = couponByCode(db, code)
+    if (!b && gift) {
+      if (gift.venueId !== v.id) throw new HttpError(409, `This coupon is for ${getVenue(gift.venueId)?.name ?? 'another bar'}, not ${v.name}.`)
+      if (!gift.usedAt && Date.parse(gift.opensAt) > Date.now()) throw new HttpError(409, `This coupon is for ${gift.matchTitle}. It opens four hours before the game.`)
+      if (!gift.usedAt && Date.parse(gift.endsAt) < Date.now()) throw new HttpError(409, 'This coupon has expired.')
+      const already = !useCoupon(db, code)
+      return res.json({ coupon: couponByCode(db, code), already })
+    }
+    if (!b) throw new HttpError(404, `No booking or coupon with code ${code}.`)
     if (b.venue_id !== v.id) throw new HttpError(409, `Booking ${code} is for ${b.venue_name}, not ${v.name}.`)
     if (b.status === 'cancelled') throw new HttpError(409, `Booking ${code} was cancelled by the guest.`)
-    if (b.status === 'checked_in') return res.json({ booking: bookingOut(b), already: true })
+    const extra = couponsOf(db, b.user_id as number).find((c) => c.venueId === v.id && c.matchId === b.match_id && !c.usedAt) ?? null
+    if (b.status === 'checked_in') return res.json({ booking: bookingOut(b), extra, already: true })
     db.prepare(`UPDATE bookings SET status = 'checked_in', checked_in_at = ? WHERE id = ?`).run(nowIso(), b.id as number)
-    res.json({ booking: bookingOut({ ...b, status: 'checked_in', checked_in_at: nowIso() }), already: false })
+    res.json({ booking: bookingOut({ ...b, status: 'checked_in', checked_in_at: nowIso() }), extra, already: false })
   })
 
   api.post('/owner/bookings/:code/no-show', auth, owner, (req, res) => {

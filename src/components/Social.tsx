@@ -17,7 +17,8 @@ let toasts: Toast[] = []
 const tsubs = new Set<() => void>()
 export function toast(text: string, tone: Toast['tone'] = 'ok') {
   const t = { id: Date.now() + Math.random(), text, tone }
-  toasts = [...toasts, t]
+  // One at a time: a pile of them hides the page.
+  toasts = [t]
   tsubs.forEach((s) => s())
   setTimeout(() => {
     toasts = toasts.filter((x) => x.id !== t.id)
