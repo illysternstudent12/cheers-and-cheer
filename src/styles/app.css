@@ -2649,11 +2649,12 @@ h3,
   height: 40px;
   padding: 0 8px;
   border-radius: 999px;
-  color: var(--muted);
+  color: inherit;
+  opacity: 0.8;
   font: 600 15px/1 var(--font-body);
 }
 .lang:hover {
-  color: var(--cream);
+  opacity: 1;
 }
 .ow-tabs svg {
   flex: none;
