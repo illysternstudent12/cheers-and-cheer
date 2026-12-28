@@ -3,6 +3,8 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { BROADCASTS, getMatch, getVenue } from '../src/data/demo'
 import { MAX_PARTY, SLOT_OFFSETS, makeCode, slotPlan, tablesFor } from '../src/lib/booking'
 import { matchTitle } from '../src/lib/match'
+import { CHECK_FRESH_MIN, CHECK_OPENS_MIN, CHECK_RADIUS_KM } from '../src/lib/proof'
+import { distanceKm } from '../src/lib/geo'
 import { type DB, nowIso, tx } from './db'
 
 /* ===================================================================== */
@@ -71,8 +73,12 @@ const text = (v: unknown, max: number, field: string, required = false) => {
   return s
 }
 
+/** Guests get a placeholder address on a reserved domain that can never receive mail. */
+const GUEST_DOMAIN = '@guest.cheers.invalid'
+
 function publicUser(u: User) {
-  return { id: u.id, email: u.email, name: u.name, role: u.role, venueId: u.venue_id, prefs: u.prefs ? JSON.parse(u.prefs) : null }
+  const guest = u.email.endsWith(GUEST_DOMAIN)
+  return { id: u.id, email: guest ? '' : u.email, guest, name: u.name, role: u.role, venueId: u.venue_id, prefs: u.prefs ? JSON.parse(u.prefs) : null }
 }
 
 /** Is this game shown at this venue right now (generated listing or owner-confirmed)? */
@@ -206,6 +212,18 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
     res.status(201).json({ user: publicUser(u) })
   })
 
+  /** One tap in: a name is enough to book, join and report. */
+  api.post('/auth/guest', (req, res) => {
+    const name = text(req.body.name, 60, 'Name', true)
+    const r = db
+      .prepare('INSERT INTO users (email, name, pw, role, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(randomBytes(9).toString('hex') + GUEST_DOMAIN, name, '', 'fan', nowIso())
+    const id = Number(r.lastInsertRowid)
+    startSession(res, id)
+    const u = db.prepare('SELECT id, email, name, role, venue_id, prefs FROM users WHERE id = ?').get(id) as unknown as User
+    res.status(201).json({ user: publicUser(u) })
+  })
+
   api.post('/auth/login', (req, res) => {
     const em = email(req.body.email)
     const key = `${req.ip}:${em}`
@@ -253,10 +271,26 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
       )
       .all()
     const settings = db.prepare('SELECT venue_id AS venueId, tables FROM venue_settings').all()
+    const checks = db
+      .prepare(
+        `SELECT venue_id AS venueId, match_id AS matchId,
+           SUM(showing) AS yes, SUM(1 - showing) AS no,
+           SUM(showing * sound) AS soundOn, SUM(showing * (1 - sound)) AS soundOff, SUM(seeded) AS seeded
+         FROM screen_checks WHERE seeded = 1 OR created_at > ? GROUP BY venue_id, match_id`,
+      )
+      .all(new Date(Date.now() - CHECK_FRESH_MIN * 60_000).toISOString())
+    const requests = db
+      .prepare(
+        `SELECT venue_id AS venueId, match_id AS matchId, COUNT(*) AS fans, SUM(guests) AS guests, SUM(seeded) AS seeded
+         FROM screen_requests GROUP BY venue_id, match_id`,
+      )
+      .all()
     let mine = null
     if (req.user) {
       const uid = req.user.id
       mine = {
+        checks: db.prepare('SELECT venue_id AS venueId, match_id AS matchId, showing FROM screen_checks WHERE user_id = ?').all(uid),
+        requests: db.prepare('SELECT venue_id AS venueId, match_id AS matchId, guests FROM screen_requests WHERE user_id = ?').all(uid),
         going: db.prepare('SELECT match_id AS matchId, venue_id AS venueId FROM going WHERE user_id = ?').all(uid),
         favorites: (db.prepare('SELECT venue_id FROM fav_venues WHERE user_id = ?').all(uid) as { venue_id: string }[]).map((r) => r.venue_id),
         bookings: db
@@ -264,7 +298,7 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
           .all(uid),
       }
     }
-    res.json({ overrides, going, booked, settings, mine, at: nowIso() })
+    res.json({ overrides, going, booked, settings, checks, requests, mine, at: nowIso() })
   })
 
   /* --------------------------- availability --------------------------- */
@@ -405,6 +439,81 @@ export function createApi(db: DB, opts: { secureCookies?: boolean } = {}) {
   api.delete('/favorites/:venueId', auth, (req, res) => {
     db.prepare('DELETE FROM fav_venues WHERE user_id = ? AND venue_id = ?').run(req.user!.id, req.params.venueId as string)
     res.json({ ok: true })
+  })
+
+  /* ------------------------ Proof: is it on? --------------------------- */
+
+  api.post('/checks', auth, (req, res) => {
+    const v = getVenue(String(req.body.venueId ?? ''))
+    const m = getMatch(String(req.body.matchId ?? ''))
+    if (!v || !m) throw bad('Unknown venue or game.')
+    const untilStart = m.start.getTime() - Date.now()
+    if (untilStart > CHECK_OPENS_MIN * 60_000) throw bad('Reports open an hour before the game starts.')
+    if (untilStart < -m.durationMin * 60_000) throw bad('This game has finished.')
+
+    // You have to be there: a checked-in ticket, or a location by the door.
+    // The location is only compared, never stored.
+    const ticket = db
+      .prepare(`SELECT 1 FROM bookings WHERE user_id = ? AND venue_id = ? AND match_id = ? AND status = 'checked_in'`)
+      .get(req.user!.id, v.id, m.id)
+    let presence: 'gps' | 'ticket' | 'demo'
+    if (ticket) presence = 'ticket'
+    else if (req.body.demo === true) presence = 'demo' // the demo bars don't exist, so nobody can stand in one
+    else {
+      const lat = req.body.lat
+      const lng = req.body.lng
+      if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) throw bad('We need your location to know you’re at the bar.')
+      const km = distanceKm({ lat, lng }, v)
+      if (km > CHECK_RADIUS_KM) throw new HttpError(403, `You’re ${km < 10 ? km.toFixed(1) : Math.round(km)} km from ${v.name}. Only fans inside can report.`)
+      presence = 'gps'
+    }
+    const showing = req.body.showing ? 1 : 0
+    db.prepare(
+      `INSERT INTO screen_checks (user_id, venue_id, match_id, showing, sound, presence, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (user_id, venue_id, match_id) DO UPDATE SET
+         showing = excluded.showing, sound = excluded.sound, presence = excluded.presence, created_at = excluded.created_at`,
+    ).run(req.user!.id, v.id, m.id, showing, showing && req.body.sound ? 1 : 0, presence, nowIso())
+    res.status(201).json({ ok: true, presence })
+  })
+
+  /* --------------------------- Put it on ------------------------------ */
+
+  api.post('/requests', auth, (req, res) => {
+    const v = getVenue(String(req.body.venueId ?? ''))
+    const m = getMatch(String(req.body.matchId ?? ''))
+    if (!v || !m) throw bad('Unknown venue or game.')
+    if (m.start.getTime() < Date.now()) throw bad('This game has already started.')
+    if (broadcastFor(db, v.id, m.id)) throw new HttpError(409, `${v.name} is already showing it.`)
+    const guests = Number(req.body.guests)
+    if (!Number.isInteger(guests) || guests < 1 || guests > MAX_PARTY) throw bad(`Group size must be 1–${MAX_PARTY}.`)
+    db.prepare(
+      `INSERT INTO screen_requests (user_id, venue_id, match_id, guests, created_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (user_id, venue_id, match_id) DO UPDATE SET guests = excluded.guests`,
+    ).run(req.user!.id, v.id, m.id, guests, nowIso())
+    res.status(201).json({ ok: true })
+  })
+
+  api.delete('/requests/:venueId/:matchId', auth, (req, res) => {
+    db.prepare('DELETE FROM screen_requests WHERE user_id = ? AND venue_id = ? AND match_id = ?').run(
+      req.user!.id,
+      String(req.params.venueId),
+      String(req.params.matchId),
+    )
+    res.json({ ok: true })
+  })
+
+  /* --------------------------- fan passport --------------------------- */
+
+  api.get('/me/passport', auth, (req, res) => {
+    const one = (sql: string) => Number((db.prepare(sql).get(req.user!.id) as { n: number }).n)
+    res.json({
+      nights: one(`SELECT COUNT(*) AS n FROM bookings WHERE user_id = ? AND status = 'checked_in'`),
+      bars: one(`SELECT COUNT(DISTINCT venue_id) AS n FROM bookings WHERE user_id = ? AND status = 'checked_in'`),
+      booked: one(`SELECT COUNT(*) AS n FROM bookings WHERE user_id = ? AND status IN ('confirmed','checked_in')`),
+      checks: one('SELECT COUNT(*) AS n FROM screen_checks WHERE user_id = ?'),
+      requests: one('SELECT COUNT(*) AS n FROM screen_requests WHERE user_id = ?'),
+      hosted: one('SELECT COUNT(*) AS n FROM parties WHERE host_id = ?'),
+    })
   })
 
   /* --------------------------- watch parties -------------------------- */

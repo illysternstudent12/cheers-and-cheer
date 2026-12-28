@@ -8,7 +8,9 @@ import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
 let SQL: SqlJsStatic | undefined
 
 export async function loadSqlite() {
-  SQL ??= await initSqlJs({ locateFile: () => wasmUrl })
+  // The single-page preview build inlines the binary; everything else streams the file.
+  const inline = wasmUrl.startsWith('data:') ? Uint8Array.from(atob(wasmUrl.split(',')[1]), (c) => c.charCodeAt(0)) : undefined
+  SQL ??= await initSqlJs(inline ? { wasmBinary: inline.buffer as ArrayBuffer } : { locateFile: () => wasmUrl })
 }
 
 const norm = (args: unknown[]): BindParams =>

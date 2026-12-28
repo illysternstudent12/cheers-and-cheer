@@ -173,3 +173,14 @@ export function SportIcon({ sport, ...p }: P & { sport: SportId }) {
       return <IconAmFootball {...p} />
   }
 }
+export const IconMic = (p: P) => (
+  <Base {...p}>
+    <rect x="9" y="2.5" width="6" height="12" rx="3" />
+    <path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22" />
+  </Base>
+)
+export const IconShare = (p: P) => (
+  <Base {...p}>
+    <path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+  </Base>
+)

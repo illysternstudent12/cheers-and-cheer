@@ -1,3 +1,4 @@
+import { PREVIEW } from '../api/client'
 import { getCity } from '../data/demo'
 import { usePrefs } from '../state/prefs'
 import { distanceKm, type LatLng } from './venues'
@@ -8,7 +9,8 @@ export interface Origin extends LatLng {
 }
 
 /** An absolute link to a page of this site (works under the GitHub Pages sub-path too). */
-export const siteUrl = (path: string) => location.origin + import.meta.env.BASE_URL.replace(/\/$/, '') + path
+const PUBLIC_SITE = 'https://illysternstudent12.github.io/cheers-and-cheer'
+export const siteUrl = (path: string) => PREVIEW ? PUBLIC_SITE + path : location.origin + import.meta.env.BASE_URL.replace(/\/$/, '') + path
 
 /** Where distances are measured from: the device if it's in the chosen city, else the city centre. */
 export function useOrigin(): Origin {

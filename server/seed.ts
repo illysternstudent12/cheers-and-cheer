@@ -14,8 +14,8 @@
  * dashboard so they're never confused with real reservations.
  */
 import { randomBytes } from 'node:crypto'
-import { MATCHES, VENUES } from '../src/data/demo'
-import { matchTitle } from '../src/lib/match'
+import { BROADCASTS, MATCHES, VENUES } from '../src/data/demo'
+import { matchTitle, statusOf } from '../src/lib/match'
 import { hashPassword } from './app'
 import { type DB, nowIso, tx } from './db'
 
@@ -116,6 +116,31 @@ export function seed(db: DB) {
           null,
         )
       }
+    }
+
+    // Demo reports from the bars, so Proof has something to show for live games.
+    const check = db.prepare(
+      `INSERT INTO screen_checks (user_id, venue_id, match_id, showing, sound, presence, seeded, created_at) VALUES (?, ?, ?, ?, ?, 'demo', 1, ?)`,
+    )
+    const inTelAviv = new Set(VENUES.filter((v) => v.city === 'tel-aviv').map((v) => v.id))
+    for (const m of MATCHES.filter((x) => statusOf(x, Date.now()) === 'live')) {
+      const rooms = BROADCASTS.filter((b) => b.matchId === m.id && inTelAviv.has(b.venueId)).sort((a, b) => b.fans - a.fans)
+      rooms.slice(0, 5).forEach((b, i) => {
+        const wrong = i === 4 // one bar switched channel: that's the whole point
+        for (let k = 0; k < [6, 4, 3, 1, 2][i]; k++) check.run(fanIds[k], b.venueId, m.id, wrong ? 0 : 1, !wrong && b.sound ? 1 : 0, nowIso())
+      })
+    }
+
+    // Demo demand: games fans want at bars that haven't listed them.
+    const ask = db.prepare('INSERT INTO screen_requests (user_id, venue_id, match_id, guests, seeded, created_at) VALUES (?, ?, ?, ?, 1, ?)')
+    for (const v of VENUES.filter((x) => inTelAviv.has(x.id))) {
+      const missing = MATCHES.filter(
+        (m) => statusOf(m, Date.now()) === 'upcoming' && v.sports.includes(m.sport) && !BROADCASTS.some((b) => b.venueId === v.id && b.matchId === m.id),
+      )
+      missing.slice(0, 3).forEach((m, i) => {
+        const fans = 7 - i * 2 - Math.floor(r() * 2)
+        for (let k = 0; k < fans; k++) ask.run(fanIds[(k + i) % fanIds.length], v.id, m.id, 2 + Math.floor(r() * 4), nowIso())
+      })
     }
   })
   return true

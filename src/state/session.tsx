@@ -9,6 +9,7 @@ interface SessionApi {
   ready: boolean
   login: (email: string, password: string) => Promise<SessionUser>
   register: (input: { name: string; email: string; password: string; venueCode?: string }) => Promise<SessionUser>
+  guest: (name: string) => Promise<SessionUser>
   logout: () => Promise<void>
 }
 
@@ -52,6 +53,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       adopt((await api<{ user: SessionUser }>('POST', '/auth/register', input)).user),
     [adopt],
   )
+  const guest = useCallback(async (name: string) => adopt((await api<{ user: SessionUser }>('POST', '/auth/guest', { name })).user), [adopt])
   const logout = useCallback(async () => {
     await api('POST', '/auth/logout').catch(() => undefined)
     setUser(null)
@@ -72,7 +74,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t)
   }, [user, prefs.favTeams, prefs.favLeagues, prefs.city])
 
-  const value = useMemo(() => ({ user, ready, login, register, logout }), [user, ready, login, register, logout])
+  const value = useMemo(() => ({ user, ready, login, register, guest, logout }), [user, ready, login, register, guest, logout])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

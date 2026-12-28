@@ -13,7 +13,7 @@ import { seed } from '../server/seed'
 import type { ShimReq } from './express'
 import { DatabaseSync, loadSqlite } from './sqlite'
 
-const DB_KEY = 'cc-browser-db-v1'
+const DB_KEY = 'cc-browser-db-v2'
 const SID_KEY = 'cc-browser-sid'
 /** The schedule is relative to "now", so a saved copy goes stale; start fresh after this long. */
 const FRESH_FOR = 12 * 3_600_000

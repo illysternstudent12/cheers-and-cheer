@@ -1,22 +1,10 @@
 import { MATCHES, VENUES, getCity, getMatch } from '../data/demo'
 import type { LiveBroadcast } from '../state/live'
 import type { Atmosphere, Broadcast, CityId, Match, Venue } from '../types'
+import { distanceKm, type LatLng } from './geo'
 import { statusOf } from './match'
 
-export interface LatLng {
-  lat: number
-  lng: number
-}
-
-export function distanceKm(a: LatLng, b: LatLng): number {
-  const R = 6371
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180
-  const dLng = ((b.lng - a.lng) * Math.PI) / 180
-  const s =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(s))
-}
+export { distanceKm, type LatLng }
 
 export function fmtKm(km: number): string {
   return km < 1 ? `${(Math.round(km * 10) / 10).toFixed(1)} km` : `${km.toFixed(1)} km`

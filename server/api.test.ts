@@ -4,7 +4,9 @@
  */
 import assert from 'node:assert/strict'
 import type { AddressInfo } from 'node:net'
-import { BROADCASTS } from '../src/data/demo'
+import { BROADCASTS, MATCHES, getVenue } from '../src/data/demo'
+import { statusOf } from '../src/lib/match'
+import { proofOf } from '../src/lib/proof'
 import { createApp } from './app'
 import { openDb } from './db'
 import { FAN_PASSWORD, OWNER_PASSWORD, seed } from './seed'
@@ -42,6 +44,7 @@ async function step(name: string, fn: () => Promise<void>) {
 
 const fan = client()
 const friend = client()
+const guest = client()
 const ownerC = client()
 const venueId = 'copper-tap'
 const bc = BROADCASTS.find((b) => b.venueId === venueId && b.matchId === 'rma-bar')
@@ -119,6 +122,60 @@ await step('public party page hides emails', async () => {
   const p = await client()('GET', `/parties/${slug}`)
   assert.equal(p.body.party.invites, undefined)
   assert.ok(!JSON.stringify(p.body).includes('@'))
+})
+
+console.log('Proof and Put it on')
+const liveGame = MATCHES.find((m) => statusOf(m, Date.now()) === 'live')!
+const room = BROADCASTS.find((b) => b.matchId === liveGame.id && b.venueId !== venueId && !['tel-aviv'].includes(getVenue(b.venueId)!.city)) ?? BROADCASTS.find((b) => b.matchId === liveGame.id)!
+const here = getVenue(room.venueId)!
+await step('proof rises with fans in the room and collapses when they say no', async () => {
+  const t = { yes: 0, no: 0, soundOn: 0, soundOff: 0, seeded: 0 }
+  assert.ok(proofOf('venue', t).pct > proofOf('listed', t).pct && proofOf('listed', t).pct > proofOf('reported', t).pct)
+  assert.ok(proofOf('listed', { ...t, yes: 3 }).pct > proofOf('listed', { ...t, yes: 1 }).pct)
+  assert.equal(proofOf('listed', { ...t, yes: 4 }).level, 'sure')
+  assert.equal(proofOf('venue', { ...t, no: 2 }).level, 'off')
+  assert.ok(proofOf('venue', { ...t, yes: 999 }).pct < 100, 'never claims certainty')
+})
+await step('a guest can join with just a name, and no address is exposed', async () => {
+  const r = await guest('POST', '/auth/guest', { name: 'Dana' })
+  assert.equal(r.status, 201)
+  assert.equal(r.body.user.guest, true)
+  assert.equal(r.body.user.email, '')
+  assert.equal((await client()('POST', '/auth/guest', { name: ' ' })).status, 400)
+})
+await step('only fans at the bar can report on its screens', async () => {
+  const base = { venueId: here.id, matchId: liveGame.id, showing: true, sound: true }
+  assert.equal((await client()('POST', '/checks', base)).status, 401)
+  assert.equal((await guest('POST', '/checks', base)).status, 400)
+  assert.equal((await guest('POST', '/checks', { ...base, lat: here.lat + 0.1, lng: here.lng })).status, 403)
+  assert.equal((await guest('POST', '/checks', { ...base, lat: here.lat, lng: here.lng })).body.presence, 'gps')
+})
+await step('one fan is one vote: changing your mind replaces the report', async () => {
+  const tally = async () => (await guest('GET', '/live')).body.checks.find((c: { venueId: string; matchId: string }) => c.venueId === here.id && c.matchId === liveGame.id)
+  const before = await tally()
+  await guest('POST', '/checks', { venueId: here.id, matchId: liveGame.id, showing: false, lat: here.lat, lng: here.lng })
+  const after = await tally()
+  assert.equal(after.yes, before.yes - 1)
+  assert.equal(after.no, before.no + 1)
+})
+await step('reports are closed for games that are hours away', async () => {
+  assert.equal((await guest('POST', '/checks', { venueId, matchId: 'mun-liv', showing: true, demo: true })).status, 400)
+})
+const wanted = MATCHES.find((m) => statusOf(m, Date.now()) === 'upcoming' && !BROADCASTS.some((b) => b.venueId === venueId && b.matchId === m.id))!
+await step('fans ask a bar for a game; the owner puts it on and it becomes bookable', async () => {
+  assert.equal((await guest('POST', '/requests', { venueId, matchId: 'rma-bar', guests: 3 })).status, 409)
+  assert.equal((await guest('POST', '/requests', { venueId, matchId: wanted.id, guests: 3 })).status, 201)
+  const feed = (await guest('GET', '/live')).body
+  assert.ok(feed.requests.find((r: { venueId: string; matchId: string; guests: number }) => r.venueId === venueId && r.matchId === wanted.id).guests >= 3)
+  assert.equal(feed.mine.requests.length, 1)
+  const o = client()
+  await o('POST', '/auth/login', { email: `owner+${venueId}@cheers.test`, password: OWNER_PASSWORD })
+  assert.equal((await o('PUT', `/owner/broadcasts/${wanted.id}`, { screens: 1, sound: false, status: 'verified' })).status, 200)
+  assert.equal((await guest('GET', `/availability/${venueId}/${wanted.id}`)).body.showing, true)
+})
+await step('passport counts what the fan did', async () => {
+  const p = (await guest('GET', '/me/passport')).body
+  assert.deepEqual([p.checks, p.requests, p.nights], [1, 1, 0])
 })
 
 console.log('Venue owner (Batch 4)')

@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react'
+import { PREVIEW } from '../api/client'
+
+interface InstallEvent extends Event {
+  prompt(): Promise<void>
+}
+let saved: InstallEvent | null = null
+const subs = new Set<() => void>()
+// Chrome fires this once, early, so catch it at module load.
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault()
+  saved = e as InstallEvent
+  subs.forEach((s) => s())
+})
+
+const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1)
+
+export function InstallCard() {
+  const [, bump] = useState(0)
+  useEffect(() => {
+    const f = () => bump((n) => n + 1)
+    subs.add(f)
+    window.addEventListener('appinstalled', f)
+    return () => {
+      subs.delete(f)
+      window.removeEventListener('appinstalled', f)
+    }
+  }, [])
+  if (PREVIEW || installed() || (!saved && !isIos)) return null
+  return (
+    <section className="install wrap">
+      <div>
+        <h2>Keep it on your home screen</h2>
+        <p>{saved ? 'Opens like any other app, and your tickets work without signal.' : 'Tap Share in Safari, then “Add to Home Screen”.'}</p>
+      </div>
+      {saved && (
+        <button
+          className="btn btn-dark"
+          onClick={async () => {
+            await saved?.prompt()
+            saved = null
+            bump((n) => n + 1)
+          }}
+        >
+          Install
+        </button>
+      )}
+    </section>
+  )
+}
+
+export function registerServiceWorker() {
+  if (!import.meta.env.PROD || PREVIEW || !('serviceWorker' in navigator)) return
+  window.addEventListener('load', () => void navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => undefined))
+}

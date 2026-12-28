@@ -1,3 +1,5 @@
+import type { CheckTally } from '../lib/proof'
+
 /** Thin JSON client for the Cheers & Cheer API (same origin, cookie session). */
 export class ApiError extends Error {
   status: number
@@ -7,8 +9,10 @@ export class ApiError extends Error {
   }
 }
 
-/** The GitHub Pages build has no server: the API runs inside the visitor's browser instead. */
-export const STATIC_SITE = import.meta.env.MODE === 'pages'
+/** A single self-contained page (no address bar of its own), used to share previews. */
+export const PREVIEW = import.meta.env.MODE === 'preview'
+/** The GitHub Pages and preview builds have no server: the API runs inside the visitor's browser instead. */
+export const STATIC_SITE = import.meta.env.MODE === 'pages' || PREVIEW
 
 export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   if (STATIC_SITE) {
@@ -38,7 +42,9 @@ export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE'
 
 export interface SessionUser {
   id: number
+  /** Empty for guests */
   email: string
+  guest: boolean
   name: string
   role: 'fan' | 'venue'
   venueId: string | null
@@ -105,7 +111,11 @@ export interface LiveFeed {
   going: { matchId: string; venueId: string | null; n: number }[]
   booked: { venueId: string; matchId: string; tables: number; guests: number }[]
   settings: { venueId: string; tables: number }[]
+  checks: ({ venueId: string; matchId: string } & CheckTally)[]
+  requests: { venueId: string; matchId: string; fans: number; guests: number; seeded: number }[]
   mine: {
+    checks: { venueId: string; matchId: string; showing: number }[]
+    requests: { venueId: string; matchId: string; guests: number }[]
     going: { matchId: string; venueId: string | null }[]
     favorites: string[]
     bookings: { code: string; venueId: string; matchId: string; status: string }[]
@@ -117,4 +127,13 @@ export interface SlotPlanResponse {
   showing: boolean
   plan: { offset: number; capacity: number; left: number }[]
   total: number
+}
+
+export interface Passport {
+  nights: number
+  bars: number
+  booked: number
+  checks: number
+  requests: number
+  hosted: number
 }

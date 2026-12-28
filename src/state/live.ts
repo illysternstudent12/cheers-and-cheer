@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { api, type LiveFeed } from '../api/client'
 import { BROADCASTS, VENUES, getMatch } from '../data/demo'
+import { NO_CHECKS, proofOf, type CheckTally, type Proof } from '../lib/proof'
 import type { Broadcast, CityId, Showing } from '../types'
 
 /*
@@ -9,7 +10,7 @@ import type { Broadcast, CityId, Showing } from '../types'
  * source so simulated numbers are never presented as verified.
  */
 
-const EMPTY: LiveFeed = { overrides: [], going: [], booked: [], settings: [], mine: null, at: '' }
+const EMPTY: LiveFeed = { overrides: [], going: [], booked: [], settings: [], checks: [], requests: [], mine: null, at: '' }
 let state: LiveFeed = EMPTY
 let version = 0
 const subs = new Set<() => void>()
@@ -62,6 +63,9 @@ export interface LiveBroadcast extends Broadcast {
   /** Real fans who said "I'm going" here (or booked) */
   confirmed: number
   updatedAt?: string
+  /** What fans in the room report, and the certainty that follows from it */
+  checks: CheckTally
+  proof: Proof
 }
 
 const venueById = new Map(VENUES.map((v) => [v.id, v]))
@@ -70,6 +74,7 @@ export function mergeBroadcasts(feed: LiveFeed): LiveBroadcast[] {
   const ov = new Map(feed.overrides.map((o) => [`${o.venueId}:${o.matchId}`, o]))
   const booked = new Map(feed.booked.map((b) => [`${b.venueId}:${b.matchId}`, b]))
   const going = new Map(feed.going.filter((g) => g.venueId).map((g) => [`${g.venueId}:${g.matchId}`, g.n]))
+  const checks = new Map(feed.checks.map((c) => [`${c.venueId}:${c.matchId}`, c]))
   const tables = new Map(feed.settings.map((s) => [s.venueId, s.tables]))
 
   const out: LiveBroadcast[] = []
@@ -83,13 +88,17 @@ export function mergeBroadcasts(feed: LiveFeed): LiveBroadcast[] {
     const total = tables.get(venueId) ?? v.tables
     const baselineBooked = b ? v.tables - b.tablesLeft : 0
     const realTables = booked.get(key)?.tables ?? 0
+    const tally = checks.get(key) ?? NO_CHECKS
+    const status = o ? 'verified' : (b?.status ?? 'reported')
     return {
       matchId,
       venueId,
       screens: o?.screens ?? b?.screens ?? 1,
       mainScreen: o ? !!o.sound : (b?.mainScreen ?? false),
       sound: o ? !!o.sound : (b?.sound ?? false),
-      status: o ? 'verified' : (b?.status ?? 'reported'),
+      status,
+      checks: tally,
+      proof: proofOf(o ? 'venue' : status === 'reported' ? 'reported' : 'listed', tally),
       verifiedMinAgo: o ? Math.max(0, Math.round((Date.now() - Date.parse(o.updatedAt)) / 60_000)) : (b?.verifiedMinAgo ?? 0),
       fans: b?.fans ?? 0,
       tablesLeft: Math.max(0, total - baselineBooked - realTables),

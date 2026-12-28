@@ -116,6 +116,30 @@ CREATE TABLE IF NOT EXISTS venue_claims (
   used_by     INTEGER REFERENCES users(id)
 );
 
+-- "Is it really on?" One report per fan, bar and game; a new one replaces the old.
+CREATE TABLE IF NOT EXISTS screen_checks (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  venue_id    TEXT NOT NULL,
+  match_id    TEXT NOT NULL,
+  showing     INTEGER NOT NULL,
+  sound       INTEGER NOT NULL,
+  presence    TEXT NOT NULL CHECK (presence IN ('gps','ticket','demo')),
+  seeded      INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (user_id, venue_id, match_id)
+);
+
+-- "Put it on": fans asking a bar to show a game it hasn't listed.
+CREATE TABLE IF NOT EXISTS screen_requests (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  venue_id    TEXT NOT NULL,
+  match_id    TEXT NOT NULL,
+  guests      INTEGER NOT NULL CHECK (guests BETWEEN 1 AND 12),
+  seeded      INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (user_id, venue_id, match_id)
+);
+
 CREATE TABLE IF NOT EXISTS venue_settings (
   venue_id    TEXT PRIMARY KEY,
   tables      INTEGER NOT NULL,
