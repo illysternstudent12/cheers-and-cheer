@@ -10,6 +10,7 @@ import { fmtKm } from '../lib/venues'
 import { refreshLive, useBroadcasts, useLive } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import type { Match } from '../types'
+import { t } from '../lib/i18n'
 import { errText, toast, useAuthed } from './Social'
 
 /** Your bar isn't showing it? Tell them how many of you would come. */
@@ -40,7 +41,7 @@ export function PutItOn({ match: m }: { match: Match }) {
         if (mine.has(venueId)) await api('DELETE', `/requests/${venueId}/${m.id}`)
         else {
           await api('POST', '/requests', { venueId, matchId: m.id, guests })
-          toast(`${name} will see there’s ${guests} more of you`)
+          toast(t`${name} will see there’s ${guests} more of you`)
         }
         await refreshLive()
       } catch (e) {
@@ -48,22 +49,22 @@ export function PutItOn({ match: m }: { match: Match }) {
       } finally {
         setBusy('')
       }
-    }, 'Tell us your name to ask a bar')
+    }, t`Tell us your name to ask a bar`)
 
   return (
     <section className="puton" id="put-it-on">
       <div className="wrap">
-        <h2>Your bar isn’t showing it? Make them put it on.</h2>
+        <h2>{t`Your bar isn’t showing it? Make them put it on.`}</h2>
         <p>
-          {REAL ? `Add your group for ${matchTitle(m)}. The bar sees the total as soon as its owner joins, and you can call them right now.` : `The owner sees how many people would walk in for ${matchTitle(m)}, and can say yes with one tap.`}
+          {REAL ? t`Add your group for ${matchTitle(m)}. The bar sees the total as soon as its owner joins, and you can call them right now.` : t`The owner sees how many people would walk in for ${matchTitle(m)}, and can say yes with one tap.`}
         </p>
         <div className="puton-size">
-          <span id="puton-l">We’d be</span>
-          <button onClick={() => setGuests(Math.max(1, guests - 1))} aria-label="Fewer people">
+          <span id="puton-l">{t`We’d be`}</span>
+          <button onClick={() => setGuests(Math.max(1, guests - 1))} aria-label={t`Fewer people`}>
             −
           </button>
           <output aria-labelledby="puton-l">{guests}</output>
-          <button onClick={() => setGuests(Math.min(12, guests + 1))} aria-label="More people">
+          <button onClick={() => setGuests(Math.min(12, guests + 1))} aria-label={t`More people`}>
             +
           </button>
         </div>
@@ -73,36 +74,31 @@ export function PutItOn({ match: m }: { match: Match }) {
               <span>
                 <b>{v.name}</b>
                 <small>
-                  {v.area}, {fmtKm(km)}
-                  {v.showsSport && ', shows sport'}
+                  {t(v.area)}, {fmtKm(km)}
+                  {v.showsSport && t`, shows sport`}
                 </small>
               </span>
               <span className="puton-n">
                 {r ? (
                   <>
-                    <b>{r.guests}</b> would come
-                  </>
+                    <b>{r.guests}</b>{' '}{t`would come`}</>
                 ) : (
-                  'Be the first'
+                  t`Be the first`
                 )}
               </span>
               {v.phone && (
-                <a className="btn btn-sm btn-ghost" href={`tel:${v.phone.replace(/[^+\d]/g, '')}`} aria-label={`Call ${v.name}`}>
-                  Call
-                </a>
+                <a className="btn btn-sm btn-ghost" href={`tel:${v.phone.replace(/[^+\d]/g, '')}`} aria-label={t`Call ${v.name}`}>{t`Call`}</a>
               )}
               <button className={`btn btn-sm ${mine.has(v.id) ? 'btn-ghost' : 'btn-dark'}`} disabled={busy === v.id} onClick={() => toggle(v.id, v.name)} aria-pressed={mine.has(v.id)}>
-                {mine.has(v.id) ? 'Asked ✓' : 'Put it on'}
+                {mine.has(v.id) ? t`Asked ✓` : t`Put it on`}
               </button>
             </li>
           ))}
         </ul>
         {bars.length > 4 && !all && (
-          <button className="puton-more" onClick={() => setAll(true)}>
-            All {bars.length} bars in {getCity(city).name}
-          </button>
+          <button className="puton-more" onClick={() => setAll(true)}>{t`All ${bars.length} bars in ${getCity(city).name}`}</button>
         )}
-        {!REAL && <p className="fine">Request counts include demo fans.</p>}
+        {!REAL && <p className="fine">{t`Request counts include demo fans.`}</p>}
       </div>
     </section>
   )
@@ -121,7 +117,6 @@ export function TheyPutItOn() {
   if (!won || !m || !v || statusOf(m, now) === 'finished') return null
   return (
     <Link className="saidyes" to={`/venue/${v.id}?match=${m.id}`}>
-      <b>{v.name} said yes.</b> {matchTitle(m)} is going on their screens. Grab your table.
-    </Link>
+      <b>{t`${v.name} said yes.`}</b>{' '}{t`${matchTitle(m)} is going on their screens. Grab your table.`}</Link>
   )
 }

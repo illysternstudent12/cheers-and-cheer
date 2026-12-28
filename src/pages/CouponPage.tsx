@@ -27,7 +27,7 @@ export function CouponPage() {
       .then((r) => setC(r.coupon))
       .catch(() => setMissing(true))
   }, [code, user, ready, live.at]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (missing && !c) return <NotFound what="coupon" />
+  if (missing && !c) return <NotFound what={t`coupon`} />
   if (!c) return <div className="page-loading" />
   const v = getVenue(c.venueId)
   const over = !c.usedAt && Date.parse(c.endsAt) < now

@@ -18,6 +18,7 @@ import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { distanceKm, type VenueRow } from '../lib/venues'
 import { useBroadcasts, useLive } from '../state/live'
 import { usePrefs } from '../state/prefs'
+import { t } from '../lib/i18n'
 import type { Match } from '../types'
 
 /** Everything that isn't the quick questions: the TV wall, crew, roar, your teams, parties and sports. */
@@ -57,13 +58,13 @@ export function Explore() {
   return (
     <>
       <header className="wrap explore-head">
-        <h1>More to do</h1>
+        <h1>{t`More to do`}</h1>
       </header>
 
       {tonight.length > 0 && (
         <section className="tonight">
           <div className="wrap">
-            <SectionHead title="Coming up, and the surest bar for it" to="/games" toLabel="All games" />
+            <SectionHead title={t`Coming up, and the surest bar for it`} to="/games" toLabel={t`All games`} />
             <ul>
               {tonight.map((m) => (
                 <TonightRow key={m.id} m={m} />
@@ -86,21 +87,20 @@ export function Explore() {
         <div className="wrap">
           <Link to="/crew" className="tool tool-crew">
             <CrewArt />
-            <h2>One bar. Fair for everyone.</h2>
-            <p>Your friends live all over town. Find the bar nobody has to cross the city for.</p>
+            <h2>{t`One bar. Fair for everyone.`}</h2>
+            <p>{t`Your friends live all over town. Find the bar nobody has to cross the city for.`}</p>
           </Link>
           <Link to="/roar" className="tool tool-roar">
             <Pint pct={78} size={128} />
-            <h2>Roar</h2>
-            <p>Two sides, five seconds each. The loudest one fills the glass.</p>
+            <h2>{t`Roar`}</h2>
+            <p>{t`Two sides, five seconds each. The loudest one fills the glass.`}</p>
           </Link>
           <Link to="/games" className="tool tool-puton">
-            <h2>Not showing your game?</h2>
-            <p>Pick it, say how many you are, and make the bar an offer it can’t refuse.</p>
+            <h2>{t`Not showing your game?`}</h2>
+            <p>{t`Pick it, say how many you are, and make the bar an offer it can’t refuse.`}</p>
             {wanted > 1 && (
               <span className="tool-count">
-                <b>{wanted}</b> would come
-              </span>
+                <b>{wanted}</b>{' '}{t`would come`}</span>
             )}
           </Link>
         </div>
@@ -110,9 +110,9 @@ export function Explore() {
       <section className="band">
         <div className="wrap">
           <SectionHead
-            title={hasFavs ? 'Your games' : 'Big games coming up'}
+            title={hasFavs ? t`Your games` : t`Big games coming up`}
             to={hasFavs ? '/teams' : '/games'}
-            toLabel={hasFavs ? 'Edit teams' : 'All games'}
+            toLabel={hasFavs ? t`Edit teams` : t`All games`}
           />
           {hasFavs ? (
             <FavStrip />
@@ -122,8 +122,8 @@ export function Explore() {
                 <IconStar size={22} />
               </span>
               <span className="onboard-text">
-                <strong>Pick your teams</strong>
-                <span>Follow clubs and leagues to get a personal schedule and recommendations.</span>
+                <strong>{t`Pick your teams`}</strong>
+                <span>{t`Follow clubs and leagues to get a personal schedule and recommendations.`}</span>
               </span>
               <IconChevron className="onboard-go" />
             </button>
@@ -136,7 +136,7 @@ export function Explore() {
         </div>
         {hasFavs && recs.length === 0 && (
           <div className="wrap">
-            <p className="muted">None of your teams play in the next few days. Here’s what’s trending instead.</p>
+            <p className="muted">{t`None of your teams play in the next few days. Here’s what’s trending instead.`}</p>
           </div>
         )}
       </section>
@@ -146,9 +146,9 @@ export function Explore() {
         <section className="band">
           <div className="wrap">
             <SectionHead
-              title="Watch parties"
+              title={t`Watch parties`}
               to="/map"
-              toLabel="All bars"
+              toLabel={t`All bars`}
             />
           </div>
           <div className="rail">
@@ -165,7 +165,7 @@ export function Explore() {
       <section className="band">
         <div className="wrap">
           <SectionHead
-            title="Pick a sport" />
+            title={t`Pick a sport`} />
           <SportArches now={now} />
         </div>
       </section>
@@ -178,7 +178,7 @@ export function Explore() {
           setPicking(false)
           prefs.finishOnboarding()
         }}
-        title="Who do you cheer for?"
+        title={t`Who do you cheer for?`}
         footer={
           <button
             className="btn btn-primary btn-block"
@@ -187,7 +187,7 @@ export function Explore() {
               prefs.finishOnboarding()
             }}
           >
-            {prefs.favTeams.length ? `Done · ${prefs.favTeams.length} followed` : 'Skip for now'}
+            {prefs.favTeams.length ? t`Done · ${prefs.favTeams.length} followed` : t`Skip for now`}
           </button>
         }
       >
@@ -232,7 +232,7 @@ function SportArches({ now }: { now: number }) {
           >
             <SportIcon sport={s.id} size={26} className="arch-tile-icon" />
             <span className="arch-tile-name">{s.name}</span>
-            <span className="arch-tile-count">{n} this week</span>
+            <span className="arch-tile-count">{t`${n} this week`}</span>
           </Link>
         )
       })}
@@ -256,7 +256,7 @@ function TonightRow({ m }: { m: Match }) {
     <li>
       <Link to={`/match/${m.id}`}>
         <span className="tonight-when">
-          {live ? <b className="on">On now</b> : <b>{fmtTime(m.start)}</b>}
+          {live ? <b className="on">{t`On now`}</b> : <b>{fmtTime(m.start)}</b>}
           {!live && <small>{relativeDay(m.start, now)}</small>}
           {live && score && (
             <small>
@@ -270,7 +270,7 @@ function TonightRow({ m }: { m: Match }) {
         </span>
         <span className="tonight-game">
           <b>{matchTitle(m)}</b>
-          <small>{v ? `${v.name}, ${v.area}. ${proofLine(best)}.` : 'No bar has confirmed it yet. Ask one.'}</small>
+          <small>{v ? `${v.name}, ${t(v.area)}. ${proofLine(best)}.` : t`No bar has confirmed it yet. Ask one.`}</small>
         </span>
         {best ? <ProofPint b={best} size={56} /> : <Pint pct={0} size={46} />}
       </Link>

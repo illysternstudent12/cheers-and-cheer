@@ -7,15 +7,16 @@ import { NOTICE, MATCHES, SPORTS, getCity, getLeague, getTeam } from '../data/de
 import { applyFilters, dayKey, type DateFilter, type Filters } from '../lib/filters'
 import { statusOf } from '../lib/match'
 import { dayDiff, fmtDate, relativeDay, useMinute } from '../lib/time'
+import { LOCALE, t } from '../lib/i18n'
 import type { CityId, Match, SportId } from '../types'
 
 const DATE_CHIPS: { id: DateFilter; label: string }[] = [
-  { id: 'all', label: 'All upcoming' },
-  { id: 'live', label: 'Live' },
-  { id: 'today', label: 'Today' },
-  { id: 'tomorrow', label: 'Tomorrow' },
-  { id: 'weekend', label: 'Weekend' },
-  { id: 'week', label: 'Next 7 days' },
+  { id: 'all', label: t`All upcoming` },
+  { id: 'live', label: t`Live` },
+  { id: 'today', label: t`Today` },
+  { id: 'tomorrow', label: t`Tomorrow` },
+  { id: 'weekend', label: t`Weekend` },
+  { id: 'week', label: t`Next 7 days` },
 ]
 
 export function Games() {
@@ -71,7 +72,7 @@ export function Games() {
   const tags: { label: string; clear: Partial<Filters> }[] = []
   if (f.team) tags.push({ label: getTeam(f.team)?.name ?? f.team, clear: { team: '' } })
   if (f.league) tags.push({ label: getLeague(f.league)?.name ?? f.league, clear: { league: '' } })
-  if (f.city) tags.push({ label: `Showing in ${getCity(f.city)?.name ?? f.city}`, clear: { city: '' } })
+  if (f.city) tags.push({ label: t`Showing in ${getCity(f.city)?.name ?? f.city}`, clear: { city: '' } })
 
   const anyFilter = f.q || f.sport || f.date !== 'all' || tags.length
 
@@ -79,23 +80,21 @@ export function Games() {
     <div className="games">
       <section className="games-hero">
         <div className="wrap">
-          <p className="eyebrow">Schedule · live &amp; upcoming</p>
-          <h1 className="display display-sm">
-            Every game. <em>This week.</em>
+          <p className="eyebrow">{t`Schedule · live & upcoming`}</p>
+          <h1 className="display display-sm">{t`Every game.`}{' '}<em>{t`This week.`}</em>
           </h1>
           <SearchBox
             value={f.q}
             onChange={(v) => set({ q: v }, true)}
-            placeholder="Filter by team, league, match…"
+            placeholder={t`Filter by team, league, match…`}
           />
         </div>
       </section>
 
       <div className="filterbar">
         <div className="wrap">
-          <div className="chips chips-scroll" role="group" aria-label="Sport">
-            <button className={`chip${!f.sport ? ' on' : ''}`} onClick={() => set({ sport: '' })}>
-              All sports <span className="chip-n">{sportCount('')}</span>
+          <div className="chips chips-scroll" role="group" aria-label={t`Sport`}>
+            <button className={`chip${!f.sport ? ' on' : ''}`} onClick={() => set({ sport: '' })}>{t`All sports`}{' '}<span className="chip-n">{sportCount('')}</span>
             </button>
             {SPORTS.map((s) => (
               <button
@@ -110,7 +109,7 @@ export function Games() {
               </button>
             ))}
           </div>
-          <div className="chips chips-scroll chips-when" role="group" aria-label="When">
+          <div className="chips chips-scroll chips-when" role="group" aria-label={t`When`}>
             {DATE_CHIPS.map((d) => (
               <button
                 key={d.id}
@@ -125,7 +124,7 @@ export function Games() {
               </button>
             ))}
           </div>
-          <div className="daystrip" role="group" aria-label="Pick a day">
+          <div className="daystrip" role="group" aria-label={t`Pick a day`}>
             {days.map((d) => {
               const on = f.date === d.key
               const diff = dayDiff(d.date, now)
@@ -135,10 +134,10 @@ export function Games() {
                   className={`day${on ? ' on' : ''}${d.count === 0 ? ' is-empty' : ''}`}
                   onClick={() => set({ date: on ? 'all' : (d.key as DateFilter) })}
                   aria-pressed={on}
-                  aria-label={`${fmtDate(d.date)}, ${d.count} games`}
+                  aria-label={t`${fmtDate(d.date)}, ${d.count} games`}
                 >
                   <span className="day-dow">
-                    {diff === 0 ? 'Today' : d.date.toLocaleDateString('en-GB', { weekday: 'short' })}
+                    {diff === 0 ? t`Today` : d.date.toLocaleDateString(LOCALE, { weekday: 'short' })}
                   </span>
                   <span className="day-num">{d.date.getDate()}</span>
                   <span className="day-dots" aria-hidden="true">
@@ -156,11 +155,10 @@ export function Games() {
       <div className="wrap games-body">
         <div className="results-meta">
           <p aria-live="polite">
-            <strong>{results.length}</strong> {results.length === 1 ? 'game' : 'games'}
+            <strong>{results.length}</strong> {results.length === 1 ? t`game` : t`games`}
             {f.q && (
               <>
-                {' '}
-                for “<span className="accent">{f.q}</span>”
+                {' '}{t`for “`}<span className="accent">{f.q}</span>”
               </>
             )}
           </p>
@@ -171,23 +169,16 @@ export function Games() {
             </button>
           ))}
           {anyFilter ? (
-            <button className="linkish" onClick={() => setParams(new URLSearchParams())}>
-              Clear all
-            </button>
+            <button className="linkish" onClick={() => setParams(new URLSearchParams())}>{t`Clear all`}</button>
           ) : null}
         </div>
 
         {groups.length === 0 ? (
           <div className="empty">
-            <p className="empty-title">
-              No games <em>match.</em>
+            <p className="empty-title">{t`No games`}{' '}<em>{t`match.`}</em>
             </p>
-            <p className="muted">
-              Try another day, or a broader search like a league name. Live games only show while they’re on.
-            </p>
-            <button className="btn btn-ghost" onClick={() => setParams(new URLSearchParams())}>
-              Show all games
-            </button>
+            <p className="muted">{t`Try another day, or a broader search like a league name. Live games only show while they’re on.`}</p>
+            <button className="btn btn-ghost" onClick={() => setParams(new URLSearchParams())}>{t`Show all games`}</button>
           </div>
         ) : (
           groups.map(([key, list]) => (
@@ -195,8 +186,7 @@ export function Games() {
               <h2 className="day-head">
                 {key === 'live' ? (
                   <>
-                    <span className="live-dot" /> Live now
-                  </>
+                    <span className="live-dot" />{' '}{t`Live now`}</>
                 ) : (
                   <>
                     {relativeDay(list[0].start, now)}
@@ -215,7 +205,7 @@ export function Games() {
             </section>
           ))
         )}
-        <p className="fine">{NOTICE}</p>
+        <p className="fine">{t(NOTICE)}</p>
       </div>
     </div>
   )

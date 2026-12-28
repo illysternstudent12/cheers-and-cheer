@@ -8,6 +8,7 @@ import { availability, fmtKm, type VenueRow } from '../lib/venues'
 import { FanStack, PartyBadge, ScreensBadge, SoundBadge, VerifiedBadge } from './Badges'
 import { ProofPint } from './Proof'
 import { IconChevronDown, IconPin } from './Icons'
+import { t } from '../lib/i18n'
 import { VenueArt } from './VenueArt'
 
 interface Props {
@@ -46,22 +47,21 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
           <VenueArt venue={v} sport={m?.sport} animated={false} />
           {live && (
             <span className="vcard-live">
-              <span className="live-dot" /> Live
-            </span>
+              <span className="live-dot" />{' '}{t`Live`}</span>
           )}
         </div>
         <div className="vcard-body">
           <p className="vcard-meta">
-            <span>{v.area}</span>
+            <span>{t(v.area)}</span>
             <span aria-hidden="true">·</span>
             <span>
               <IconPin size={12} /> {fmtKm(row.distance)}
-              {originLabel ? <span className="sr-only"> from {originLabel}</span> : null}
+              {originLabel ? <span className="sr-only">{' '}{t`from ${originLabel}`}</span> : null}
             </span>
             {vibe && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className={`vibe vibe-${v.atmosphere}`}>{vibe.label}</span>
+                <span className={`vibe vibe-${v.atmosphere}`}>{t(vibe.label)}</span>
               </>
             )}
           </p>
@@ -72,7 +72,7 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
           </h3>
           {showMatch && m && (
             <p className="vcard-game">
-              {live ? 'Now' : `${relativeDay(m.start, now)} ${fmtTime(m.start)}`} · <b>{matchTitle(m)}</b>
+              {live ? t`Now` : `${relativeDay(m.start, now)} ${fmtTime(m.start)}`} · <b>{matchTitle(m)}</b>
             </p>
           )}
           {b ? (
@@ -83,7 +83,7 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
               <PartyBadge b={b} />
             </div>
           ) : (
-            <p className="vcard-game muted">{REAL ? v.tagline : 'No games in the next 36 hours'}</p>
+            <p className="vcard-game muted">{REAL ? t(v.tagline) : t`No games in the next 36 hours`}</p>
           )}
         </div>
         {b && <ProofPint b={b} size={52} />}
@@ -99,7 +99,7 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
               onClick={onToggle}
               aria-expanded={!!expanded}
               aria-controls={`vpanel-${v.id}`}
-              aria-label={expanded ? 'Hide details' : 'Show details'}
+              aria-label={expanded ? t`Hide details` : t`Show details`}
             >
               <IconChevronDown size={18} />
             </button>
@@ -113,37 +113,32 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
           <div className="vcard-panel-in">
             {party && (
               <p className="vcard-party">
-                <b>{party.name}</b> hosted by {party.host}
-                {partyTeam ? ` · ${partyTeam.name} fans` : ''}
-              </p>
+                <b>{party.name}</b>{' '}{t`hosted by ${party.host}${partyTeam ? t` · ${partyTeam.name} fans` : ''}`}</p>
             )}
             <dl className="vcard-facts">
               {v.address && (
                 <div>
-                  <dt>Address</dt>
+                  <dt>{t`Address`}</dt>
                   <dd>{v.address}</dd>
                 </div>
               )}
               {v.screens && <div>
-                <dt>Screens</dt>
-                <dd>
-                  {v.screens} in the room{v.bigScreen ? ` · ${v.bigScreen}` : ''}
-                  {b && !REAL ? ` · this game on ${b.screens}${b.mainScreen ? ', main screen' : ''}` : ''}
-                </dd>
+                <dt>{t`Screens`}</dt>
+                <dd>{t`${v.screens} in the room${v.bigScreen ? ` · ${t(v.bigScreen)}` : ''}${b && !REAL ? t` · this game on ${b.screens}${b.mainScreen ? t`, main screen` : ''}` : ''}`}</dd>
               </div>}
               {v.kitchen && <div>
-                <dt>Food &amp; drink</dt>
+                <dt>{t`Food & drink`}</dt>
                 <dd>
                   {v.kitchen} · {v.drinks}
                 </dd>
               </div>}
               {v.hours && <div>
-                <dt>Open</dt>
+                <dt>{t`Open`}</dt>
                 <dd>{v.hours}</dd>
               </div>}
               {m && (
                 <div>
-                  <dt>Game</dt>
+                  <dt>{t`Game`}</dt>
                   <dd>
                     {getLeague(m.league).short} · {relativeDay(m.start, now)} {fmtTime(m.start)}
                   </dd>
@@ -152,13 +147,9 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
             </dl>
             <div className="vcard-actions">
               {m && b && b.tablesLeft > 0 && statusOf(m, now) !== 'finished' ? (
-                <Link to={`/venue/${v.id}?match=${m.id}&book=1`} className="btn btn-book">
-                  Reserve a table
-                </Link>
+                <Link to={`/venue/${v.id}?match=${m.id}&book=1`} className="btn btn-book">{t`Reserve a table`}</Link>
               ) : null}
-              <Link to={href} className="btn btn-ghost">
-                View venue
-              </Link>
+              <Link to={href} className="btn btn-ghost">{t`View venue`}</Link>
             </div>
           </div>
           </div>

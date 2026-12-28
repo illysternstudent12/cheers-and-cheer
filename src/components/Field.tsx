@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { t } from '../lib/i18n'
 import type { SportId } from '../types'
 
 /**
@@ -59,8 +60,8 @@ const SURFACES: Record<SportId, ReactNode> = {
         <path key={'h' + i} d={`M${25 + i * 10} 34v2M${25 + i * 10} 54v2`} {...L} />
       ))}
       <rect x="16" y="8" width="128" height="74" {...L} />
-      <text x="8" y="49" fontSize="7" fill="rgba(245,236,220,.5)" textAnchor="middle" transform="rotate(-90 8 47)" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" letterSpacing="1">HOME</text>
-      <text x="152" y="49" fontSize="7" fill="rgba(245,236,220,.5)" textAnchor="middle" transform="rotate(90 152 47)" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" letterSpacing="1">AWAY</text>
+      <text x="8" y="49" fontSize="7" fill="rgba(245,236,220,.5)" textAnchor="middle" transform="rotate(-90 8 47)" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" letterSpacing="1">{t`HOME`}</text>
+      <text x="152" y="49" fontSize="7" fill="rgba(245,236,220,.5)" textAnchor="middle" transform="rotate(90 152 47)" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" letterSpacing="1">{t`AWAY`}</text>
     </>
   ),
   basketball: (

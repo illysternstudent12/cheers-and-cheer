@@ -1,5 +1,6 @@
 import { countdownParts, countdownShort, pad, useNow } from '../lib/time'
 import { liveState, statusOf } from '../lib/match'
+import { t } from '../lib/i18n'
 import type { Match } from '../types'
 
 /** Small inline status: "in 2h 14m" / "Kick-off in 04:12" / LIVE 63' */
@@ -10,9 +11,7 @@ export function StatusPill({ match }: { match: Match }) {
     const s = liveState(match, now)
     return (
       <span className="pill pill-live">
-        <span className="live-dot" aria-hidden="true" />
-        Live{s.clock ? ` · ${s.clock}` : ''}
-      </span>
+        <span className="live-dot" aria-hidden="true" />{t`Live${s.clock ? ` · ${s.clock}` : ''}`}</span>
     )
   }
   if (status === 'finished') {
@@ -21,7 +20,7 @@ export function StatusPill({ match }: { match: Match }) {
   const p = countdownParts(match.start, now)
   if (p.total < 3_600_000) {
     return (
-      <span className="pill pill-soon" aria-label={`Starts in ${p.minutes} minutes`}>
+      <span className="pill pill-soon" aria-label={t`Starts in ${p.minutes} minutes`}>
         <span className="tick" key={p.seconds}>
           {pad(p.minutes)}:{pad(p.seconds)}
         </span>
@@ -36,10 +35,10 @@ export function BigCountdown({ match }: { match: Match }) {
   const now = useNow()
   const p = countdownParts(match.start, now)
   const units: [number, string][] = [
-    [p.days, 'days'],
-    [p.hours, 'hrs'],
-    [p.minutes, 'min'],
-    [p.seconds, 'sec'],
+    [p.days, t`days`],
+    [p.hours, t`hrs`],
+    [p.minutes, t`min`],
+    [p.seconds, t`sec`],
   ]
   const shown = p.days > 0 ? units : units.slice(1)
   return (

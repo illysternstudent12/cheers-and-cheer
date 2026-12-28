@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Pint } from '../components/Pint'
 import { MATCHES, getMatch, getTeam } from '../data/demo'
 import { matchTitle, statusOf } from '../lib/match'
+import { t } from '../lib/i18n'
 import { saveRoar } from '../lib/roars'
 
 /*
@@ -128,21 +129,21 @@ export function RoarPage() {
 
   return (
     <div className={`roar phase-${phase}`} style={{ '--side': s.color } as React.CSSProperties}>
-      <Link to={`/match/${m.id}`} className="roar-x" aria-label="Leave Roar">
+      <Link to={`/match/${m.id}`} className="roar-x" aria-label={t`Leave Roar`}>
         ×
       </Link>
       <header>
         <h1>
-          {phase === 'ready' && 'Which side is louder?'}
-          {phase === 'count' && `${s.name} fans, get ready`}
-          {phase === 'roar' && (tapMode ? 'Tap! Tap! Tap!' : `Roar, ${s.name}!`)}
-          {phase === 'between' && `${sides[1].name}, beat that.`}
-          {phase === 'done' && (winner === -1 ? 'Dead heat. Go again.' : `${sides[winner!].name} take it.`)}
+          {phase === 'ready' && t`Which side is louder?`}
+          {phase === 'count' && t`${s.name} fans, get ready`}
+          {phase === 'roar' && (tapMode ? t`Tap! Tap! Tap!` : t`Roar, ${s.name}!`)}
+          {phase === 'between' && t`${sides[1].name}, beat that.`}
+          {phase === 'done' && (winner === -1 ? t`Dead heat. Go again.` : t`${sides[winner!].name} take it.`)}
         </h1>
-        {phase === 'ready' && <p>{matchTitle(m)}. Five seconds each. Loudest side fills the glass.</p>}
+        {phase === 'ready' && <p>{t`${matchTitle(m)}. Five seconds each. Loudest side fills the glass.`}</p>}
       </header>
 
-      <button className="roar-glass" onClick={() => (taps.current += 9)} disabled={!(tapMode && phase === 'roar')} aria-label={tapMode ? 'Tap to fill the glass' : `Noise level ${Math.round(level)}`}>
+      <button className="roar-glass" onClick={() => (taps.current += 9)} disabled={!(tapMode && phase === 'roar')} aria-label={tapMode ? t`Tap to fill the glass` : t`Noise level ${Math.round(level)}`}>
         {phase === 'count' ? <strong key={count}>{count}</strong> : null}
         <Pint pct={phase === 'ready' ? 62 : phase === 'done' && winner! >= 0 ? scores[winner!] : level} size={360} live={phase === 'roar'} />
       </button>
@@ -160,21 +161,15 @@ export function RoarPage() {
 
       <footer>
         {phase === 'ready' && (
-          <button className="btn btn-beer btn-big" onClick={() => start(0)}>
-            Start with {sides[0].name}
-          </button>
+          <button className="btn btn-beer btn-big" onClick={() => start(0)}>{t`Start with ${sides[0].name}`}</button>
         )}
         {phase === 'between' && (
-          <button className="btn btn-beer btn-big" onClick={() => start(1)}>
-            {sides[1].name} are ready
-          </button>
+          <button className="btn btn-beer btn-big" onClick={() => start(1)}>{t`${sides[1].name} are ready`}</button>
         )}
         {phase === 'done' && (
-          <button className="btn btn-beer btn-big" onClick={() => start(0)}>
-            Rematch
-          </button>
+          <button className="btn btn-beer btn-big" onClick={() => start(0)}>{t`Rematch`}</button>
         )}
-        <p>{tapMode ? 'No microphone here, so it’s a tapping race.' : 'Uses the microphone for loudness only. Nothing is recorded.'}</p>
+        <p>{tapMode ? t`No microphone here, so it’s a tapping race.` : t`Uses the microphone for loudness only. Nothing is recorded.`}</p>
       </footer>
     </div>
   )

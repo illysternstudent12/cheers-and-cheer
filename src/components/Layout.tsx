@@ -8,13 +8,13 @@ import { usePrefs } from '../state/prefs'
 import { IconCalendar, IconChevronDown, IconFlame, IconPin, IconSearch, IconTicket } from './Icons'
 import { Toasts } from './Social'
 import { useSession } from '../state/session'
+import { LANG, t } from '../lib/i18n'
+import { setLang } from '../lib/lang'
 import { STATIC_SITE } from '../api/client'
 
 export function Wordmark({ small = false }: { small?: boolean }) {
   return (
-    <span className={`wordmark${small ? ' small' : ''}`}>
-      Cheers &amp; Cheer
-    </span>
+    <span className={`wordmark${small ? ' small' : ''}`}>{t`Cheers & Cheer`}</span>
   )
 }
 
@@ -47,16 +47,12 @@ function PromoStrip() {
   return (
     <div className="promo">
       <p className="promo-in">
-        <span className={`promo-tag${live ? ' is-live' : ''}`}>{live ? 'Live now' : relativeDay(m.start, now)}</span>
+        <span className={`promo-tag${live ? ' is-live' : ''}`}>{live ? t`Live now` : relativeDay(m.start, now)}</span>
         <b>{matchTitle(m)}</b>
         {!live && <span className="promo-dim">{fmtTime(m.start)}</span>}
         <span className="promo-sep" aria-hidden="true">·</span>
-        <span className="promo-dim">
-          {local.venues} bars listed in {getCity(city).name}
-        </span>
-        <Link to={`/map?match=${m.id}`} className="promo-link">
-          Find a seat
-        </Link>
+        <span className="promo-dim">{t`${local.venues} bars listed in ${getCity(city).name}`}</span>
+        <Link to={`/map?match=${m.id}`} className="promo-link">{t`Find a seat`}</Link>
       </p>
     </div>
   )
@@ -66,11 +62,11 @@ function PromoStrip() {
 /* Centre navigation with a highlight that glides between links        */
 /* ------------------------------------------------------------------ */
 const NAV = [
-  { to: '/', label: 'Find', icon: IconSearch, end: true },
-  { to: '/games', label: 'Games', icon: IconCalendar, end: false },
-  { to: '/fans', label: 'Fan map', icon: IconFlame, end: false },
-  { to: '/map', label: 'Bars', icon: IconPin, end: false },
-  { to: '/me', label: 'My nights', icon: IconTicket, end: false },
+  { to: '/', label: t`Find`, icon: IconSearch, end: true },
+  { to: '/games', label: t`Games`, icon: IconCalendar, end: false },
+  { to: '/fans', label: t`Fan map`, icon: IconFlame, end: false },
+  { to: '/map', label: t`Bars`, icon: IconPin, end: false },
+  { to: '/me', label: t`My nights`, icon: IconTicket, end: false },
 ]
 
 function TopNav() {
@@ -99,7 +95,7 @@ function TopNav() {
   }, [])
 
   return (
-    <nav className="topnav" aria-label="Main" ref={ref} onMouseLeave={toActive}>
+    <nav className="topnav" aria-label={t`Main`} ref={ref} onMouseLeave={toActive}>
       <span className="topnav-ind" aria-hidden="true" />
       {NAV.map((n) => (
         <NavLink
@@ -143,7 +139,7 @@ function CityPicker() {
         <IconChevronDown size={13} />
       </button>
       {open && (
-        <ul className="citypick-menu" role="listbox" aria-label="Your city">
+        <ul className="citypick-menu" role="listbox" aria-label={t`Your city`}>
           {CITIES.map((c) => (
             <li key={c.id}>
               <button
@@ -156,7 +152,7 @@ function CityPicker() {
                 }}
               >
                 <span>{c.name}</span>
-                <small>{c.pilot ? 'Pilot city' : c.country}</small>
+                <small>{c.pilot ? t`Pilot city` : c.country}</small>
               </button>
             </li>
           ))}
@@ -172,10 +168,10 @@ function OnAir() {
   const n = MATCHES.filter((m) => statusOf(m, now) === 'live').length
   if (!n) return null
   return (
-    <Link to="/games?date=live" className={`onair${n ? ' is-on' : ''}`} aria-label={`${n} games live now`} title="Live now">
+    <Link to="/games?date=live" className={`onair${n ? ' is-on' : ''}`} aria-label={t`${n} games live now`} title={t`Live now`}>
       <span className="onair-lamp" aria-hidden="true" />
       <b>{n}</b>
-      <span className="onair-txt">live</span>
+      <span className="onair-txt">{t`live`}</span>
     </Link>
   )
 }
@@ -192,7 +188,7 @@ function AccountButton() {
   if (!ready) return <span className="acct-ph" />
   if (!user)
     return (
-      <Link to="/signin" className="acct" aria-label="Sign in" title="Sign in">
+      <Link to="/signin" className="acct" aria-label={t`Sign in`} title={t`Sign in`}>
         <IconUser />
       </Link>
     )
@@ -204,7 +200,7 @@ function AccountButton() {
     .toUpperCase()
   const owner = user.role === 'venue'
   return (
-    <Link to={owner ? '/owner' : '/me'} className="acct is-in" aria-label={owner ? 'Venue dashboard' : 'My nights'} title={owner ? 'Venue dashboard' : 'My nights'}>
+    <Link to={owner ? '/owner' : '/me'} className="acct is-in" aria-label={owner ? t`Venue dashboard` : t`My nights`} title={owner ? t`Venue dashboard` : t`My nights`}>
       {initials}
     </Link>
   )
@@ -249,27 +245,26 @@ export function Layout() {
 
   return (
     <div className={`app${owner ? ' is-owner' : ''}`}>
-      <a href="#main" className="skip">
-        Skip to content
-      </a>
+      <a href="#main" className="skip">{t`Skip to content`}</a>
       {!REAL && !asking && <PromoStrip />}
       <header className={`topbar${scrolled ? ' is-scrolled' : ''}`}>
         <div className="topbar-in">
-          <Link to="/" className="brand" aria-label="Cheers & Cheer home">
+          <Link to="/" className="brand" aria-label={t`Cheers & Cheer home`}>
             <Wordmark />
             {!REAL && (
-              <span className="demo-tag" title={NOTICE}>
-                Demo
-              </span>
+              <span className="demo-tag" title={t(NOTICE)}>{t`Demo`}</span>
             )}
           </Link>
           <TopNav />
           <div className="topbar-end">
+            <button className="lang" lang={LANG === 'he' ? 'en' : 'he'} onClick={() => setLang(LANG === 'he' ? 'en' : 'he')}>
+              {LANG === 'he' ? 'EN' : 'עב'}
+            </button>
             <OnAir />
             {CITIES.length > 1 && <CityPicker />}
             <AccountButton />
             <NavCta>
-              <Roll>Find a bar</Roll>
+              <Roll>{t`Find a bar`}</Roll>
             </NavCta>
           </div>
         </div>
@@ -283,26 +278,24 @@ export function Layout() {
         <div className="wrap sitefoot-in">
           <div>
             <Wordmark small />
-            <p className="sitefoot-tag">
-              Cheer together. Cheers together.
-            </p>
+            <p className="sitefoot-tag">{t`Cheer together. Cheers together.`}</p>
           </div>
           <p className="sitefoot-more">
-            <Link to="/explore">More to do</Link> <Link to="/crew">Meet in the middle</Link> <Link to="/roar">Roar</Link> <Link to="/teams">My teams</Link>
+            <Link to="/explore">{t`More to do`}</Link> <Link to="/crew">{t`Meet in the middle`}</Link> <Link to="/roar">{t`Roar`}</Link> <Link to="/teams">{t`My teams`}</Link>
           </p>
           <p className="sitefoot-note">
-            {NOTICE}{!REAL && ' Team crests are generic placeholders, not official marks. Venue names are illustrative, not real partners.'}{' '}
+            {t(NOTICE)}{!REAL && ' ' + t`Team crests are generic placeholders, not official marks. Venue names are illustrative, not real partners.`}{' '}
             {STATIC_SITE
-              ? 'This online preview runs entirely in your browser: accounts, bookings and RSVPs you make are saved only on this device and are not shared with anyone else.'
+              ? t`This online preview runs entirely in your browser: accounts, bookings and RSVPs you make are saved only on this device and are not shared with anyone else.`
               : REAL
-                ? 'Listing a bar here doesn’t mean it works with us.'
-                : 'Bookings, RSVPs and venue confirmations you make are real and stored in this app’s database.'}
+                ? t`Listing a bar here doesn’t mean it works with us.`
+                : t`Bookings, RSVPs and venue confirmations you make are real and stored in this app’s database.`}
           </p>
         </div>
       </footer>}
 
       <Toasts />
-      {!owner && <nav className="tabbar" aria-label="Main">
+      {!owner && <nav className="tabbar" aria-label={t`Main`}>
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className="tab">
             <n.icon size={22} />

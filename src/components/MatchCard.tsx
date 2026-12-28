@@ -9,6 +9,7 @@ import type { Match, Team } from '../types'
 import { StatusPill } from './Countdown'
 import { Crest, Monogram } from './Crest'
 import { Field } from './Field'
+import { t, tServer } from '../lib/i18n'
 import { IconPin, IconStar, SportIcon } from './Icons'
 
 interface Props {
@@ -52,7 +53,7 @@ export function MatchCard({ match, variant = 'row', reason, index = 0, showDay =
             <span className="mc-league">
               <SportIcon sport={match.sport} size={14} />
               {league.short}
-              <span className="mc-stage"> · {match.stage.split(' · ')[0]}</span>
+              <span className="mc-stage"> · {tServer(match.stage.split(' · ')[0])}</span>
             </span>
             <StatusPill match={match} />
           </header>
@@ -62,7 +63,7 @@ export function MatchCard({ match, variant = 'row', reason, index = 0, showDay =
               {sides.map((s, i) => (
                 <li key={i} className={`mc-side${s.team && isFavTeam(s.team.id) ? ' fav' : ''}`}>
                   {s.team ? <Crest team={s.team} size={26} /> : <Monogram label={s.label} size={26} />}
-                  <span className="mc-name">{s.label === 'TBD' ? 'To be decided' : s.label}</span>
+                  <span className="mc-name">{s.label === 'TBD' ? t`To be decided` : s.label}</span>
                   {s.team && isFavTeam(s.team.id) && <IconStar size={13} filled className="mc-favstar" />}
                   {live.score && <span className="mc-score">{live.score[i]}</span>}
                 </li>
@@ -85,17 +86,15 @@ export function MatchCard({ match, variant = 'row', reason, index = 0, showDay =
         </span>
         {local ? (
           <span className="mc-where">
-            <IconPin size={13} />
-            {local.venues} bars in {getCity(city).name} · ~{local.fans} expected{local.confirmed ? ` · ${local.confirmed} confirmed` : ''}
-          </span>
+            <IconPin size={13} />{t`${local.venues} bars in ${getCity(city).name} · ~${local.fans} expected${local.confirmed ? t` · ${local.confirmed} confirmed` : ''}`}</span>
         ) : (
-          <span className="mc-where muted">Not listed in {getCity(city).name} yet</span>
+          <span className="mc-where muted">{t`Not listed in ${getCity(city).name} yet`}</span>
         )}
       </footer>
 
       {reason && <p className="mc-reason">{reason}</p>}
 
-      <Link to={`/match/${match.id}`} className="stretched" aria-label={`Open ${sides.map((s) => s.label).join(' vs ') || match.title}`} />
+      <Link to={`/match/${match.id}`} className="stretched" aria-label={t`Open ${sides.map((s) => s.label).join(` ${t`vs`} `) || match.title}`} />
     </article>
   )
 }

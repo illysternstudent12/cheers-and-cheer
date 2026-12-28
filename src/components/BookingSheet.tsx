@@ -69,48 +69,38 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
     <Sheet
       open={open}
       onClose={onClose}
-      eyebrow={step === 'done' ? 'Booked' : `${venue.name} · ${relativeDay(match.start)} ${fmtTime(match.start)}`}
+      eyebrow={step === 'done' ? t`Booked` : `${venue.name} · ${relativeDay(match.start)} ${fmtTime(match.start)}`}
       title={
         step === 'done' ? (
-          <>
-            See you <em>there.</em>
+          <>{t`See you`}{' '}<em>{t`there.`}</em>
           </>
         ) : (
-          <>
-            Reserve a <em>table.</em>
+          <>{t`Reserve a`}{' '}<em>{t`table.`}</em>
           </>
         )
       }
       footer={
         step === 'done' ? (
           <div className="bk-actions">
-            <button className="btn btn-ghost" onClick={onClose}>
-              Close
-            </button>
-            <button className="btn btn-primary" onClick={() => nav(`/ticket/${booking!.code}`)}>
-              Open ticket
-            </button>
+            <button className="btn btn-ghost" onClick={onClose}>{t`Close`}</button>
+            <button className="btn btn-primary" onClick={() => nav(`/ticket/${booking!.code}`)}>{t`Open ticket`}</button>
           </div>
         ) : (
           <div className="bk-actions">
             {idx > 0 && (
-              <button className="btn btn-ghost" onClick={() => setStep(steps[idx - 1])} disabled={busy}>
-                Back
-              </button>
+              <button className="btn btn-ghost" onClick={() => setStep(steps[idx - 1])} disabled={busy}>{t`Back`}</button>
             )}
             {step === 'party' && (
               <button className="btn btn-primary" onClick={() => setStep('time')} disabled={!plan || !anyFits}>
-                {plan && !anyFits ? 'Fully booked for this size' : 'Choose arrival time'}
+                {plan && !anyFits ? t`Fully booked for this size` : t`Choose arrival time`}
               </button>
             )}
             {step === 'time' && (
-              <button className="btn btn-primary" onClick={() => setStep('confirm')} disabled={slot === null}>
-                Review
-              </button>
+              <button className="btn btn-primary" onClick={() => setStep('confirm')} disabled={slot === null}>{t`Review`}</button>
             )}
             {step === 'confirm' && (
               <button className="btn btn-book" onClick={confirm} disabled={busy}>
-                {busy ? 'Booking…' : 'Confirm reservation'}
+                {busy ? t`Booking…` : t`Confirm reservation`}
               </button>
             )}
           </div>
@@ -118,7 +108,7 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
       }
     >
       {step !== 'done' && (
-        <ol className="bk-steps" aria-label="Booking steps">
+        <ol className="bk-steps" aria-label={t`Booking steps`}>
           {['Guests', 'Arrival', 'Confirm'].map((l, i) => (
             <li key={l} className={i === idx ? 'on' : i < idx ? 'done' : ''}>
               <span>{i + 1}</span>
@@ -136,16 +126,16 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
 
       {step === 'party' && (
         <div className="bk-pane" key="party">
-          <p className="bk-label">How many of you?</p>
+          <p className="bk-label">{t`How many of you?`}</p>
           <div className="stepper">
-            <button onClick={() => setParty((p) => Math.max(1, p - 1))} disabled={party <= 1} aria-label="Fewer guests">
+            <button onClick={() => setParty((p) => Math.max(1, p - 1))} disabled={party <= 1} aria-label={t`Fewer guests`}>
               −
             </button>
             <output aria-live="polite">
               <b key={party}>{party}</b>
-              <span>{party === 1 ? 'guest' : 'guests'}</span>
+              <span>{party === 1 ? t`guest` : t`guests`}</span>
             </output>
-            <button onClick={() => setParty((p) => Math.min(MAX_PARTY, p + 1))} disabled={party >= MAX_PARTY} aria-label="More guests">
+            <button onClick={() => setParty((p) => Math.min(MAX_PARTY, p + 1))} disabled={party >= MAX_PARTY} aria-label={t`More guests`}>
               +
             </button>
           </div>
@@ -158,16 +148,14 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
               </span>
             ))}
           </div>
-          <p className="muted bk-hint">
-            {need} {need === 1 ? 'table' : 'tables'} · tables seat 4 and are yours for the whole game.
-          </p>
+          <p className="muted bk-hint">{t`${need} ${need === 1 ? t`table` : t`tables`} · tables seat 4 and are yours for the whole game.`}</p>
         </div>
       )}
 
       {step === 'time' && plan && (
         <div className="bk-pane" key="time">
-          <p className="bk-label">When will you arrive?</p>
-          <div className="slots" role="radiogroup" aria-label="Arrival time">
+          <p className="bk-label">{t`When will you arrive?`}</p>
+          <div className="slots" role="radiogroup" aria-label={t`Arrival time`}>
             {plan.plan.map((s) => {
               const at = new Date(match.start.getTime() + s.offset * 60_000)
               const ok = s.left >= need
@@ -183,13 +171,13 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
                   <b>{fmtTime(at)}</b>
                   <span>{slotLabel(s.offset)}</span>
                   <small className={s.left === 0 ? 'full' : s.left < 3 ? 'low' : ''}>
-                    {s.left === 0 ? 'Full' : !ok ? `Only ${s.left} left` : `${s.left} ${s.left === 1 ? 'table' : 'tables'} left`}
+                    {s.left === 0 ? t`Full` : !ok ? t`Only ${s.left} left` : t`${s.left} ${s.left === 1 ? t`table` : t`tables`} left`}
                   </small>
                 </button>
               )
             })}
           </div>
-          <p className="fine">Availability at demo venues starts from simulated occupancy; real reservations are subtracted live.</p>
+          <p className="fine">{t`Availability at demo venues starts from simulated occupancy; real reservations are subtracted live.`}</p>
         </div>
       )}
 
@@ -197,33 +185,33 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
         <div className="bk-pane" key="confirm">
           <dl className="bk-summary">
             <div>
-              <dt>Game</dt>
+              <dt>{t`Game`}</dt>
               <dd>{matchTitle(match)}</dd>
             </div>
             <div>
-              <dt>Where</dt>
+              <dt>{t`Where`}</dt>
               <dd>
-                {venue.name} · {venue.area}
+                {venue.name} · {t(venue.area)}
               </dd>
             </div>
             <div>
-              <dt>Arrive</dt>
+              <dt>{t`Arrive`}</dt>
               <dd>
                 {relativeDay(match.start)} {fmtTime(new Date(match.start.getTime() + slot * 60_000))} · {slotLabel(slot).toLowerCase()}
               </dd>
             </div>
             <div>
-              <dt>Party</dt>
+              <dt>{t`Party`}</dt>
               <dd>
-                {party} {party === 1 ? 'guest' : 'guests'} · {need} {need === 1 ? 'table' : 'tables'}
+                {party} {party === 1 ? t`guest` : t`guests`} · {need} {need === 1 ? t`table` : t`tables`}
               </dd>
             </div>
           </dl>
           <label className="field">
-            <span>Note for the venue (optional)</span>
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={2} placeholder="Near the big screen, birthday, high chair…" />
+            <span>{t`Note for the venue (optional)`}</span>
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={2} placeholder={t`Near the big screen, birthday, high chair…`} />
           </label>
-          <p className="fine">Free to book. Cancel any time before you check in.</p>
+          <p className="fine">{t`Free to book. Cancel any time before you check in.`}</p>
         </div>
       )}
 
@@ -233,10 +221,8 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
             <QR value={siteUrl(`/checkin/${booking.code}`)} size={150} />
             <div>
               <p className="ticket-code">{booking.code}</p>
-              <p>
-                {booking.partySize} {booking.partySize === 1 ? 'guest' : 'guests'} · arrive {fmtTime(new Date(booking.arriveAt))}
-              </p>
-              <p className="muted">Show this code at the door — staff scan it to check you in.</p>
+              <p>{t`${booking.partySize} ${booking.partySize === 1 ? t`guest` : t`guests`} · arrive ${fmtTime(new Date(booking.arriveAt))}`}</p>
+              <p className="muted">{t`Show this code at the door — staff scan it to check you in.`}</p>
             </div>
           </div>
           {coupon && (

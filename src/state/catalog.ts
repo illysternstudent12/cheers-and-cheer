@@ -1,5 +1,6 @@
 import { api, STATIC_SITE } from '../api/client'
-import { installCatalog, type Catalog } from '../data/demo'
+import { CITIES, installCatalog, LEAGUES, SPORTS, TEAMS, VENUES, type Catalog } from '../data/demo'
+import { LANG, t } from '../lib/i18n'
 
 /*
  * With a real server behind it, the app shows real fixtures and bars. The last
@@ -8,6 +9,20 @@ import { installCatalog, type Catalog } from '../data/demo'
 const KEY = 'cc.catalog.v1'
 
 export async function loadCatalog(): Promise<void> {
+  await installSchedule()
+  if (LANG === 'he') hebrewNames()
+}
+
+/** Bars keep the name on their sign; teams, leagues, sports and cities are known in Hebrew. */
+function hebrewNames() {
+  for (const x of TEAMS) if (t(x.name) !== x.name) Object.assign(x, { aliases: [x.name, ...(x.aliases ?? [])], name: t(x.name) })
+  for (const c of CITIES) Object.assign(c, { en: c.name, name: t(c.name), country: t(c.country) })
+  for (const l of LEAGUES) Object.assign(l, { name: t(l.name), short: t(l.short) })
+  for (const v of VENUES) if (v.address) v.address = v.address.replace(/^[^\d,]+[a-z]/i, (street) => t(street))
+  for (const s of SPORTS) s.name = t(s.name)
+}
+
+async function installSchedule(): Promise<void> {
   if (STATIC_SITE) return
   try {
     const c = await api<Catalog | { real: false }>('GET', '/catalog')

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Wordmark } from '../components/Layout'
 import { errText } from '../components/Social'
+import { t } from '../lib/i18n'
 import { useSession } from '../state/session'
 
 export function AuthPage({ mode }: { mode: 'signin' | 'join' }) {
@@ -48,31 +49,27 @@ export function AuthPage({ mode }: { mode: 'signin' | 'join' }) {
         <div className="auth-arch" aria-hidden="true">
           <Wordmark />
         </div>
-        <h1 className="display display-sm">{venueMode ? 'Run your room' : quick ? 'What do we call you?' : mode === 'signin' ? 'Sign in' : 'Create an account'}</h1>
+        <h1 className="display display-sm">{venueMode ? t`Run your room` : quick ? t`What do we call you?` : mode === 'signin' ? t`Sign in` : t`Create an account`}</h1>
         {why && <p className="auth-why">{why}</p>}
 
         {!quick && <div className="seg" role="tablist">
-          <Link to={q('signin')} role="tab" aria-selected={mode === 'signin'} replace>
-            Sign in
-          </Link>
-          <Link to={q('join')} role="tab" aria-selected={mode === 'join'} replace>
-            Create account
-          </Link>
+          <Link to={q('signin')} role="tab" aria-selected={mode === 'signin'} replace>{t`Sign in`}</Link>
+          <Link to={q('join')} role="tab" aria-selected={mode === 'join'} replace>{t`Create account`}</Link>
         </div>}
 
         <form onSubmit={submit} className="form" noValidate>
           {(quick || mode === 'join') && (
             <label className="field">
-              <span>{venueMode || quick ? 'Your name' : 'Name'}</span>
+              <span>{venueMode || quick ? t`Your name` : t`Name`}</span>
               <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={60} />
             </label>
           )}
           {!quick && <><label className="field">
-            <span>Email</span>
+            <span>{t`Email`}</span>
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
           </label>
           <label className="field">
-            <span>Password</span>
+            <span>{t`Password`}</span>
             <input
               type="password"
               value={password}
@@ -81,13 +78,13 @@ export function AuthPage({ mode }: { mode: 'signin' | 'join' }) {
               minLength={8}
               required
             />
-            {mode === 'join' && <small>At least 8 characters.</small>}
+            {mode === 'join' && <small>{t`At least 8 characters.`}</small>}
           </label></>}
           {mode === 'join' && venueMode && (
             <label className="field">
-              <span>Venue code</span>
-              <input value={venueCode} onChange={(e) => setVenueCode(e.target.value)} placeholder="From your Cheers & Cheer partner pack" required />
-              <small>Links this account to your venue. Each code works once.</small>
+              <span>{t`Venue code`}</span>
+              <input value={venueCode} onChange={(e) => setVenueCode(e.target.value)} placeholder={t`From your Cheers & Cheer partner pack`} required />
+              <small>{t`Links this account to your venue. Each code works once.`}</small>
             </label>
           )}
           {err && (
@@ -96,22 +93,22 @@ export function AuthPage({ mode }: { mode: 'signin' | 'join' }) {
             </p>
           )}
           <button className="btn btn-primary btn-block" disabled={busy}>
-            {busy ? 'One moment…' : quick ? 'Let’s go' : mode === 'signin' ? 'Sign in' : venueMode ? 'Create venue account' : 'Create account'}
+            {busy ? t`One moment…` : quick ? t`Let’s go` : mode === 'signin' ? t`Sign in` : venueMode ? t`Create venue account` : t`Create account`}
           </button>
         </form>
 
         {!venueMode && (
           <p className="auth-switch">
             <button className="linkish" onClick={() => setQuick(!quick)}>
-              {quick ? 'I have an account' : 'Skip it, just use my name'}
+              {quick ? t`I have an account` : t`Skip it, just use my name`}
             </button>
           </p>
         )}
         <p className="auth-switch">
           {venueMode ? (
-            <Link to={`/${mode}`}>I’m a fan, not a venue</Link>
+            <Link to={`/${mode}`}>{t`I’m a fan, not a venue`}</Link>
           ) : (
-            <Link to={`/${mode}?venue=1`}>Run a sports bar? Venue sign-in</Link>
+            <Link to={`/${mode}?venue=1`}>{t`Run a sports bar? Venue sign-in`}</Link>
           )}
         </p>
       </div>

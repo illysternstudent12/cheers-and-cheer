@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { IconMic, IconSearch } from './Icons'
+import { LANG, t } from '../lib/i18n'
 import { toast } from './Social'
 
 interface Recognition {
@@ -14,9 +15,9 @@ interface Recognition {
 const Speech = (window as unknown as Record<string, (new () => Recognition) | undefined>).SpeechRecognition ?? (window as unknown as Record<string, (new () => Recognition) | undefined>).webkitSpeechRecognition
 
 /** Type it or say it. Speech follows the language toggle, since browsers can't listen for two at once. */
-export function AskBar({ value = '', onAsk, autoFocus, placeholder = 'Try Maccabi tonight' }: { value?: string; placeholder?: string; onAsk: (q: string) => void; autoFocus?: boolean }) {
+export function AskBar({ value = '', onAsk, autoFocus, placeholder = t`Try Maccabi tonight` }: { value?: string; placeholder?: string; onAsk: (q: string) => void; autoFocus?: boolean }) {
   const [q, setQ] = useState(value)
-  const [lang, setLang] = useState<'en-US' | 'he-IL'>(() => (navigator.language.startsWith('he') ? 'he-IL' : 'en-US'))
+  const [lang, setLang] = useState<'en-US' | 'he-IL'>(() => (LANG === 'he' ? 'he-IL' : 'en-US'))
   const [hearing, setHearing] = useState(false)
   const rec = useRef<Recognition | null>(null)
   useEffect(() => setQ(value), [value])
@@ -40,7 +41,7 @@ export function AskBar({ value = '', onAsk, autoFocus, placeholder = 'Try Maccab
       if (last.isFinal) onAsk(text.trim())
     }
     r.onerror = (e) => {
-      if (e.error !== 'aborted' && e.error !== 'no-speech') toast('Voice isn’t available here. Type it instead.', 'err')
+      if (e.error !== 'aborted' && e.error !== 'no-speech') toast(t`Voice isn’t available here. Type it instead.`, 'err')
     }
     r.onend = () => setHearing(false)
     setHearing(true)
@@ -57,23 +58,23 @@ export function AskBar({ value = '', onAsk, autoFocus, placeholder = 'Try Maccab
         value={q}
         onChange={(e) => setQ(e.target.value)}
         dir="auto"
-        aria-label="What do you want to watch?"
-        placeholder={hearing ? 'Listening…' : placeholder}
+        aria-label={t`What do you want to watch?`}
+        placeholder={hearing ? t`Listening…` : placeholder}
         enterKeyHint="search"
         autoComplete="off"
         autoFocus={autoFocus}
       />
       {Speech && (
         <>
-          <button type="button" className="askbar-lang" onClick={() => setLang(lang === 'en-US' ? 'he-IL' : 'en-US')} aria-label={`Voice language: ${lang === 'en-US' ? 'English' : 'Hebrew'}. Switch`}>
-            {lang === 'en-US' ? 'EN' : 'עב'}
+          <button type="button" className="askbar-lang" onClick={() => setLang(lang === 'en-US' ? 'he-IL' : 'en-US')} aria-label={t`Voice language: ${lang === 'en-US' ? t`English` : t`Hebrew`}. Switch`}>
+            {lang === 'en-US' ? t`EN` : 'עב'}
           </button>
-          <button type="button" className="askbar-mic" onClick={listen} aria-pressed={hearing} aria-label={hearing ? 'Stop listening' : 'Say it'}>
+          <button type="button" className="askbar-mic" onClick={listen} aria-pressed={hearing} aria-label={hearing ? t`Stop listening` : t`Say it`}>
             <IconMic size={22} />
           </button>
         </>
       )}
-      <button className="askbar-go" aria-label="Find my bar">
+      <button className="askbar-go" aria-label={t`Find my bar`}>
         <IconSearch size={22} />
       </button>
     </form>

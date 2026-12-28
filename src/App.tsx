@@ -1,3 +1,4 @@
+import { t } from './lib/i18n'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
@@ -26,7 +27,7 @@ const OwnerPage = lazy(() => import('./pages/OwnerPage').then((m) => ({ default:
 const RoarPage = lazy(() => import('./pages/RoarPage').then((m) => ({ default: m.RoarPage })))
 const TeamPage = lazy(() => import('./pages/TeamPage').then((m) => ({ default: m.TeamPage })))
 const CheckinPage = lazy(() => import('./pages/CheckinPage').then((m) => ({ default: m.CheckinPage })))
-const Loading = () => <div className="page-loading" aria-label="Loading" />
+const Loading = () => <div className="page-loading" aria-label={t`Loading`} />
 
 export default function App() {
   return (

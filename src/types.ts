@@ -34,6 +34,8 @@ export type CityId = 'tel-aviv' | 'jerusalem' | 'haifa' | 'london' | 'barcelona'
 export interface City {
   id: CityId
   name: string
+  /** The English name, once `name` is in another language */
+  en?: string
   country: string
   pilot?: boolean
   /** Map centre + default zoom */

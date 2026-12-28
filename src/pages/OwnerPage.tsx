@@ -5,7 +5,7 @@ import { Crest } from '../components/Crest'
 import { IconCalendar, IconGift, IconTicket, IconUsers, SportIcon } from '../components/Icons'
 import { errText, toast } from '../components/Social'
 import { BROADCASTS, getLeague, getMatch, getTeam, getVenue } from '../data/demo'
-import { t } from '../lib/i18n'
+import { LOCALE, t, tServer } from '../lib/i18n'
 import { slotLabel } from '../lib/booking'
 import { dayKey } from '../lib/filters'
 import { matchTitle, statusOf } from '../lib/match'
@@ -198,7 +198,7 @@ function Tonight({ venue }: { venue: Venue }) {
         <p className="muted">{t`No games on your screens in the next 30 hours. Add one under Games.`}</p>
       ) : (
         <>
-          <div className="chips chips-scroll ow-gamechips" role="tablist" aria-label="Game">
+          <div className="chips chips-scroll ow-gamechips" role="tablist" aria-label={t`Game`}>
             {upcoming.map((r) => (
               <button key={r.m.id} className={`chip${current?.m.id === r.m.id ? ' on' : ''}`} onClick={() => setSel(r.m.id)} role="tab" aria-selected={current?.m.id === r.m.id}>
                 {fmtTime(r.m.start)} · {matchTitle(r.m)}
@@ -210,16 +210,16 @@ function Tonight({ venue }: { venue: Venue }) {
             <section className="ow-panel">
               <header className="ow-panel-head">
                 <MatchLine m={current.m} />
-                <span className={`ow-status ${current.ov ? 'ok' : 'demo'}`}>{current.ov ? 'Verified by you' : 'Demo listing — not verified'}</span>
+                <span className={`ow-status ${current.ov ? 'ok' : 'demo'}`}>{current.ov ? t`Verified by you` : t`Demo listing — not verified`}</span>
               </header>
               <div className="kpis">
-                <Kpi label="Booked guests" value={guests} sub={`${active.length} reservations`} />
-                <Kpi label="Checked in" value={inside} sub={guests ? `${Math.round((inside / guests) * 100)}% arrived` : '—'} />
-                <Kpi label="Tables free" value={left} sub={avail ? `of ${avail.total} bookable` : ''} />
+                <Kpi label={t`Booked guests`} value={guests} sub={`${active.length} reservations`} />
+                <Kpi label={t`Checked in`} value={inside} sub={guests ? `${Math.round((inside / guests) * 100)}% arrived` : '—'} />
+                <Kpi label={t`Tables free`} value={left} sub={avail ? `of ${avail.total} bookable` : ''} />
               </div>
               {avail && avail.total > 0 && (
                 <div className="cap">
-                  <p className="cap-title">Arrival slots</p>
+                  <p className="cap-title">{t`Arrival slots`}</p>
                   {avail.plan.map((s) => {
                     const used = s.capacity - s.left
                     return (
@@ -228,17 +228,15 @@ function Tonight({ venue }: { venue: Venue }) {
                           {fmtTime(new Date(current.m.start.getTime() + s.offset * 60_000))}
                           <small>{slotLabel(s.offset)}</small>
                         </span>
-                        <span className="cap-bar" title={`${used} of ${s.capacity} tables taken`}>
+                        <span className="cap-bar" title={t`${used} of ${s.capacity} tables taken`}>
                           <span style={{ width: `${s.capacity ? (used / s.capacity) * 100 : 0}%` }} />
                         </span>
-                        <span className="cap-v">
-                          {s.left}/{s.capacity} free
-                        </span>
+                        <span className="cap-v">{t`${s.left}/${s.capacity} free`}</span>
                       </div>
                     )
                   })}
                   {avail.baseline > 0 && (
-                    <p className="fine">Includes {avail.baseline} tables of simulated demo occupancy, shown so the pilot venue isn’t empty.</p>
+                    <p className="fine">{t`Includes ${avail.baseline} tables of simulated demo occupancy, shown so the pilot venue isn’t empty.`}</p>
                   )}
                 </div>
               )}
@@ -396,10 +394,7 @@ export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: st
             <b>{result.text}</b>
             {result.give && <p className="checkin-give">{result.b ? result.give : t`Give them: ${result.give}`}</p>}
             {result.b && (
-              <small>
-                {result.b.matchTitle} · arrive {fmtTime(new Date(result.b.arriveAt))} · {result.b.tables} {result.b.tables === 1 ? 'table' : 'tables'}
-                {result.b.note ? ` · “${result.b.note}”` : ''}
-              </small>
+              <small>{t`${tServer(result.b.matchTitle)} · arrive ${fmtTime(new Date(result.b.arriveAt))} · ${result.b.tables} ${result.b.tables === 1 ? t`table` : t`tables`}${result.b.note ? ` · “${result.b.note}”` : ''}`}</small>
             )}
           </div>
         </div>
@@ -408,7 +403,7 @@ export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: st
   )
 }
 
-const STATUS: Record<Booking['status'], string> = { confirmed: 'Confirmed', cancelled: 'Cancelled', checked_in: 'Checked in', no_show: 'No-show' }
+const STATUS: Record<Booking['status'], string> = { confirmed: t`Confirmed`, cancelled: t`Cancelled`, checked_in: t`Checked in`, no_show: t`No-show` }
 
 function BookingTable({ bookings, onChange, showGame = false }: { bookings: Booking[]; onChange: () => void; showGame?: boolean }) {
   const now = useMinute()
@@ -416,26 +411,26 @@ function BookingTable({ bookings, onChange, showGame = false }: { bookings: Book
     try {
       if (kind === 'checkin') await api('POST', '/owner/checkin', { code: b.code })
       else await api('POST', `/owner/bookings/${b.code}/no-show`)
-      toast(kind === 'checkin' ? `${b.code} checked in` : `${b.code} marked as no-show`)
+      toast(kind === 'checkin' ? t`${b.code} checked in` : t`${b.code} marked as no-show`)
       onChange()
     } catch (e) {
       toast(errText(e), 'err')
     }
   }
-  if (!bookings.length) return <p className="muted">No reservations yet.</p>
+  if (!bookings.length) return <p className="muted">{t`No reservations yet.`}</p>
   return (
     <div className="ow-table-wrap">
       <table className="ow-table">
         <thead>
           <tr>
-            <th>Code</th>
-            <th>Guest</th>
-            {showGame && <th>Game</th>}
-            <th>Arrive</th>
-            <th>Party</th>
-            <th>Status</th>
+            <th>{t`Code`}</th>
+            <th>{t`Guest`}</th>
+            {showGame && <th>{t`Game`}</th>}
+            <th>{t`Arrive`}</th>
+            <th>{t`Party`}</th>
+            <th>{t`Status`}</th>
             <th>
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t`Actions`}</span>
             </th>
           </tr>
         </thead>
@@ -445,12 +440,12 @@ function BookingTable({ bookings, onChange, showGame = false }: { bookings: Book
               <td className="mono">{b.code}</td>
               <td>
                 {b.guestName}
-                {b.seeded && <span className="demo-pill">Demo</span>}
+                {b.seeded && <span className="demo-pill">{t`Demo`}</span>}
                 {b.note && <small className="ow-note">“{b.note}”</small>}
               </td>
               {showGame && (
                 <td>
-                  {b.matchTitle}
+                  {tServer(b.matchTitle)}
                   <small className="ow-note">{fmtDate(new Date(b.matchStart))}</small>
                 </td>
               )}
@@ -464,13 +459,9 @@ function BookingTable({ bookings, onChange, showGame = false }: { bookings: Book
               <td className="ow-actions">
                 {b.status === 'confirmed' && (
                   <>
-                    <button className="btn btn-primary btn-xs" onClick={() => act(b, 'checkin')}>
-                      Check in
-                    </button>
+                    <button className="btn btn-primary btn-xs" onClick={() => act(b, 'checkin')}>{t`Check in`}</button>
                     {Date.parse(b.matchStart) < now && (
-                      <button className="btn btn-ghost btn-xs" onClick={() => act(b, 'noshow')}>
-                        No-show
-                      </button>
+                      <button className="btn btn-ghost btn-xs" onClick={() => act(b, 'noshow')}>{t`No-show`}</button>
                     )}
                   </>
                 )}
@@ -501,26 +492,22 @@ function Reservations({ venue }: { venue: Venue }) {
     (b) =>
       (status === 'all' || b.status === status) &&
       (!hideDemo || !b.seeded) &&
-      (!q || b.code.includes(q.toUpperCase()) || b.guestName?.toLowerCase().includes(q.toLowerCase()) || b.matchTitle.toLowerCase().includes(q.toLowerCase())),
+      (!q || b.code.includes(q.toUpperCase()) || b.guestName?.toLowerCase().includes(q.toLowerCase()) || tServer(b.matchTitle).toLowerCase().includes(q.toLowerCase())),
   )
   return (
     <div>
       <div className="ow-filters">
-        <input className="ow-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search code, guest or game" aria-label="Search reservations" />
+        <input className="ow-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t`Search code, guest or game`} aria-label={t`Search reservations`} />
         <div className="chips chips-wrap">
           {(['all', 'confirmed', 'checked_in', 'no_show', 'cancelled'] as const).map((s) => (
             <button key={s} className={`chip${status === s ? ' on' : ''}`} onClick={() => setStatus(s)}>
-              {s === 'all' ? 'All' : STATUS[s]}
+              {s === 'all' ? t`All` : STATUS[s]}
             </button>
           ))}
-          <button className={`chip${hideDemo ? ' on' : ''}`} onClick={() => setHideDemo((h) => !h)} aria-pressed={hideDemo}>
-            Real only
-          </button>
+          <button className={`chip${hideDemo ? ' on' : ''}`} onClick={() => setHideDemo((h) => !h)} aria-pressed={hideDemo}>{t`Real only`}</button>
         </div>
       </div>
-      <p className="muted">
-        {list.length} of {all.length} reservations at {venue.name}. Rows marked <span className="demo-pill">Demo</span> are seeded history.
-      </p>
+      <p className="muted">{t`${list.length} of ${all.length} reservations at ${venue.name}. Rows marked`}{' '}<span className="demo-pill">{t`Demo`}</span>{' '}{t`are seeded history.`}</p>
       <BookingTable bookings={list} onChange={load} showGame />
     </div>
   )
@@ -554,31 +541,28 @@ function Analytics() {
     api<AnalyticsData>('GET', '/owner/analytics').then(setA)
   }, [])
   if (!a) return <div className="page-loading" />
-  const t = a.totals
+  const sum = a.totals
   return (
     <div className="ow-analytics">
       {a.seededCount > 0 && (
-        <p className="ow-intro">
-          Includes <b>{a.seededCount}</b> seeded demo reservations so the pilot dashboard has history. Real bookings are added on top.
-        </p>
+        <p className="ow-intro">{t`Includes`}{' '}<b>{a.seededCount}</b>{' '}{t`seeded demo reservations so the pilot dashboard has history. Real bookings are added on top.`}</p>
       )}
       <div className="kpis kpis-4">
-        <Kpi label="Bookings" value={t.bookings} sub={`${t.covers} covers · ${t.cancelled} cancelled`} />
-        <Kpi label="Attendance" value={pct(t.attendanceRate)} sub={`${t.attended} checked in`} />
-        <Kpi label="Guests" value={t.guests} sub="unique fans who came" />
-        <Kpi label="Repeat visits" value={pct(t.repeatRate)} sub={`${t.repeatGuests} fans came back`} />
+        <Kpi label={t`Bookings`} value={sum.bookings} sub={`${sum.covers} covers · ${sum.cancelled} cancelled`} />
+        <Kpi label={t`Attendance`} value={pct(sum.attendanceRate)} sub={`${sum.attended} checked in`} />
+        <Kpi label={t`Guests`} value={sum.guests} sub="unique fans who came" />
+        <Kpi label={t`Repeat visits`} value={pct(sum.repeatRate)} sub={`${sum.repeatGuests} fans came back`} />
       </div>
       <CoversChart days={a.days} />
       <section className="ow-panel">
-        <p className="cap-title">Top games by covers</p>
+        <p className="cap-title">{t`Top games by covers`}</p>
         <ol className="topgames">
           {a.topGames.map((g, i) => (
             <li key={g.title + i}>
               <span className="topgames-n">{i + 1}</span>
               <span className="topgames-t">{g.title}</span>
               <span className="topgames-v">
-                <b>{g.covers}</b> covers · {g.bookings} bookings
-              </span>
+                <b>{g.covers}</b>{' '}{t`covers · ${g.bookings} bookings`}</span>
             </li>
           ))}
         </ol>
@@ -605,9 +589,9 @@ function CoversChart({ days }: { days: AnalyticsData['days'] }) {
 
   return (
     <section className="ow-panel chart">
-      <p className="cap-title">Covers per match day</p>
+      <p className="cap-title">{t`Covers per match day`}</p>
       <div className="chart-box">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Covers booked per day, last 14 days and next 7" onMouseLeave={() => setHover(null)}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t`Covers booked per day, last 14 days and next 7`} onMouseLeave={() => setHover(null)}>
           {ticks.map((tk) => (
             <g key={tk}>
               <line x1={pad.l} x2={W - pad.r} y1={y(tk)} y2={y(tk)} className="chart-grid" />
@@ -633,7 +617,7 @@ function CoversChart({ days }: { days: AnalyticsData['days'] }) {
                 )}
                 {(isToday || (i % 3 === 0 && Math.abs(i - todayIdx) > 1)) && (
                   <text x={x + bw / 2} y={H - 8} className={`chart-axis${isToday ? ' today' : ''}`} textAnchor="middle">
-                    {isToday ? 'Today' : new Date(d.day + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                    {isToday ? t`Today` : new Date(d.day + 'T12:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}
                   </text>
                 )}
                 {isToday && <line x1={x + bw / 2} x2={x + bw / 2} y1={pad.t} y2={H - pad.b} className="chart-today" />}
@@ -643,22 +627,22 @@ function CoversChart({ days }: { days: AnalyticsData['days'] }) {
         </svg>
         {h && (
           <div className="chart-tip" style={{ left: `${((pad.l + (hover! + 0.5) * bw) / W) * 100}%` }}>
-            <b>{new Date(h.day + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</b>
-            <span>{h.covers} covers</span>
-            <span>{h.bookings} bookings</span>
-            {h.day <= todayKey && <span>{h.attended} checked in</span>}
+            <b>{new Date(h.day + 'T12:00').toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })}</b>
+            <span>{t`${h.covers} covers`}</span>
+            <span>{t`${h.bookings} bookings`}</span>
+            {h.day <= todayKey && <span>{t`${h.attended} checked in`}</span>}
           </div>
         )}
       </div>
-      <p className="fine">Lighter bars are upcoming days (bookings so far).</p>
+      <p className="fine">{t`Lighter bars are upcoming days (bookings so far).`}</p>
       <table className="sr-only">
-        <caption>Covers per day</caption>
+        <caption>{t`Covers per day`}</caption>
         <tbody>
           {days.map((d) => (
             <tr key={d.day}>
               <th>{d.day}</th>
-              <td>{d.covers} covers</td>
-              <td>{d.bookings} bookings</td>
+              <td>{t`${d.covers} covers`}</td>
+              <td>{t`${d.bookings} bookings`}</td>
             </tr>
           ))}
         </tbody>
@@ -686,7 +670,7 @@ function Settings({ venue }: { venue: Venue }) {
         setBusy(true)
         try {
           await api('PUT', '/owner/settings', { tables })
-          toast('Capacity saved — availability updates right away')
+          toast(t`Capacity saved — availability updates right away`)
           void refreshLive()
         } catch (e2) {
           toast(errText(e2), 'err')
@@ -696,15 +680,12 @@ function Settings({ venue }: { venue: Venue }) {
       }}
     >
       <label className="field">
-        <span>Bookable tables per game</span>
+        <span>{t`Bookable tables per game`}</span>
         <input type="number" min={0} max={200} value={tables} onChange={(e) => setTables(Number(e.target.value))} />
-        <small>
-          Tables seat 4 and are split across four arrival slots. Set 0 to pause online bookings. {venue.capacity && `Room capacity: about ${venue.capacity}.`}
+        <small>{t`Tables seat 4 and are split across four arrival slots. Set 0 to pause online bookings.`}{' '}{venue.capacity && t`Room capacity: about ${venue.capacity}.`}
         </small>
       </label>
-      <button className="btn btn-primary" disabled={busy}>
-        Save capacity
-      </button>
+      <button className="btn btn-primary" disabled={busy}>{t`Save capacity`}</button>
     </form>
   )
 }

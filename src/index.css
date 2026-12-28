@@ -154,7 +154,7 @@ select {
 }
 .skip {
   position: absolute;
-  left: -999px;
+  inset-inline-start: -999px;
   top: 8px;
   z-index: 100;
   background: var(--brass);
@@ -164,7 +164,7 @@ select {
   font-weight: 600;
 }
 .skip:focus {
-  left: 8px;
+  inset-inline-start: 8px;
 }
 
 .wrap {
@@ -378,7 +378,7 @@ select {
   font-size: 13px;
 }
 .chip-live .live-dot {
-  margin-right: 0;
+  margin-inline-end: 0;
 }
 .tag {
   display: inline-flex;
@@ -405,7 +405,7 @@ select {
   background: var(--brass);
   padding: 2px 7px;
   border-radius: 6px;
-  margin-left: 6px;
+  margin-inline-start: 6px;
 }
 
 /* ------------------------------ pills ----------------------------- */
@@ -515,7 +515,7 @@ select {
 .topnav {
   display: none;
   gap: 4px;
-  margin-left: 12px;
+  margin-inline-start: 12px;
 }
 .topnav-link {
   padding: 8px 14px;
@@ -535,8 +535,8 @@ select {
 .topnav-link.active::after {
   content: '';
   position: absolute;
-  left: 14px;
-  right: 14px;
+  inset-inline-start: 14px;
+  inset-inline-end: 14px;
   bottom: 2px;
   height: 2px;
   border-radius: 2px;
@@ -544,7 +544,7 @@ select {
   animation: grow 0.3s var(--ease);
 }
 .citypick {
-  margin-left: auto;
+  margin-inline-start: auto;
   position: relative;
 }
 .citypick-btn {
@@ -590,7 +590,7 @@ select {
   gap: 12px;
   padding: 10px 12px;
   border-radius: 8px;
-  text-align: left;
+  text-align: start;
   font-weight: 500;
 }
 .citypick-menu button small {
@@ -713,7 +713,7 @@ select {
 }
 .search-hero .search-field {
   height: 62px;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   border-radius: var(--r-lg);
   box-shadow: var(--shadow);
 }
@@ -759,7 +759,7 @@ select {
   gap: 12px;
   padding: 9px 10px;
   border-radius: 9px;
-  text-align: left;
+  text-align: start;
 }
 .search-item.active {
   background: var(--surface-3);
@@ -807,7 +807,7 @@ select {
   color: var(--brass);
   font-weight: 600;
   font-size: 14px;
-  text-align: left;
+  text-align: start;
 }
 
 /* ------------------------------ bands ----------------------------- */
@@ -972,7 +972,7 @@ select {
 }
 .mc-score {
   font-variant-numeric: var(--nums);
-  margin-left: auto;
+  margin-inline-start: auto;
   font-family: var(--font-cond);
   font-weight: 700;
   font-size: 24px;
@@ -1065,7 +1065,7 @@ select {
   border-radius: var(--r-lg);
   border: 1px dashed rgba(201, 164, 92, 0.6);
   background: rgba(201, 164, 92, 0.06);
-  text-align: left;
+  text-align: start;
   margin-bottom: 18px;
   transition:
     background 0.2s,
@@ -1245,7 +1245,7 @@ select {
   color: var(--wine);
 }
 .step-status {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   font-size: 10px;
   letter-spacing: 0.12em;
   padding: 3px 7px;
@@ -1399,7 +1399,7 @@ select {
   color: var(--muted);
 }
 .day-head-n {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;
@@ -1838,7 +1838,7 @@ select {
   border-radius: var(--r-sm);
   background: var(--surface);
   border: 1px solid var(--line);
-  text-align: left;
+  text-align: start;
   transition:
     border-color 0.2s,
     background 0.2s,
@@ -1861,7 +1861,7 @@ select {
 }
 .team-tile-star {
   position: absolute;
-  right: 10px;
+  inset-inline-end: 10px;
   top: 50%;
   translate: 0 -50%;
   color: var(--muted);

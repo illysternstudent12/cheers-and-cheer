@@ -2,13 +2,14 @@ import { Link } from 'react-router-dom'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { MATCHES, SPORTS, getCity, getLeague, getTeam } from '../data/demo'
 import { liveState, matchTitle, statusOf } from '../lib/match'
-import { countdownParts, countdownShort, fmtTime, pad, relativeDay, useMinute, useNow } from '../lib/time'
+import { countdownParts, countdownShort, dayDiff, fmtDayShort, fmtTime, pad, relativeDay, useMinute, useNow } from '../lib/time'
 import { useShowing } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import type { Match, SportId } from '../types'
 import { StatusPill } from './Countdown'
 import { Crest, Monogram } from './Crest'
 import { Field } from './Field'
+import { t, tServer } from '../lib/i18n'
 import { IconPin, SportIcon } from './Icons'
 
 type Channel = 'all' | 'live' | SportId
@@ -28,6 +29,9 @@ function colorsOf(m: Match): [string, string] {
   const a = getTeam(m.away)
   return h && a ? [h.colors[0], a.colors[0]] : SPORT_TONE[m.sport]
 }
+
+/** "21:00" today, "Sat 21:00" otherwise. */
+const shortWhen = (d: Date, now: number) => (dayDiff(d, now) === 0 ? fmtTime(d) : `${dayDiff(d, now) === 1 ? relativeDay(d, now).slice(0, 3) : fmtDayShort(d)} ${fmtTime(d)}`)
 
 /**
  * The bar's wall of screens: the signature of the product.
@@ -64,8 +68,8 @@ export function TvWall({ onCheer }: { onCheer?: (on: boolean) => void }) {
   }, [tuned, now, city])
 
   const channels: { id: Channel; label: string; n: number }[] = [
-    { id: 'all', label: 'All channels', n: pool.length },
-    { id: 'live', label: 'Live', n: liveCount },
+    { id: 'all', label: t`All channels`, n: pool.length },
+    { id: 'live', label: t`Live`, n: liveCount },
     ...SPORTS.map((s) => ({ id: s.id as Channel, label: s.name, n: pool.filter((m) => m.sport === s.id).length })),
   ]
 
@@ -73,7 +77,7 @@ export function TvWall({ onCheer }: { onCheer?: (on: boolean) => void }) {
     <div className="wall">
       <Remote channels={channels} channel={channel} onTune={setChannel} />
 
-      <div className="tvwall" key={channel} aria-label={`On screens in ${getCity(city).name}`} onPointerLeave={() => onCheer?.(false)}>
+      <div className="tvwall" key={channel} aria-label={t`On screens in ${getCity(city).name}`} onPointerLeave={() => onCheer?.(false)}>
         {Array.from({ length: SCREENS }).map((_, i) =>
           games[i] ? (
             <Screen key={games[i].id} m={games[i]} i={i} onCheer={onCheer} />
@@ -138,15 +142,13 @@ function Remote({
       <div
         className="remote"
         role="toolbar"
-        aria-label="Tune the screens"
+        aria-label={t`Tune the screens`}
         ref={ref}
         onKeyDown={onKey}
         onPointerLeave={() => put(null, 'hv')}
       >
         <span className="remote-label" aria-hidden="true">
-          <i />
-          On the wall
-        </span>
+          <i />{t`On the wall`}</span>
         <span className="remote-thumb" aria-hidden="true" />
         <span className="remote-ghost" aria-hidden="true" />
         {channels.map((c, i) => (
@@ -159,7 +161,7 @@ function Remote({
             onBlur={() => put(null, 'hv')}
             aria-pressed={channel === c.id}
             disabled={c.n === 0}
-            title={`Channel ${pad(i)} · ${c.n} ${c.n === 1 ? 'game' : 'games'}`}
+            title={t`Channel ${pad(i)} · ${c.n} ${c.n === 1 ? t`game` : t`games`}`}
           >
             <span className="remote-ico" aria-hidden="true">
               {c.id === 'live' ? (
@@ -175,7 +177,7 @@ function Remote({
                 <SportIcon sport={c.id} size={14} />
               )}
             </span>
-            <span className="remote-txt">{c.id === 'all' ? 'All' : c.label}</span>
+            <span className="remote-txt">{c.id === 'all' ? t`All` : c.label}</span>
             <sup className="remote-n">{c.n}</sup>
           </button>
         ))}
@@ -206,7 +208,7 @@ function Screen({ m, i, onCheer }: { m: Match; i: number; onCheer?: (on: boolean
       onPointerEnter={() => onCheer?.(live)}
       onFocus={() => onCheer?.(live)}
       onBlur={() => onCheer?.(false)}
-      aria-label={`${matchTitle(m)}, ${getLeague(m.league).name}, ${live ? `live now, ${s.clock}` : `starts ${relativeDay(m.start, now)} ${fmtTime(m.start)}`}`}
+      aria-label={`${matchTitle(m)}, ${getLeague(m.league).name}, ${live ? t`live now, ${s.clock}` : t`starts ${relativeDay(m.start, now)} ${fmtTime(m.start)}`}`}
     >
       <span className="tv-mount" aria-hidden="true" />
       <span className="tv-bezel">
@@ -221,11 +223,11 @@ function Screen({ m, i, onCheer }: { m: Match; i: number; onCheer?: (on: boolean
           </span>
           {live ? (
             <span className="tv-onair" aria-hidden="true">
-              <i /> {s.clock || 'Live'}
+              <i /> {s.clock || t`Live`}
             </span>
           ) : (
             <span className="tv-ko" aria-hidden="true">
-              {relativeDay(m.start, now) === 'Today' ? fmtTime(m.start) : `${relativeDay(m.start, now).slice(0, 3)} ${fmtTime(m.start)}`}
+              {shortWhen(m.start, now)}
             </span>
           )}
 
@@ -241,7 +243,7 @@ function Screen({ m, i, onCheer }: { m: Match; i: number; onCheer?: (on: boolean
                 </>
               ) : (
                 <>
-                  <span className="tv-bug-team tv-bug-event">{m.participants && m.participants[0] !== 'TBD' ? `${m.participants[0].split(' ').pop()} v ${m.participants[1].split(' ').pop()}` : m.title}</span>
+                  <span className="tv-bug-team tv-bug-event">{m.participants && m.participants[0] !== 'TBD' ? `${m.participants[0].split(' ').pop()} ${t`v`} ${m.participants[1].split(' ').pop()}` : m.title}</span>
                   {s.score && <span className="tv-bug-score">{s.score[0]}<i>–</i>{s.score[1]}</span>}
                 </>
               )}
@@ -253,7 +255,7 @@ function Screen({ m, i, onCheer }: { m: Match; i: number; onCheer?: (on: boolean
                   <>
                     <Crest team={h} size={main ? 46 : 26} />
                     <b>{main ? h.name : h.short}</b>
-                    <em>v</em>
+                    <em>{t`v`}</em>
                     <b>{main ? a.name : a.short}</b>
                     <Crest team={a} size={main ? 46 : 26} />
                   </>
@@ -268,7 +270,7 @@ function Screen({ m, i, onCheer }: { m: Match; i: number; onCheer?: (on: boolean
               <span className={`tv-count${soon ? ' is-soon' : ''}`}>
                 {soon ? (
                   <>
-                    <small>Kick-off in</small>
+                    <small>{t`Kick-off in`}</small>
                     {cd.hours > 0 && <>{cd.hours}<i>h</i></>}
                     {pad(cd.minutes)}<i>m</i>
                     {main && <>{pad(cd.seconds)}<i>s</i></>}
@@ -287,18 +289,16 @@ function Screen({ m, i, onCheer }: { m: Match; i: number; onCheer?: (on: boolean
           <span className="tv-lower" aria-hidden="true">
             <span className="tv-lower-title">{matchTitle(m)}</span>
             <span className="tv-lower-meta">
-              {m.stage}
+              {tServer(m.stage)}
               <span className="tv-lower-sep">·</span>
               {local ? (
                 <>
-                  <IconPin size={11} /> {local.venues} bars · ~{local.fans} expected
-                  {local.confirmed ? ` · ${local.confirmed} confirmed` : ''}
-                </>
+                  <IconPin size={11} />{' '}{t`${local.venues} bars · ~${local.fans} expected${local.confirmed ? t` · ${local.confirmed} confirmed` : ''}`}</>
               ) : (
-                <>Not listed in {getCity(city).name} yet</>
+                <>{t`Not listed in ${getCity(city).name} yet`}</>
               )}
             </span>
-            <span className="tv-lower-cta">Where to watch →</span>
+            <span className="tv-lower-cta">{t`Where to watch →`}</span>
           </span>
 
           <span className="tv-glass" aria-hidden="true" />
@@ -318,7 +318,7 @@ function OffAir({ i }: { i: number }) {
       <span className="tv-bezel">
         <span className="tv-screen">
           <span className="tv-bars" />
-          <span className="tv-offair">Off air</span>
+          <span className="tv-offair">{t`Off air`}</span>
           <span className="tv-glass" />
         </span>
       </span>
@@ -398,7 +398,7 @@ export function ScoreTicker() {
               ) : (
                 <b>{m.title}</b>
               )}
-              <span className="ticker-t">{st === 'live' ? s.clock || 'LIVE' : `${relativeDay(m.start, now) === 'Today' ? '' : relativeDay(m.start, now).slice(0, 3) + ' '}${fmtTime(m.start)}`}</span>
+              <span className="ticker-t">{st === 'live' ? s.clock || t`LIVE` : shortWhen(m.start, now)}</span>
             </Link>
           </li>
         )
@@ -406,10 +406,9 @@ export function ScoreTicker() {
     </ul>
   )
   return (
-    <nav className="ticker" aria-label="Scores and kick-offs">
+    <nav className="ticker" aria-label={t`Scores and kick-offs`}>
       <span className="ticker-tag">
-        <i /> Scores
-      </span>
+        <i />{' '}{t`Scores`}</span>
       <div className="ticker-track">
         {row(false)}
         {row(true)}
@@ -437,9 +436,7 @@ export function FeaturedGame({ match: m, index }: { match: Match; index: number 
         </span>
         <StatusPill match={m} />
       </header>
-      <p className="feat-no" aria-hidden="true">
-        No. {pad(index + 1)}
-      </p>
+      <p className="feat-no" aria-hidden="true">{t`No. ${pad(index + 1)}`}</p>
       <div className="feat-versus">
         <span className="feat-side">
           {h ? <Crest team={h} size={62} /> : <Monogram label={m.participants?.[0] ?? ''} size={52} />}
@@ -453,7 +450,7 @@ export function FeaturedGame({ match: m, index }: { match: Match; index: number 
               {s.score[1]}
             </span>
           ) : (
-            <span className="feat-vs">versus</span>
+            <span className="feat-vs">{t`versus`}</span>
           )}
         </span>
         <span className="feat-side">
@@ -472,24 +469,18 @@ export function FeaturedGame({ match: m, index }: { match: Match; index: number 
           </>
         )}
       </p>
-      <p className="feat-stage">{m.stage}</p>
+      <p className="feat-stage">{tServer(m.stage)}</p>
       <footer className="feat-foot">
         {local ? (
           <span className="feat-where">
-            <IconPin size={14} /> {local.venues} bars in {getCity(city).name} · ~{local.fans} expected
-            {local.confirmed ? ` · ${local.confirmed} confirmed` : ''}
-          </span>
+            <IconPin size={14} />{' '}{t`${local.venues} bars in ${getCity(city).name} · ~${local.fans} expected${local.confirmed ? t` · ${local.confirmed} confirmed` : ''}`}</span>
         ) : (
-          <span className="feat-where">Not listed in {getCity(city).name} yet</span>
+          <span className="feat-where">{t`Not listed in ${getCity(city).name} yet`}</span>
         )}
         <span className="feat-cta">
-          <Link to={`/match/${m.id}`} className="btn btn-ink btn-sm">
-            Details
-          </Link>
+          <Link to={`/match/${m.id}`} className="btn btn-ink btn-sm">{t`Details`}</Link>
           {local && (
-            <Link to={`/map?match=${m.id}`} className="btn btn-wine btn-sm">
-              Find a bar
-            </Link>
+            <Link to={`/map?match=${m.id}`} className="btn btn-wine btn-sm">{t`Find a bar`}</Link>
           )}
         </span>
       </footer>

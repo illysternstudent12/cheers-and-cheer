@@ -23,6 +23,7 @@ import { FavVenueButton, GoingButton, useAuthed } from '../components/Social'
 import { DealStrip, GuessButton, WhatsAppButton } from '../components/Night'
 import { useBroadcasts, useLive, type LiveBroadcast } from '../state/live'
 import { usePrefs } from '../state/prefs'
+import { t } from '../lib/i18n'
 import { NotFound } from './NotFound'
 
 
@@ -39,10 +40,10 @@ export function VenuePage() {
   // Deep link: ?book=1 opens the reservation.
   const wants = params.get('book') === '1' ? 'book' : null
   useEffect(() => {
-    if (wants) authed(() => setSheet(wants), 'Sign in to reserve a table')
+    if (wants) authed(() => setSheet(wants), t`Sign in to reserve a table`)
   }, [wants]) // eslint-disable-line react-hooks/exhaustive-deps
   const v = id ? getVenue(id) : undefined
-  if (!v) return <NotFound what="venue" />
+  if (!v) return <NotFound what={t`venue`} />
 
   const city = getCity(v.city)
   const vibe = ATMOSPHERES.find((a) => a.id === v.atmosphere)
@@ -64,8 +65,7 @@ export function VenuePage() {
       <section className="vh">
         <div className="wrap">
           <button className="back" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/map'))}>
-            <IconArrowLeft size={18} /> Back
-          </button>
+            <IconArrowLeft size={18} />{' '}{t`Back`}</button>
           <div className="vh-grid">
             <div className="vh-art">
               <VenueArt venue={v} sport={focus?.m.sport} />
@@ -75,21 +75,21 @@ export function VenuePage() {
             </div>
             <div className="vh-info">
               <p className="eyebrow">
-                {v.area} · {city.name}
+                {t(v.area)} · {city.name}
               </p>
               <div className="vh-title">
                 <h1 className="display display-sm vh-name">{v.name}</h1>
                 <FavVenueButton venueId={v.id} name={v.name} />
               </div>
-              <p className="vh-tagline">{v.tagline}</p>
+              <p className="vh-tagline">{t(v.tagline)}</p>
               <ul className="vh-facts">
                 {v.rating && <li>
                   <IconStar size={15} filled /> <b>{v.rating.toFixed(1)}</b> <span>({v.reviews})</span>
                 </li>}
                 {vibe && <li>
-                  <span className={`vibe vibe-${v.atmosphere}`}>{vibe.label}</span>
+                  <span className={`vibe vibe-${v.atmosphere}`}>{t(vibe.label)}</span>
                 </li>}
-                {v.priceLevel && <li className="vh-price" aria-label={`Price level ${v.priceLevel} of 3`}>
+                {v.priceLevel && <li className="vh-price" aria-label={t`Price level ${v.priceLevel} of 3`}>
                   <span className="price-dots" aria-hidden="true">
                     {[1, 2, 3].map((n) => (
                       <i key={n} className={n <= v.priceLevel! ? 'on' : ''} />
@@ -99,13 +99,12 @@ export function VenuePage() {
                 </li>}
                 {dist !== undefined && (
                   <li>
-                    <IconPin size={15} /> {fmtKm(dist)} <span>from {origin.gps ? 'you' : 'centre'}</span>
+                    <IconPin size={15} /> {fmtKm(dist)} <span>{t`from ${origin.gps ? t`you` : t`centre`}`}</span>
                   </li>
                 )}
                 {v.screens && (
                   <li>
-                    <IconTv size={15} /> {v.screens} screens
-                  </li>
+                    <IconTv size={15} />{' '}{t`${v.screens} screens`}</li>
                 )}
                 {v.hours && (
                   <li>
@@ -114,25 +113,20 @@ export function VenuePage() {
                 )}
                 {v.showsSport && (
                   <li>
-                    <IconTv size={15} /> Shows sport
-                  </li>
+                    <IconTv size={15} />{' '}{t`Shows sport`}</li>
                 )}
               </ul>
               {(v.address || v.phone || v.link) && (
                 <div className="vh-contact">
                   {v.address && (
-                    <a className="btn btn-ghost btn-sm" href={directionsTo(v)} target="_blank" rel="noreferrer">
-                      Directions to {v.address}
-                    </a>
+                    <a className="btn btn-ghost btn-sm" href={directionsTo(v)} target="_blank" rel="noreferrer">{t`Directions to ${v.address}`}</a>
                   )}
                   {v.phone && (
-                    <a className="btn btn-ghost btn-sm" href={`tel:${v.phone.replace(/[^+\d]/g, '')}`}>
-                      Call {v.phone}
-                    </a>
+                    <a className="btn btn-ghost btn-sm" href={`tel:${v.phone.replace(/[^+\d]/g, '')}`}>{t`Call ${v.phone}`}</a>
                   )}
                   {v.link && (
                     <a className="btn btn-ghost btn-sm" href={v.link} target="_blank" rel="noreferrer">
-                      {v.linkLabel}
+                      {t(v.linkLabel ?? '')}
                     </a>
                   )}
                 </div>
@@ -143,10 +137,9 @@ export function VenuePage() {
                     .map((t) => getTeam(t))
                     .filter((t, i, arr) => t && arr.findIndex((o) => o?.short === t.short) === i)
                     .slice(0, 2)
-                    .map((t) => (
-                    <span key={t!.id} className="vh-home-team">
-                      <Crest team={t!} size={20} /> Home of {t!.name} fans
-                    </span>
+                    .map((team) => (
+                    <span key={team!.id} className="vh-home-team">
+                      <Crest team={team!} size={20} />{' '}{t`Home of ${team!.name} fans`}</span>
                   ))}
                 </p>
               )}
@@ -172,28 +165,27 @@ export function VenuePage() {
       <section className="band">
         <div className="wrap vp-grid">
           <div>
-            <p className="eyebrow">On screens this week</p>
-            <h2 className="h2">
-              What’s <em>on.</em>
+            <p className="eyebrow">{t`On screens this week`}</p>
+            <h2 className="h2">{t`What’s`}{' '}<em>{t`on.`}</em>
             </h2>
-            {byDay.size === 0 && <p className="muted">Nothing confirmed here yet.</p>}
+            {byDay.size === 0 && <p className="muted">{t`Nothing confirmed here yet.`}</p>}
             <div className="vsched">
               {[...byDay.entries()].map(([k, list]) => (
                 <div key={k} className="vsched-day">
-                  <h3 className="vsched-head">{k === 'live' ? 'Live now' : relativeDay(list[0].m.start, now)}</h3>
+                  <h3 className="vsched-head">{k === 'live' ? t`Live now` : relativeDay(list[0].m.start, now)}</h3>
                   <ul>
                     {list.map(({ b, m }) => (
                       <li key={m.id} className={`vsched-row${m.id === focus?.m.id ? ' on' : ''}`}>
                         <Link to={`/venue/${v.id}?match=${m.id}`} replace className="vsched-link">
-                          <span className="vsched-time">{statusOf(m, now) === 'live' ? liveState(m, now).clock || 'Live' : fmtTime(m.start)}</span>
+                          <span className="vsched-time">{statusOf(m, now) === 'live' ? liveState(m, now).clock || t`Live` : fmtTime(m.start)}</span>
                           <SportIcon sport={m.sport} size={16} className="vsched-icon" />
                           <span className="vsched-title">
                             {matchTitle(m)}
                             <small>{getLeague(m.league).short}</small>
                           </span>
                           <span className="vsched-flags">
-                            {b.sound && <span className="flag">Sound</span>}
-                            {b.watchParty && <span className="flag flag-party">Party</span>}
+                            {b.sound && <span className="flag">{t`Sound`}</span>}
+                            {b.watchParty && <span className="flag flag-party">{t`Party`}</span>}
                             {REAL ? <b>{b.proof.pct}%</b> : <span className="vsched-fans">{b.fans}</span>}
                           </span>
                         </Link>
@@ -206,30 +198,25 @@ export function VenuePage() {
           </div>
 
           <div className="vp-side">
-            {v.description && <><Disclosure title="The room" icon={<IconTv size={18} />} defaultOpen>
+            {v.description && <><Disclosure title={t`The room`} icon={<IconTv size={18} />} defaultOpen>
               <p>{v.description}</p>
-              <p>
-                {v.screens} screens{v.bigScreen ? `, plus a ${v.bigScreen}` : ''}. Seats around {v.capacity}, {v.tables} bookable tables.
-              </p>
+              <p>{t`${v.screens} screens${v.bigScreen ? t`, plus a ${v.bigScreen}` : ''}. Seats around ${v.capacity}, ${v.tables} bookable tables.`}</p>
             </Disclosure>
-            <Disclosure title="Food & drink" icon={<IconBeer size={18} />}>
+            <Disclosure title={t`Food & drink`} icon={<IconBeer size={18} />}>
               <p>
                 {v.kitchen}. {v.drinks}.
               </p>
             </Disclosure>
-            <Disclosure title="Hours & access" icon={<IconClock size={18} />}>
-              <p>Open {v.hours}.</p>
+            <Disclosure title={t`Hours & access`} icon={<IconClock size={18} />}>
+              <p>{t`Open ${v.hours}.`}</p>
               <p>
-                {v.accessible ? 'Step-free access and accessible toilet.' : 'Steps at the entrance — call ahead if you need help.'}{' '}
-                {v.terrace ? 'Outdoor terrace with a screen.' : 'Indoor only.'}
+                {v.accessible ? t`Step-free access and accessible toilet.` : t`Steps at the entrance — call ahead if you need help.`}{' '}
+                {v.terrace ? t`Outdoor terrace with a screen.` : t`Indoor only.`}
               </p>
             </Disclosure></>}
             {v.homeOf && (
-              <Disclosure title="Supporters" icon={<IconUsers size={18} />}>
-                <p>
-                  Regular home of {[...new Set(v.homeOf.map((t) => getTeam(t)?.name.replace(/ BC$/, '')))].join(' and ')} supporters. Expect colours, songs and a
-                  full room on their match days.
-                </p>
+              <Disclosure title={t`Supporters`} icon={<IconUsers size={18} />}>
+                <p>{t`Regular home of ${[...new Set(v.homeOf.map((t) => getTeam(t)?.name.replace(/ BC$/, '')))].join(' and ')} supporters. Expect colours, songs and a full room on their match days.`}</p>
               </Disclosure>
             )}
             <div className="vp-minimap">
@@ -241,16 +228,13 @@ export function VenuePage() {
                 selected={v.id}
               />
               <Link to={`/map?v=${v.id}&view=map${focus ? `&match=${focus.m.id}` : ''}`} className="vp-minimap-link">
-                <IconPin size={15} /> Open on the map
-              </Link>
+                <IconPin size={15} />{' '}{t`Open on the map`}</Link>
             </div>
             <p className="fine">
               {REAL ? (
-                <>
-                  The picture is an illustration. Location from OpenStreetMap contributors. Is this your bar? <Link to="/join?venue=1">Take it over</Link> with your code.
-                </>
+                <>{t`The picture is an illustration. Location from OpenStreetMap contributors. Is this your bar?`}{' '}<Link to="/join?venue=1">{t`Take it over`}</Link>{' '}{t`with your code.`}</>
               ) : (
-                'Demo venue. Name, details and picture are illustrative.'
+                t`Demo venue. Name, details and picture are illustrative.`
               )}
             </p>
           </div>
@@ -269,10 +253,8 @@ export function VenuePage() {
 function NoGames({ venue }: { venue: Venue }) {
   return (
     <div className="focus">
-      <p>{venue.showsSport ? 'This bar shows sport, but nobody has confirmed a game yet.' : 'No games listed here yet.'} Pick a game to ask about.</p>
-      <Link to="/games" className="btn btn-ghost btn-block">
-        Choose a game
-      </Link>
+      <p>{t`${venue.showsSport ? t`This bar shows sport, but nobody has confirmed a game yet.` : t`No games listed here yet.`} Pick a game to ask about.`}</p>
+      <Link to="/games" className="btn btn-ghost btn-block">{t`Choose a game`}</Link>
     </div>
   )
 }
@@ -327,32 +309,27 @@ function FocusCard({
       </div>
       {party && (
         <p className="focus-party">
-          <b>{party.name}</b> · hosted by {party.host}
-        </p>
+          <b>{party.name}</b>{' '}{t`· hosted by ${party.host}`}</p>
       )}
       <div className="focus-foot">
         <FanStack fans={b.fans} confirmed={b.confirmed} capacity={capacity} />
         {b.bookable && <span className={`avail avail-${av.key}`}>{av.label}</span>}
       </div>
       {mine ? (
-        <Link to={`/ticket/${mine.code}`} className="btn btn-book btn-book-held btn-block">
-          Your table is booked · {mine.code}
-        </Link>
+        <Link to={`/ticket/${mine.code}`} className="btn btn-book btn-book-held btn-block">{t`Your table is booked · ${mine.code}`}</Link>
       ) : !b.bookable ? (
         venue.phone ? (
-          <a className="btn btn-book btn-block" href={`tel:${venue.phone.replace(/[^+\d]/g, '')}`}>
-            Call to save a table
-          </a>
+          <a className="btn btn-book btn-block" href={`tel:${venue.phone.replace(/[^+\d]/g, '')}`}>{t`Call to save a table`}</a>
         ) : (
-          <p className="fine">No bookings here for this game yet. Walk in early.</p>
+          <p className="fine">{t`No bookings here for this game yet. Walk in early.`}</p>
         )
       ) : (
         <button
           className="btn btn-book btn-block"
           disabled={finished || b.tablesLeft === 0}
-          onClick={() => authed(onBook, 'Sign in to reserve a table', 'book=1')}
+          onClick={() => authed(onBook, t`Sign in to reserve a table`, 'book=1')}
         >
-          {finished ? 'Game finished' : b.tablesLeft === 0 ? 'Fully booked — walk-ins only' : 'Reserve a table'}
+          {finished ? t`Game finished` : b.tablesLeft === 0 ? t`Fully booked — walk-ins only` : t`Reserve a table`}
         </button>
       )}
       <DealStrip m={m} v={venue} />
@@ -363,9 +340,7 @@ function FocusCard({
       </div>
       {fans.length > 0 && (
         <p className="focus-fans">
-          <b>{fans.slice(0, 3).join(', ')}</b>
-          {fans.length > 3 ? ` and ${fans.length - 3} more` : ''} {fans.length === 1 ? 'is' : 'are'} going here
-        </p>
+          <b>{fans.slice(0, 3).join(', ')}</b>{t`${fans.length > 3 ? t` and ${fans.length - 3} more` : ''} ${fans.length === 1 ? t`is` : t`are`} going here`}</p>
       )}
     </div>
   )

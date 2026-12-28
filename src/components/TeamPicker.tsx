@@ -4,6 +4,7 @@ import { norm, teamHay } from '../lib/search'
 import { usePrefs } from '../state/prefs'
 import type { SportId } from '../types'
 import { Crest } from './Crest'
+import { t } from '../lib/i18n'
 import { IconSearch, IconStar, SportIcon } from './Icons'
 
 /** Grid of followable teams + leagues, grouped by league. */
@@ -29,12 +30,10 @@ export function TeamPicker({ compact = false }: { compact?: boolean }) {
       <div className="picker-tools">
         <label className="picker-search">
           <IconSearch size={16} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a team" aria-label="Find a team" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t`Find a team`} aria-label={t`Find a team`} />
         </label>
-        <div className="chips" role="group" aria-label="Sport">
-          <button className={`chip${sport === '' ? ' on' : ''}`} onClick={() => setSport('')}>
-            All
-          </button>
+        <div className="chips" role="group" aria-label={t`Sport`}>
+          <button className={`chip${sport === '' ? ' on' : ''}`} onClick={() => setSport('')}>{t`All`}</button>
           {SPORTS.map((s) => (
             <button key={s.id} className={`chip${sport === s.id ? ' on' : ''}`} onClick={() => setSport(s.id)}>
               <SportIcon sport={s.id} size={15} />
@@ -55,7 +54,7 @@ export function TeamPicker({ compact = false }: { compact?: boolean }) {
                 onClick={() => toggleLeague(league.id)}
                 aria-pressed={following}
               >
-                {following ? 'Following league' : 'Follow league'}
+                {following ? t`Following league` : t`Follow league`}
               </button>
             </header>
             {teams.length > 0 && (
@@ -82,7 +81,7 @@ export function TeamPicker({ compact = false }: { compact?: boolean }) {
           </section>
         )
       })}
-      {groups.length === 0 && <p className="muted">No team called “{q}” in the demo yet.</p>}
+      {groups.length === 0 && <p className="muted">{t`No team called “${q}” in the demo yet.`}</p>}
     </div>
   )
 }

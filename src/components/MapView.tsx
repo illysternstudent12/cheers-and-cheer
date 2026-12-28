@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { REAL } from '../data/demo'
+import { t } from '../lib/i18n'
 import type { LatLng, VenueRow } from '../lib/venues'
 
 /*
@@ -190,5 +191,5 @@ export function MapView({ rows, center, zoom, selected, hovered, origin, onSelec
     }
   }, [origin?.lat, origin?.lng, origin?.gps])
 
-  return <div ref={el} className={`mapview ${className ?? ''}`} role="region" aria-label="Map of venues" />
+  return <div ref={el} className={`mapview ${className ?? ''}`} role="region" aria-label={t`Map of venues`} />
 }

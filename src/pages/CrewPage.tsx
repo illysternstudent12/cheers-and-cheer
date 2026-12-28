@@ -9,13 +9,14 @@ import { siteUrl } from '../lib/origin'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { fmtKm, gamesInCity } from '../lib/venues'
 import { useBroadcasts, withLeads } from '../state/live'
+import { t } from '../lib/i18n'
 import { usePrefs } from '../state/prefs'
 
 const COLORS = ['#ffc53d', '#ff7a59', '#7fd1ae', '#8fb8ff', '#f49ac1', '#d8c3ff', '#ffe08a', '#9fe0e8', '#ffb199', '#b8e986', '#e6cfc0', '#ff9fb0']
 const DEMO: Mate[] = [
-  { name: 'Dana', area: 'florentin' },
-  { name: 'Omer', area: REAL ? 'old-north' : 'tel-aviv-port' },
-  { name: 'Noa', area: REAL ? 'rothschild' : 'yad-eliyahu' },
+  { name: t`Dana`, area: 'florentin' },
+  { name: t`Omer`, area: REAL ? 'old-north' : 'tel-aviv-port' },
+  { name: t`Noa`, area: REAL ? 'rothschild' : 'yad-eliyahu' },
 ]
 
 export function CrewPage() {
@@ -45,20 +46,18 @@ export function CrewPage() {
     save([...(example ? [] : crew), { name: name.trim().slice(0, 20), area }])
     setName('')
   }
-  const share = () => shareLink(siteUrl(`/crew?${new URLSearchParams({ c: city, m: m!.id, p: encodeCrew(crew) })}`), `Where are we watching ${matchTitle(m!)}? Add yourself.`)
+  const share = () => shareLink(siteUrl(`/crew?${new URLSearchParams({ c: city, m: m!.id, p: encodeCrew(crew) })}`), t`Where are we watching ${matchTitle(m!)}? Add yourself.`)
 
-  if (!m) return <p className="wrap nothing">No games listed in {getCity(city).name} right now.</p>
+  if (!m) return <p className="wrap nothing">{t`No games listed in ${getCity(city).name} right now.`}</p>
   return (
     <div className="crewpage">
       <header className="wrap crew-head">
-        <h1>One bar. Fair for everyone.</h1>
-        <p>Add your crew and where they’re coming from. We find the bar that keeps the longest trip short.</p>
-        <label className="crew-game">
-          Watching
-          <select value={m.id} onChange={(e) => (setPicked(''), save(crew, e.target.value))}>
+        <h1>{t`One bar. Fair for everyone.`}</h1>
+        <p>{t`Add your crew and where they’re coming from. We find the bar that keeps the longest trip short.`}</p>
+        <label className="crew-game">{t`Watching`}<select value={m.id} onChange={(e) => (setPicked(''), save(crew, e.target.value))}>
             {games.map((g) => (
               <option key={g.id} value={g.id}>
-                {matchTitle(g)}, {statusOf(g, now) === 'live' ? 'on now' : `${relativeDay(g.start, now)} ${fmtTime(g.start)}`}
+                {matchTitle(g)}, {statusOf(g, now) === 'live' ? t`on now` : `${relativeDay(g.start, now)} ${fmtTime(g.start)}`}
               </option>
             ))}
           </select>
@@ -75,31 +74,29 @@ export function CrewPage() {
                   <i style={{ background: COLORS[i] }}>{c.name[0]?.toUpperCase()}</i>
                   <span>
                     <b>{c.name}</b>
-                    <small>from {areas.find((a) => a.id === c.area)?.name}</small>
+                    <small>{t`from ${t(areas.find((a) => a.id === c.area)?.name ?? '')}`}</small>
                   </span>
                   {trip && <span className="crew-km">{fmtKm(trip.km)}</span>}
-                  <button onClick={() => save(crew.filter((_, k) => k !== i))} aria-label={`Remove ${c.name}`}>
+                  <button onClick={() => save(crew.filter((_, k) => k !== i))} aria-label={t`Remove ${c.name}`}>
                     ×
                   </button>
                 </li>
               )
             })}
           </ul>
-          {example && <p className="fine">An example crew. Add yourself and it becomes yours.</p>}
+          {example && <p className="fine">{t`An example crew. Add yourself and it becomes yours.`}</p>}
           {(example || crew.length < MAX_CREW) && (
             <form onSubmit={add} className="crew-add">
-              <input id="crew-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" aria-label="Name" maxLength={20} />
-              <select id="crew-area" value={area} onChange={(e) => setArea(e.target.value)} aria-label="Coming from">
-                <option value="">Coming from…</option>
+              <input id="crew-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t`Name`} aria-label={t`Name`} maxLength={20} />
+              <select id="crew-area" value={area} onChange={(e) => setArea(e.target.value)} aria-label={t`Coming from`}>
+                <option value="">{t`Coming from…`}</option>
                 {areas.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name}
+                    {t(a.name)}
                   </option>
                 ))}
               </select>
-              <button className="btn btn-beer" disabled={!name.trim() || !area}>
-                Add
-              </button>
+              <button className="btn btn-beer" disabled={!name.trim() || !area}>{t`Add`}</button>
             </form>
           )}
         </section>
@@ -111,24 +108,20 @@ export function CrewPage() {
               <ProofPint b={sel.b} size={92} />
               <div>
                 <h2>{sel.venue.name}</h2>
-                <p>
-                  {sel.venue.area}. Longest trip {fmtKm(sel.longest)}. {proofLine(sel.b)}.
-                </p>
-                {sel.b.bookable && !sel.fits && <p className="warn">Not enough free tables for {crew.length}.</p>}
+                <p>{t`${t(sel.venue.area)}. Longest trip ${fmtKm(sel.longest)}. ${proofLine(sel.b)}.`}</p>
+                {sel.b.bookable && !sel.fits && <p className="warn">{t`Not enough free tables for ${crew.length}.`}</p>}
               </div>
             </div>
             <div className="answer-actions">
-              <button className="btn btn-beer" onClick={share}>
-                Send to the group
-              </button>
+              <button className="btn btn-beer" onClick={share}>{t`Send to the group`}</button>
               <Link className="btn btn-ghost" to={`/venue/${sel.venue.id}?match=${m.id}${sel.fits ? '&book=1' : ''}`}>
-                {sel.fits ? `Book for ${crew.length}` : 'See the bar'}
+                {sel.fits ? t`Book for ${crew.length}` : t`See the bar`}
               </Link>
             </div>
-            <p className="fine">Everyone who opens the link can add themselves and send it on. Distances are straight lines between areas.</p>
+            <p className="fine">{t`Everyone who opens the link can add themselves and send it on. Distances are straight lines between areas.`}</p>
           </section>
         ) : (
-          <p className="nothing">{crew.length ? 'No bar here is showing it yet.' : 'Add the first person to see the fairest bar.'}</p>
+          <p className="nothing">{crew.length ? t`No bar here is showing it yet.` : t`Add the first person to see the fairest bar.`}</p>
         )}
       </div>
     </div>
@@ -158,7 +151,7 @@ function Trips({ meet, meets, areas, onPick }: { meet: Meet; meets: Meet[]; area
     return same.length > 1 ? { x: a.x + Math.cos((n / same.length) * 6.28) * 16, y: a.y + Math.sin((n / same.length) * 6.28) * 16 } : a
   })
   return (
-    <svg className="trips" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Trips to ${meet.venue.name}`}>
+    <svg className="trips" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={t`Trips to ${meet.venue.name}`}>
       {[...Array(5)].map((_, i) => (
         <circle key={i} cx={c.x} cy={c.y} r={k * 0.009 * (i + 1)} className="ring" />
       ))}
@@ -167,7 +160,7 @@ function Trips({ meet, meets, areas, onPick }: { meet: Meet; meets: Meet[]; area
         .map((x) => {
           const p = at(x.venue)
           return (
-            <g key={x.venue.id} className="alt" role="button" tabIndex={0} aria-label={`Compare ${x.venue.name}`} onClick={() => onPick(x.venue.id)} onKeyDown={(e) => e.key === 'Enter' && onPick(x.venue.id)}>
+            <g key={x.venue.id} className="alt" role="button" tabIndex={0} aria-label={t`Compare ${x.venue.name}`} onClick={() => onPick(x.venue.id)} onKeyDown={(e) => e.key === 'Enter' && onPick(x.venue.id)}>
               <circle cx={p.x} cy={p.y} r="22" fill="transparent" />
               <circle cx={p.x} cy={p.y} r="6" />
             </g>

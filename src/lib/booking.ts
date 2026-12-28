@@ -1,3 +1,4 @@
+import { t } from './i18n'
 /**
  * Booking rules shared by the app and the API, so the screen and the server
  * always agree on slots and capacity.
@@ -17,9 +18,9 @@ const BASELINE_WEIGHTS = [0.35, 0.3, 0.2, 0.15]
 export const tablesFor = (party: number) => Math.ceil(party / SEATS_PER_TABLE)
 
 export function slotLabel(offset: number): string {
-  if (offset === 0) return 'At kick-off'
+  if (offset === 0) return t`At kick-off`
   const m = -offset
-  return m >= 60 ? `${m / 60 === 1 ? '1 hr' : `${m / 60} hrs`} before` : `${m} min before`
+  return m >= 60 ? t`${m / 60 === 1 ? t`1 hr` : t`${m / 60} hrs`} before` : t`${m} min before`
 }
 
 export interface SlotAvailability {

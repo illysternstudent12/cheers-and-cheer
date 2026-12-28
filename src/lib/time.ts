@@ -1,3 +1,4 @@
+import { LOCALE, t } from './i18n'
 import { useSyncExternalStore } from 'react'
 
 /* A single shared 1-second ticker, so every countdown on screen updates
@@ -50,19 +51,19 @@ export function fmtTime(d: Date): string {
 }
 
 export function fmtDayShort(d: Date): string {
-  return d.toLocaleDateString('en-GB', { weekday: 'short' })
+  return d.toLocaleDateString(LOCALE, { weekday: 'short' })
 }
 
 export function fmtDate(d: Date): string {
-  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  return d.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
 /** "Today", "Tomorrow", "Sat 14 Nov" */
 export function relativeDay(d: Date, ref: number = Date.now()): string {
   const diff = dayDiff(d, ref)
-  if (diff === 0) return 'Today'
-  if (diff === 1) return 'Tomorrow'
-  if (diff === -1) return 'Yesterday'
+  if (diff === 0) return t`Today`
+  if (diff === 1) return t`Tomorrow`
+  if (diff === -1) return t`Yesterday`
   return fmtDate(d)
 }
 
@@ -93,8 +94,8 @@ export function pad(n: number): string {
 /** Compact phrase: "in 2d 4h", "in 5h 12m", "in 42m" */
 export function countdownShort(target: Date, ref: number): string {
   const p = countdownParts(target, ref)
-  if (p.days > 0) return `in ${p.days}d ${p.hours}h`
-  if (p.hours > 0) return `in ${p.hours}h ${pad(p.minutes)}m`
-  if (p.minutes > 0) return `in ${p.minutes}m`
-  return 'starting now'
+  if (p.days > 0) return t`in ${p.days}d ${p.hours}h`
+  if (p.hours > 0) return t`in ${p.hours}h ${pad(p.minutes)}m`
+  if (p.minutes > 0) return t`in ${p.minutes}m`
+  return t`starting now`
 }

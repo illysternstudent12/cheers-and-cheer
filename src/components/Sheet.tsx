@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { t } from '../lib/i18n'
 import { IconX } from './Icons'
 
 /** Bottom sheet on phones, centred dialog on wider screens. */
@@ -49,7 +50,7 @@ export function Sheet({
             {eyebrow && <p className="eyebrow">{eyebrow}</p>}
             <h2 className="sheet-title">{title}</h2>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <button className="icon-btn" onClick={onClose} aria-label={t`Close`}>
             <IconX />
           </button>
         </header>

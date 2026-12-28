@@ -84,7 +84,7 @@ export const IconX = (p: P) => (
   </Base>
 )
 export const IconChevron = (p: P) => (
-  <Base {...p}>
+  <Base {...p} className={`ico-flip ${p.className ?? ''}`}>
     <path d="m9 18 6-6-6-6" />
   </Base>
 )
@@ -94,7 +94,7 @@ export const IconChevronDown = (p: P) => (
   </Base>
 )
 export const IconArrowLeft = (p: P) => (
-  <Base {...p}>
+  <Base {...p} className={`ico-flip ${p.className ?? ''}`}>
     <path d="M19 12H5M12 19l-7-7 7-7" />
   </Base>
 )

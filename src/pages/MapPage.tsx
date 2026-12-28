@@ -14,13 +14,14 @@ import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { DEFAULT_VENUE_FILTERS, filterRows, gamesInCity, venueRows, type VenueFilters } from '../lib/venues'
 import { leadsFor, showingsOf, useBroadcasts } from '../state/live'
 import { usePrefs } from '../state/prefs'
+import { LOCALE, t } from '../lib/i18n'
 import type { Atmosphere, Match } from '../types'
 
 const DISTANCES = [
-  { v: 0, label: 'Any distance' },
-  { v: 1, label: '< 1 km' },
-  { v: 2, label: '< 2 km' },
-  { v: 5, label: '< 5 km' },
+  { v: 0, label: t`Any distance` },
+  { v: 1, label: t`< 1 km` },
+  { v: 2, label: t`< 2 km` },
+  { v: 5, label: t`< 5 km` },
 ]
 
 export function MapPage() {
@@ -108,13 +109,13 @@ export function MapPage() {
   }
   const geoMsg =
     geo === 'finding'
-      ? 'Finding you…'
+      ? t`Finding you…`
       : geo === 'failed'
-        ? 'Couldn’t get your location — measuring from the city centre.'
+        ? t`Couldn’t get your location — measuring from the city centre.`
         : geo === 'unsupported'
-          ? 'Location isn’t available in this browser.'
+          ? t`Location isn’t available in this browser.`
           : geo === 'done' && !origin.gps
-            ? `You’re not in ${city.name} — distances are from the city centre.`
+            ? t`You’re not in ${city.name} — distances are from the city centre.`
             : undefined
 
   const activeCount =
@@ -127,23 +128,18 @@ export function MapPage() {
       <section className="mp-head">
         <div className="wrap">
           <button className="gamepick" onClick={() => setPicking(true)} aria-haspopup="dialog">
-            {match ? <GameBadge m={match} /> : <span className="gamepick-all">All games · next 36 hours</span>}
-            <span className="gamepick-change">
-              Change <IconChevronDown size={14} />
+            {match ? <GameBadge m={match} /> : <span className="gamepick-all">{t`All games · next 36 hours`}</span>}
+            <span className="gamepick-change">{t`Change`}{' '}<IconChevronDown size={14} />
             </span>
           </button>
           <p className="mp-summary">
-            <b>{rows.length}</b> {rows.length === 1 ? 'bar' : 'bars'} in {city.name}
-            {match && !REAL && (
+            <b>{rows.length}</b>{' '}{t`${rows.length === 1 ? t`bar` : t`bars`} in ${city.name}`}{match && !REAL && (
               <>
                 {' '}
-                · ~<b>{totalFans.toLocaleString('en-GB')}</b> fans expected
-              </>
+                · ~<b>{totalFans.toLocaleString(LOCALE)}</b>{' '}{t`fans expected`}</>
             )}
-            <span className="mp-origin">
-              · distances from {origin.gps ? 'you' : origin.label}
-              <button className="linkish" onClick={locate}>
-                {origin.gps ? 'Update' : 'Use my location'}
+            <span className="mp-origin">{t`· distances from ${origin.gps ? t`you` : origin.label}`}<button className="linkish" onClick={locate}>
+                {origin.gps ? t`Update` : t`Use my location`}
               </button>
             </span>
           </p>
@@ -154,10 +150,10 @@ export function MapPage() {
       {/* -------- filters -------- */}
       <div className="mp-filters">
         <div className="wrap">
-          <div className="chips chips-scroll" role="group" aria-label="Venue filters">
+          <div className="chips chips-scroll" role="group" aria-label={t`Venue filters`}>
             <label className="chip chip-select">
               <IconPin size={15} />
-              <select value={f.dist} onChange={(e) => set({ dist: e.target.value })} aria-label="Distance">
+              <select value={f.dist} onChange={(e) => set({ dist: e.target.value })} aria-label={t`Distance`}>
                 {DISTANCES.map((d) => (
                   <option key={d.v} value={d.v}>
                     {d.label}
@@ -165,15 +161,9 @@ export function MapPage() {
                 ))}
               </select>
             </label>
-            <Toggle on={f.sound} onClick={() => set({ sound: f.sound ? null : '1' })}>
-              Sound on
-            </Toggle>
-            <Toggle on={f.avail} onClick={() => set({ avail: f.avail ? null : '1' })}>
-              Tables free
-            </Toggle>
-            <Toggle on={f.verified} onClick={() => set({ verified: f.verified ? null : '1' })}>
-              Venue-verified
-            </Toggle>
+            <Toggle on={f.sound} onClick={() => set({ sound: f.sound ? null : '1' })}>{t`Sound on`}</Toggle>
+            <Toggle on={f.avail} onClick={() => set({ avail: f.avail ? null : '1' })}>{t`Tables free`}</Toggle>
+            <Toggle on={f.verified} onClick={() => set({ verified: f.verified ? null : '1' })}>{t`Venue-verified`}</Toggle>
             <span className="chip-sep" aria-hidden="true" />
             {!REAL && ATMOSPHERES.map((a) => {
               const on = f.vibes.includes(a.id)
@@ -181,22 +171,22 @@ export function MapPage() {
                 <Toggle
                   key={a.id}
                   on={on}
-                  title={a.blurb}
+                  title={t(a.blurb)}
                   onClick={() =>
                     set({ vibe: (on ? f.vibes.filter((x) => x !== a.id) : [...f.vibes, a.id]).join(',') || null })
                   }
                 >
-                  {a.label}
+                  {t(a.label)}
                 </Toggle>
               )
             })}
             <span className="chip-sep" aria-hidden="true" />
             <label className="chip chip-select">
-              <span className="chip-select-k">Sort</span>
-              <select value={f.sort} onChange={(e) => set({ sort: e.target.value === 'distance' ? null : e.target.value })} aria-label="Sort">
-                <option value="distance">Nearest</option>
-                <option value="fans">Most fans</option>
-                <option value="tables">Most tables</option>
+              <span className="chip-select-k">{t`Sort`}</span>
+              <select value={f.sort} onChange={(e) => set({ sort: e.target.value === 'distance' ? null : e.target.value })} aria-label={t`Sort`}>
+                <option value="distance">{t`Nearest`}</option>
+                <option value="fans">{t`Most fans`}</option>
+                <option value="tables">{t`Most tables`}</option>
               </select>
             </label>
             {activeCount > 0 && (
@@ -204,8 +194,7 @@ export function MapPage() {
                 className="chip chip-clear"
                 onClick={() => set({ dist: null, sound: null, avail: null, verified: null, vibe: null })}
               >
-                <IconX size={14} /> Clear {activeCount}
-              </button>
+                <IconX size={14} />{' '}{t`Clear ${activeCount}`}</button>
             )}
           </div>
         </div>
@@ -213,16 +202,13 @@ export function MapPage() {
 
       {/* -------- list + map -------- */}
       <div className="mp-split">
-        <div className="mp-list" ref={listRef} aria-label="Venues">
+        <div className="mp-list" ref={listRef} aria-label={t`Venues`}>
           {rows.length === 0 ? (
             <div className="empty">
-              <p className="empty-title">
-                No bar <em>fits.</em>
+              <p className="empty-title">{t`No bar`}{' '}<em>{t`fits.`}</em>
               </p>
-              <p className="muted">Loosen a filter — distance and “tables free” are usually the tight ones.</p>
-              <button className="btn btn-ghost" onClick={() => set({ dist: null, sound: null, avail: null, verified: null, vibe: null })}>
-                Clear filters
-              </button>
+              <p className="muted">{t`Loosen a filter — distance and “tables free” are usually the tight ones.`}</p>
+              <button className="btn btn-ghost" onClick={() => set({ dist: null, sound: null, avail: null, verified: null, vibe: null })}>{t`Clear filters`}</button>
             </div>
           ) : (
             rows.map((r, i) => (
@@ -240,7 +226,7 @@ export function MapPage() {
               />
             ))
           )}
-          <p className="fine">{REAL ? 'Bar locations from OpenStreetMap contributors. A bar only gets a score when someone vouches for the game.' : 'Venues, broadcasts and fan counts are demo data. Venue names are illustrative, not real partners.'}</p>
+          <p className="fine">{REAL ? t`Bar locations from OpenStreetMap contributors. A bar only gets a score when someone vouches for the game.` : t`Venues, broadcasts and fan counts are demo data. Venue names are illustrative, not real partners.`}</p>
         </div>
 
         <div className="mp-map">
@@ -256,7 +242,7 @@ export function MapPage() {
           />
           {selRow && (
             <div className="mp-preview" key={selRow.venue.id}>
-              <button className="icon-btn mp-preview-x" onClick={() => set({ v: null })} aria-label="Close preview">
+              <button className="icon-btn mp-preview-x" onClick={() => set({ v: null })} aria-label={t`Close preview`}>
                 <IconX size={16} />
               </button>
               <VenueCard row={selRow} showMatch={!match} originLabel={origin.label} selected />
@@ -266,14 +252,10 @@ export function MapPage() {
       </div>
 
       {/* -------- mobile map/list switch -------- */}
-      <div className="viewswitch" role="tablist" aria-label="View">
+      <div className="viewswitch" role="tablist" aria-label={t`View`}>
         <span className="viewswitch-thumb" aria-hidden="true" />
-        <button role="tab" aria-selected={view === 'list'} onClick={() => set({ view: null })}>
-          List
-        </button>
-        <button role="tab" aria-selected={view === 'map'} onClick={() => set({ view: 'map' })}>
-          Map
-        </button>
+        <button role="tab" aria-selected={view === 'list'} onClick={() => set({ view: null })}>{t`List`}</button>
+        <button role="tab" aria-selected={view === 'map'} onClick={() => set({ view: 'map' })}>{t`Map`}</button>
       </div>
 
       <GamePicker
@@ -313,8 +295,7 @@ function GameBadge({ m }: { m: Match }) {
         <span className="gamebadge-sub">
           {live ? (
             <>
-              <span className="live-dot" /> Live now
-            </>
+              <span className="live-dot" />{' '}{t`Live now`}</>
           ) : (
             `${relativeDay(m.start, now)} · ${fmtTime(m.start)}`
           )}{' '}
@@ -347,21 +328,20 @@ function GamePicker({
     <Sheet
       open={open}
       onClose={onClose}
-      eyebrow={`Showing in ${getCity(prefs.city).name}`}
+      eyebrow={t`Showing in ${getCity(prefs.city).name}`}
       title={
-        <>
-          Which <em>game?</em>
+        <>{t`Which`}{' '}<em>{t`game?`}</em>
         </>
       }
     >
       <label className="picker-search">
         <IconSearch size={16} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Team or league" aria-label="Filter games" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t`Team or league`} aria-label={t`Filter games`} />
       </label>
       <ul className="gamelist">
         <li>
           <button className={`gameopt${!current ? ' on' : ''}`} onClick={() => onPick(null)}>
-            <span className="gameopt-all">All games · next 36 hours</span>
+            <span className="gameopt-all">{t`All games · next 36 hours`}</span>
           </button>
         </li>
         {games.map((m) => {
@@ -372,9 +352,7 @@ function GamePicker({
                 <SportIcon sport={m.sport} size={18} className="gameopt-icon" />
                 <GameBadge m={m} />
                 {s && (
-                  <span className="gameopt-n">
-                    {s.venues} bars
-                    <FanStack fans={s.fans} compact />
+                  <span className="gameopt-n">{t`${s.venues} bars`}<FanStack fans={s.fans} compact />
                   </span>
                 )}
               </button>
@@ -382,8 +360,7 @@ function GamePicker({
           )
         })}
       </ul>
-      <p className="fine">
-        Not seeing your game? <Link to="/games">Search the full schedule</Link>.
+      <p className="fine">{t`Not seeing your game?`}{' '}<Link to="/games">{t`Search the full schedule`}</Link>.
       </p>
     </Sheet>
   )

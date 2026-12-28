@@ -7,7 +7,7 @@ import { Passport } from '../components/Passport'
 import { VenueCard } from '../components/VenueCard'
 import { errText, QR, toast } from '../components/Social'
 import { getMatch, getVenue } from '../data/demo'
-import { t } from '../lib/i18n'
+import { t, tServer } from '../lib/i18n'
 import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
 import { fmtDate, fmtTime, relativeDay, useMinute } from '../lib/time'
@@ -22,7 +22,7 @@ interface Community {
   favorites: string[]
 }
 
-const STATUS: Record<Booking['status'], string> = { confirmed: 'Confirmed', cancelled: 'Cancelled', checked_in: 'Checked in', no_show: 'No-show' }
+const STATUS: Record<Booking['status'], string> = { confirmed: t`Confirmed`, cancelled: t`Cancelled`, checked_in: t`Checked in`, no_show: t`No-show` }
 
 export function MePage() {
   const { user, ready, logout } = useSession()
@@ -65,21 +65,15 @@ export function MePage() {
       <section className="games-hero">
         <div className="wrap me-head">
           <div>
-            <p className="eyebrow">My nights</p>
-            <h1 className="display display-sm">
-              Hey {user.name.split(' ')[0]}, game on.
-            </h1>
+            <p className="eyebrow">{t`My nights`}</p>
+            <h1 className="display display-sm">{t`Hey ${user.name.split(' ')[0]}, game on.`}</h1>
           </div>
           <div className="me-account">
-            <span className="muted">{user.guest ? 'Guest on this phone' : user.email}</span>
+            <span className="muted">{user.guest ? t`Guest on this phone` : user.email}</span>
             {user.role === 'venue' && (
-              <Link className="btn btn-ghost btn-sm" to="/owner">
-                Venue dashboard
-              </Link>
+              <Link className="btn btn-ghost btn-sm" to="/owner">{t`Venue dashboard`}</Link>
             )}
-            <button className="btn btn-ghost btn-sm" onClick={() => logout()}>
-              Sign out
-            </button>
+            <button className="btn btn-ghost btn-sm" onClick={() => logout()}>{t`Sign out`}</button>
           </div>
         </div>
       </section>
@@ -87,23 +81,19 @@ export function MePage() {
       <div className="wrap">
         {c.invites.length > 0 && (
           <section className="band-tight">
-            <p className="eyebrow">Invitations</p>
+            <p className="eyebrow">{t`Invitations`}</p>
             <ul className="invites">
               {c.invites.map((i) => (
                 <li key={i.id} className="invite-card">
                   <div>
-                    <b>{i.fromName}</b> invited you to <b>{i.title}</b>
+                    <b>{i.fromName}</b>{' '}{t`invited you to`}{' '}<b>{i.title}</b>
                     <span className="muted">
-                      {i.matchTitle} · {i.venueName} · {fmtDate(new Date(i.matchStart))} {fmtTime(new Date(i.matchStart))}
+                      {tServer(i.matchTitle)} · {i.venueName} · {fmtDate(new Date(i.matchStart))} {fmtTime(new Date(i.matchStart))}
                     </span>
                   </div>
                   <div className="invite-actions">
-                    <Link className="btn btn-primary btn-sm" to={`/party/${i.slug}`}>
-                      View & join
-                    </Link>
-                    <button className="btn btn-ghost btn-sm" onClick={() => decline(i.id)}>
-                      Decline
-                    </button>
+                    <Link className="btn btn-primary btn-sm" to={`/party/${i.slug}`}>{t`View & join`}</Link>
+                    <button className="btn btn-ghost btn-sm" onClick={() => decline(i.id)}>{t`Decline`}</button>
                   </div>
                 </li>
               ))}
@@ -120,7 +110,7 @@ export function MePage() {
                 <span>
                   <b>{t(x.text)}</b>
                   <small>
-                    {getVenue(x.venueId)?.name}, {x.kind === 'prize' ? t`best guess` : x.matchTitle}
+                    {getVenue(x.venueId)?.name}, {x.kind === 'prize' ? t`best guess` : tServer(x.matchTitle)}
                   </small>
                 </span>
                 <IconChevron />
@@ -130,13 +120,11 @@ export function MePage() {
         )}
 
         <section className="band-tight">
-          <p className="eyebrow">Upcoming tables · {upcoming.length}</p>
+          <p className="eyebrow">{t`Upcoming tables · ${upcoming.length}`}</p>
           {upcoming.length === 0 ? (
             <div className="me-empty">
-              <p>No tables booked yet.</p>
-              <Link to="/games" className="btn btn-primary btn-sm">
-                Find a game
-              </Link>
+              <p>{t`No tables booked yet.`}</p>
+              <Link to="/games" className="btn btn-primary btn-sm">{t`Find a game`}</Link>
             </div>
           ) : (
             <div className="grid-cards">
@@ -144,13 +132,10 @@ export function MePage() {
                 <Link key={b.code} to={`/ticket/${b.code}`} className="bk-card">
                   <QR value={siteUrl(`/checkin/${b.code}`)} size={84} />
                   <div className="bk-card-body">
-                    <p className="bk-card-when">
-                      {relativeDay(new Date(b.matchStart), now)} · arrive {fmtTime(new Date(b.arriveAt))}
-                    </p>
+                    <p className="bk-card-when">{t`${relativeDay(new Date(b.matchStart), now)} · arrive ${fmtTime(new Date(b.arriveAt))}`}</p>
                     <p className="bk-card-venue">{b.venueName}</p>
-                    <p className="bk-card-game">{b.matchTitle}</p>
-                    <p className="bk-card-meta">
-                      {b.partySize} guests · <span className="mono">{b.code}</span>
+                    <p className="bk-card-game">{tServer(b.matchTitle)}</p>
+                    <p className="bk-card-meta">{t`${b.partySize} guests ·`}{' '}<span className="mono">{b.code}</span>
                     </p>
                   </div>
                 </Link>
@@ -161,18 +146,16 @@ export function MePage() {
 
         {parties.length > 0 && (
           <section className="band-tight">
-            <p className="eyebrow">Watch parties</p>
+            <p className="eyebrow">{t`Watch parties`}</p>
             <div className="grid-cards">
               {parties.map((p) => (
                 <Link key={p.slug} to={`/party/${p.slug}`} className="party-card">
-                  <span className="party-card-tag">{p.isHost ? 'Hosting' : 'Joined'}</span>
+                  <span className="party-card-tag">{p.isHost ? t`Hosting` : t`Joined`}</span>
                   <b>{p.title}</b>
                   <span>
-                    {p.matchTitle} · {p.venueName}
+                    {tServer(p.matchTitle)} · {p.venueName}
                   </span>
-                  <span className="muted">
-                    {relativeDay(new Date(p.matchStart), now)} {fmtTime(new Date(p.matchStart))} · {p.members.length} in
-                  </span>
+                  <span className="muted">{t`${relativeDay(new Date(p.matchStart), now)} ${fmtTime(new Date(p.matchStart))} · ${p.members.length} in`}</span>
                 </Link>
               ))}
             </div>
@@ -181,7 +164,7 @@ export function MePage() {
 
         {goingOnly.length > 0 && (
           <section className="band-tight">
-            <p className="eyebrow">Going, no table yet</p>
+            <p className="eyebrow">{t`Going, no table yet`}</p>
             <ul className="going-list">
               {goingOnly.map(({ m, venueId }) => {
                 const v = venueId ? getVenue(venueId) : undefined
@@ -190,11 +173,11 @@ export function MePage() {
                     <div>
                       <b>{matchTitle(m!)}</b>
                       <span className="muted">
-                        {relativeDay(m!.start, now)} {fmtTime(m!.start)} · {v ? v.name : 'no bar picked'}
+                        {relativeDay(m!.start, now)} {fmtTime(m!.start)} · {v ? v.name : t`no bar picked`}
                       </span>
                     </div>
                     <Link className="btn btn-ghost btn-sm" to={v ? `/venue/${v.id}?match=${m!.id}&book=1` : `/map?match=${m!.id}`}>
-                      {v ? 'Book a table' : 'Pick a bar'}
+                      {v ? t`Book a table` : t`Pick a bar`}
                     </Link>
                   </li>
                 )
@@ -206,9 +189,9 @@ export function MePage() {
         <Passport />
 
         <section className="band-tight">
-          <p className="eyebrow">Favourite bars · {c.favorites.length}</p>
+          <p className="eyebrow">{t`Favourite bars · ${c.favorites.length}`}</p>
           {c.favorites.length === 0 ? (
-            <p className="muted">Tap the heart on any bar to keep it here.</p>
+            <p className="muted">{t`Tap the heart on any bar to keep it here.`}</p>
           ) : (
             <div className="grid-cards">
               {c.favorites
@@ -224,13 +207,13 @@ export function MePage() {
 
         {past.length > 0 && (
           <section className="band-tight">
-            <p className="eyebrow">History</p>
+            <p className="eyebrow">{t`History`}</p>
             <ul className="history">
               {past.map((b) => (
                 <li key={b.code}>
                   <Link to={`/ticket/${b.code}`}>
                     <span>{fmtDate(new Date(b.matchStart))}</span>
-                    <b>{b.matchTitle}</b>
+                    <b>{tServer(b.matchTitle)}</b>
                     <span className="muted">{b.venueName}</span>
                     <span className={`st st-${b.status}`}>{STATUS[b.status]}</span>
                   </Link>
@@ -239,9 +222,7 @@ export function MePage() {
             </ul>
           </section>
         )}
-        <button className="linkish refresh" onClick={() => (load(), void refreshLive())}>
-          Refresh
-        </button>
+        <button className="linkish refresh" onClick={() => (load(), void refreshLive())}>{t`Refresh`}</button>
       </div>
     </div>
   )

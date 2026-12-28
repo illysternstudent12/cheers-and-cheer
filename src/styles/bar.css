@@ -225,7 +225,7 @@
   align-items: center;
   gap: 8px;
   height: 38px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   padding: 0 16px 0 14px;
   font-family: var(--font-display);
   font-style: italic;
@@ -233,8 +233,10 @@
   letter-spacing: 0.01em;
   color: var(--brass);
   white-space: nowrap;
-  border-right: 1px solid rgba(201, 164, 92, 0.22);
-  border-radius: 999px 0 0 999px;
+  border-inline-end: 1px solid rgba(201, 164, 92, 0.22);
+  border-radius: 0;
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
 }
 .remote-label i {
   width: 6px;
@@ -557,7 +559,7 @@
 }
 .tv-led {
   position: absolute;
-  right: 14px;
+  inset-inline-end: 14px;
   bottom: 3px;
   width: 4px;
   height: 4px;
@@ -566,7 +568,7 @@
 }
 .tv-main .tv-led {
   bottom: 5px;
-  right: 20px;
+  inset-inline-end: 20px;
 }
 .tv.is-live .tv-led {
   background: var(--onair);
@@ -639,7 +641,7 @@
   white-space: nowrap;
 }
 .tv-chan {
-  right: 4cqi;
+  inset-inline-end: 4cqi;
   background: rgba(10, 8, 7, 0.72);
   color: var(--cream);
   border: 1px solid rgba(243, 233, 218, 0.12);
@@ -650,7 +652,7 @@
   height: 1em;
 }
 .tv-onair {
-  left: 4cqi;
+  inset-inline-start: 4cqi;
   background: var(--onair);
   color: #fff;
   box-shadow: 0 0 14px var(--onair-glow);
@@ -663,13 +665,13 @@
   animation: blink 1.2s steps(2) infinite;
 }
 .tv-ko {
-  left: 4cqi;
+  inset-inline-start: 4cqi;
   background: var(--brass-plate);
   color: #1a120d;
 }
 .tv-bug {
   position: absolute;
-  left: 4cqi;
+  inset-inline-start: 4cqi;
   top: calc(4cqi + var(--g) * 2.05);
   display: flex;
   align-items: stretch;
@@ -800,7 +802,7 @@
   font-style: normal;
   font-size: 0.42em;
   color: var(--muted);
-  margin-right: 0.3em;
+  margin-inline-end: 0.3em;
 }
 .tv-count.is-soon {
   color: var(--brass-hi);
@@ -1208,7 +1210,7 @@
   gap: 8px;
   height: 46px;
   padding: 0 22px;
-  border-right: 1px solid #241a15;
+  border-inline-end: 1px solid #241a15;
   font-family: var(--font-cond);
   font-size: 17px;
   font-weight: 600;
@@ -1548,7 +1550,7 @@
 .mc-tv::after {
   content: '';
   position: absolute;
-  right: 12px;
+  inset-inline-end: 12px;
   bottom: 2.5px;
   width: 4px;
   height: 4px;
@@ -1704,12 +1706,12 @@
   order: 1;
   flex: 1;
   height: 1px;
-  margin-left: 8px;
+  margin-inline-start: 8px;
   background: linear-gradient(90deg, var(--brass-dk), transparent);
 }
 .day-head-n {
   order: 2;
-  margin-left: 0;
+  margin-inline-start: 0;
   font-family: var(--font-cond);
   font-size: 14px;
   letter-spacing: 0.04em;

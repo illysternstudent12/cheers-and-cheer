@@ -5,7 +5,7 @@ import { DealStrip, GuessButton, JoinSides, WhatsAppButton, type Side } from '..
 import { Sides, GameDay } from '../components/Sides'
 import { errText, toast, useAuthed } from '../components/Social'
 import { REAL, getMatch, getVenue } from '../data/demo'
-import { plural, t } from '../lib/i18n'
+import { plural, t, tServer } from '../lib/i18n'
 import { statusOf } from '../lib/match'
 import { useMinute } from '../lib/time'
 import { directionsTo } from '../lib/venues'
@@ -55,7 +55,7 @@ export function PartyPage() {
     if (!p.joined) void act('join', answered === 'home' || answered === 'away' ? answered : null)
   }, [answered, user, !!p]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (missing && !p) return <NotFound what="watch party" />
+  if (missing && !p) return <NotFound what={t`watch party`} />
   if (!p) return <div className="page-loading" />
   const v = getVenue(p.venueId)
   const m = getMatch(p.matchId)
@@ -65,7 +65,7 @@ export function PartyPage() {
         <div className="wrap found-in">
           <h1>{t`This night is over`}</h1>
           <p className="found-why">
-            {p.matchTitle}, {p.venueName}
+            {tServer(p.matchTitle)}, {p.venueName}
           </p>
           {v && m && <GuessButton m={m} v={v} />}
           <button className="btn btn-beer btn-block" onClick={() => nav('/')}>
@@ -92,7 +92,7 @@ export function PartyPage() {
           </h1>
           <p className="found-where">
             <a href={directionsTo(v)} target="_blank" rel="noreferrer">
-              {v.address ?? v.area}
+              {v.address ?? t(v.area)}
             </a>
           </p>
         </div>

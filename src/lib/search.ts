@@ -1,3 +1,4 @@
+import { LANG } from './i18n'
 import { CITIES, LEAGUES, MATCHES, SPORTS, TEAMS, getLeague, getTeam } from '../data/demo'
 import type { City, League, Match, Sport, Team } from '../types'
 import { matchTitle } from './match'
@@ -97,4 +98,4 @@ export function suggest(query: string, now: number): Suggestions {
   }
 }
 
-export const POPULAR_SEARCHES = ['El Clásico', 'Maccabi Tel Aviv', 'Champions League', 'NBA', 'Tel Aviv derby']
+export const POPULAR_SEARCHES = LANG === 'he' ? ['מכבי תל אביב', 'הפועל תל אביב', 'ליגת האלופות', 'NBA', 'ריאל מדריד'] : ['El Clásico', 'Maccabi Tel Aviv', 'Champions League', 'NBA', 'Tel Aviv derby']

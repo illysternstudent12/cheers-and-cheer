@@ -9,7 +9,8 @@ import './styles/controls.css'
 import './styles/header.css'
 import './styles/app.css'
 import { registerServiceWorker } from './components/Install'
-import { loadLanguage, t } from './lib/i18n'
+import { t } from './lib/i18n'
+import { loadLanguage } from './lib/lang'
 import { loadCatalog } from './state/catalog'
 
 const root = createRoot(document.getElementById('root')!)

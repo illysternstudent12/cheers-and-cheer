@@ -2,6 +2,7 @@ import { MATCHES, VENUES, getCity, getMatch } from '../data/demo'
 import type { LiveBroadcast } from '../state/live'
 import type { Atmosphere, Broadcast, CityId, Match, Venue } from '../types'
 import { distanceKm, type LatLng } from './geo'
+import { t } from './i18n'
 import { statusOf } from './match'
 
 export { distanceKm, type LatLng }
@@ -11,15 +12,15 @@ export const directionsTo = (v: Venue) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(v.address ? `${v.name}, ${v.address}, ${getCity(v.city).name}` : `${v.lat},${v.lng}`)}`
 
 export function fmtKm(km: number): string {
-  return km < 1 ? `${(Math.round(km * 10) / 10).toFixed(1)} km` : `${km.toFixed(1)} km`
+  return km < 1 ? t`${(Math.round(km * 10) / 10).toFixed(1)} km` : t`${km.toFixed(1)} km`
 }
 
 export type Availability = 'open' | 'filling' | 'full'
 
 export function availability(b: Pick<Broadcast, 'tablesLeft'>): { key: Availability; label: string } {
-  if (b.tablesLeft === 0) return { key: 'full', label: 'Walk-in only' }
-  if (b.tablesLeft <= 3) return { key: 'filling', label: `${b.tablesLeft} ${b.tablesLeft === 1 ? 'table' : 'tables'} left` }
-  return { key: 'open', label: `${b.tablesLeft} tables free` }
+  if (b.tablesLeft === 0) return { key: 'full', label: t`Walk-in only` }
+  if (b.tablesLeft <= 3) return { key: 'filling', label: t`${b.tablesLeft} ${b.tablesLeft === 1 ? t`table` : t`tables`} left` }
+  return { key: 'open', label: t`${b.tablesLeft} tables free` }
 }
 
 export interface VenueRow {

@@ -15,6 +15,7 @@ import { showingsOf, useBroadcasts, useGoingCount } from '../state/live'
 import { GoingButton } from '../components/Social'
 import { usePrefs } from '../state/prefs'
 import type { Team } from '../types'
+import { LANG, LOCALE, t, tServer } from '../lib/i18n'
 import { NotFound } from './NotFound'
 
 export function MatchPage() {
@@ -27,7 +28,7 @@ export function MatchPage() {
   const list = useBroadcasts()
   const going = useGoingCount(match?.id ?? '')
 
-  if (!match) return <NotFound what="game" />
+  if (!match) return <NotFound what={t`game`} />
 
   const league = getLeague(match.league)
   const home = getTeam(match.home)
@@ -51,12 +52,11 @@ export function MatchPage() {
       <section className="mh">
         <div className="wrap">
           <button className="back" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/games'))}>
-            <IconArrowLeft size={18} /> Back
-          </button>
+            <IconArrowLeft size={18} />{' '}{t`Back`}</button>
 
           <div className="mh-arch">
             <p className="eyebrow mh-eyebrow">
-              <SportIcon sport={match.sport} size={15} /> {league.name} · {match.stage}
+              <SportIcon sport={match.sport} size={15} /> {league.name} · {tServer(match.stage)}
             </p>
 
             {hasSides ? (
@@ -70,7 +70,7 @@ export function MatchPage() {
                       {live.score[1]}
                     </p>
                   ) : (
-                    <p className="mh-vs">vs</p>
+                    <p className="mh-vs">{t`vs`}</p>
                   )}
                   <StatusPill match={match} />
                 </div>
@@ -86,9 +86,7 @@ export function MatchPage() {
             {hasSides && <h1 className="sr-only">{matchTitle(match)}</h1>}
 
             {status !== 'finished' && (
-              <Link to={`/?g=${match.id}`} className="btn btn-beer btn-block mh-find">
-                Find me a bar
-              </Link>
+              <Link to={`/?g=${match.id}`} className="btn btn-beer btn-block mh-find">{t`Find me a bar`}</Link>
             )}
 
             {status === 'upcoming' && <BigCountdown match={match} />}
@@ -99,10 +97,9 @@ export function MatchPage() {
                 <span className="muted">
                   {going > 0 ? (
                     <>
-                      <b>{going}</b> {going === 1 ? 'fan has' : 'fans have'} said they’re going
-                    </>
+                      <b>{going}</b>{' '}{t`${going === 1 ? t`fan has` : t`fans have`} said they’re going`}</>
                   ) : (
-                    'Be the first to say you’re going'
+                    t`Be the first to say you’re going`
                   )}
                 </span>
               </div>
@@ -110,7 +107,7 @@ export function MatchPage() {
 
             <ul className="mh-facts">
               <li>
-                <span className="fact-k">Starts</span>
+                <span className="fact-k">{t`Starts`}</span>
                 <span className="fact-v">
                   {relativeDay(match.start, now)} · {fmtTime(match.start)}
                 </span>
@@ -118,17 +115,15 @@ export function MatchPage() {
               {match.broadcast && (
                 <li>
                   <span className="fact-k">
-                    <IconTv size={14} /> On TV
-                  </span>
+                    <IconTv size={14} />{' '}{t`On TV`}</span>
                   <span className="fact-v">{match.broadcast}</span>
                 </li>
               )}
               {!REAL && <li>
                 <span className="fact-k">
-                  <IconUsers size={14} /> Expected
-                </span>
-                <span className="fact-v" title="Demo estimate across all listed bars">
-                  ~{showings.reduce((n, s) => n + s.fans, 0).toLocaleString('en-GB')}
+                  <IconUsers size={14} />{' '}{t`Expected`}</span>
+                <span className="fact-v" title={t`Demo estimate across all listed bars`}>
+                  ~{showings.reduce((n, s) => n + s.fans, 0).toLocaleString(LOCALE)}
                 </span>
               </li>}
             </ul>
@@ -140,15 +135,14 @@ export function MatchPage() {
         <div className="wrap">
           <header className="sect-head">
             <div>
-              <p className="eyebrow">Where to watch · {getCity(prefs.city).name}</p>
+              <p className="eyebrow">{t`Where to watch · ${getCity(prefs.city).name}`}</p>
               <h2 className="h2">
-                {local.length ? `${local.length} ${local.length === 1 ? 'bar' : 'bars'} ${local.some((r) => r.broadcast!.proof.pct >= 60) || !REAL ? 'showing it' : 'might show it'}` : 'No bar has confirmed it yet'}
+                {local.length ? `${LANG === 'he' && local.length === 1 ? '' : `${local.length} `}${local.length === 1 ? t`bar` : t`bars`} ${local.some((r) => r.broadcast!.proof.pct >= 60) || !REAL ? t`showing it` : t`might show it`}` : t`No bar has confirmed it yet`}
               </h2>
             </div>
             {local.length > 0 && (
               <Link to={`/map?match=${match.id}&view=map`} className="btn btn-primary btn-sm">
-                <IconPin size={16} /> Open the map
-              </Link>
+                <IconPin size={16} />{' '}{t`Open the map`}</Link>
             )}
           </header>
           {local.length ? (
@@ -160,22 +154,16 @@ export function MatchPage() {
               </div>
               {local.length > 3 && (
                 <p>
-                  <Link to={`/map?match=${match.id}`} className="see-all">
-                    See all {local.length} bars in {getCity(prefs.city).name} →
-                  </Link>
+                  <Link to={`/map?match=${match.id}`} className="see-all">{t`See all ${local.length} bars in ${getCity(prefs.city).name} →`}</Link>
                 </p>
               )}
             </>
           ) : (
-            <p className="muted">Be the one who finds it. Ask a bar below, or call them.</p>
+            <p className="muted">{t`Be the one who finds it. Ask a bar below, or call them.`}</p>
           )}
           <div className="match-extras">
-            <Link to={`/crew?m=${match.id}&c=${prefs.city}`} className="btn btn-ghost">
-              Meet in the middle
-            </Link>
-            <Link to={`/roar/${match.id}`} className="btn btn-ghost">
-              Start a Roar
-            </Link>
+            <Link to={`/crew?m=${match.id}&c=${prefs.city}`} className="btn btn-ghost">{t`Meet in the middle`}</Link>
+            <Link to={`/roar/${match.id}`} className="btn btn-ghost">{t`Start a Roar`}</Link>
           </div>
         </div>
       </section>
@@ -185,11 +173,10 @@ export function MatchPage() {
       {!REAL && showings.length > 0 && <section className="band">
         <div className="wrap where">
           <div>
-            <p className="eyebrow">Around the world</p>
-            <h2 className="h2">
-              {showings.reduce((n, s) => n + s.venues, 0)} bars, <em>{showings.length} cities.</em>
+            <p className="eyebrow">{t`Around the world`}</p>
+            <h2 className="h2">{t`${showings.reduce((n, s) => n + s.venues, 0)} bars,`}{' '}<em>{t`${showings.length} cities.`}</em>
             </h2>
-            <p className="muted">Travelling? Pick a city to see its bars on the map.</p>
+            <p className="muted">{t`Travelling? Pick a city to see its bars on the map.`}</p>
           </div>
           <ul className="cities">
             {showings.map((s, i) => {
@@ -205,11 +192,10 @@ export function MatchPage() {
                     <div className="city-row-top">
                       <span className="city-name">
                         <IconPin size={15} /> {c.name}
-                        {mine && <span className="badge">Your city</span>}
+                        {mine && <span className="badge">{t`Your city`}</span>}
                       </span>
                       <span className="city-stat">
-                        <b>{s.venues}</b> bars · ~<b>{s.fans}</b> expected{s.confirmed ? ` · ${s.confirmed} confirmed` : ''}
-                      </span>
+                        <b>{s.venues}</b>{' '}{t`bars · ~`}<b>{s.fans}</b>{' '}{t`expected${s.confirmed ? t` · ${s.confirmed} confirmed` : ''}`}</span>
                     </div>
                     <div className="meter" aria-hidden="true">
                       <span style={{ width: `${Math.max(6, (s.fans / maxFans) * 100)}%` }} />
@@ -225,16 +211,14 @@ export function MatchPage() {
       {more.length > 0 && (
         <section className="band">
           <div className="wrap">
-            <p className="eyebrow">More from {league.name}</p>
+            <p className="eyebrow">{t`More from ${league.name}`}</p>
             <div className="grid-cards">
               {more.map((m, i) => (
                 <MatchCard key={m.id} match={m} index={i} />
               ))}
             </div>
             <p>
-              <Link to={`/games?league=${league.id}`} className="see-all">
-                Full {league.name} schedule →
-              </Link>
+              <Link to={`/games?league=${league.id}`} className="see-all">{t`Full ${league.name} schedule →`}</Link>
             </p>
           </div>
         </section>
@@ -249,11 +233,11 @@ function Side({ team, label }: { team?: Team; label: string }) {
   return (
     <div className="mh-side">
       {team ? <Crest team={team} size={76} /> : <Monogram label={label} size={68} />}
-      <p className="mh-name">{team?.name ?? (label === 'TBD' ? 'To be decided' : label)}</p>
+      <p className="mh-name">{team?.name ?? (label === 'TBD' ? t`To be decided` : label)}</p>
       {team && (
         <button className={`follow${fav ? ' on' : ''}`} onClick={() => prefs.toggleTeam(team.id)} aria-pressed={fav}>
           <IconStar size={14} filled={fav} />
-          {fav ? 'Following' : 'Follow'}
+          {fav ? t`Following` : t`Follow`}
         </button>
       )}
     </div>

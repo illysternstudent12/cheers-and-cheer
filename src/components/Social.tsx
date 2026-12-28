@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
 import { refreshLive, useLive } from '../state/live'
 import { useSession } from '../state/session'
+import { t, tServer } from '../lib/i18n'
 import { IconHeart } from './Icons'
 
 /* ------------------------------- toasts ------------------------------- */
@@ -42,7 +43,7 @@ export function Toasts() {
 }
 
 export function errText(e: unknown): string {
-  return e instanceof ApiError ? e.message : 'Something went wrong. Try again.'
+  return e instanceof ApiError ? tServer(e.message) : t`Something went wrong. Try again.`
 }
 
 /* ----------------------------- auth gate ------------------------------ */
@@ -75,12 +76,12 @@ export function GoingButton({ matchId, venueId, venueName, compact = false }: { 
       setBusy(true)
       try {
         if (here) {
-          if (booked) return toast('You have a table booked for this game — cancel the booking to change plans.', 'err')
+          if (booked) return toast(t`You have a table booked for this game — cancel the booking to change plans.`, 'err')
           await api('DELETE', `/going/${matchId}`)
-          toast('Removed from your games')
+          toast(t`Removed from your games`)
         } else {
           await api('POST', '/going', { matchId, venueId })
-          toast(venueId ? `You’re going — see you at ${venueName ?? 'the bar'}!` : 'You’re going! Pick a bar to meet other fans.')
+          toast(venueId ? t`You’re going — see you at ${venueName ?? t`the bar`}!` : t`You’re going! Pick a bar to meet other fans.`)
         }
         await refreshLive()
       } catch (e) {
@@ -88,7 +89,7 @@ export function GoingButton({ matchId, venueId, venueName, compact = false }: { 
       } finally {
         setBusy(false)
       }
-    }, 'Sign in to tell fans you’re going')
+    }, t`Sign in to tell fans you’re going`)
 
   const switching = !!mine && !!venueId && mine.venueId !== venueId
   return (
@@ -96,7 +97,7 @@ export function GoingButton({ matchId, venueId, venueName, compact = false }: { 
       <span className="going-check" aria-hidden="true">
         {here ? '✓' : '+'}
       </span>
-      {here ? 'I’m going' : switching ? 'Go here instead' : 'I’m going'}
+      {here ? t`I’m going` : switching ? t`Go here instead` : t`I’m going`}
     </button>
   )
 }
@@ -112,18 +113,18 @@ export function FavVenueButton({ venueId, name }: { venueId: string; name: strin
     <button
       className={`favbtn${on ? ' on' : ''}${pop ? ' pop' : ''}`}
       aria-pressed={on}
-      aria-label={on ? `Remove ${name} from favourites` : `Save ${name} to favourites`}
+      aria-label={on ? t`Remove ${name} from favourites` : t`Save ${name} to favourites`}
       onClick={() =>
         authed(async () => {
           try {
             await api(on ? 'DELETE' : 'POST', `/favorites/${venueId}`)
             setPop(!on)
             await refreshLive()
-            toast(on ? 'Removed from favourites' : `${name} saved to favourites`)
+            toast(on ? t`Removed from favourites` : t`${name} saved to favourites`)
           } catch (e) {
             toast(errText(e), 'err')
           }
-        }, 'Sign in to save favourite bars')
+        }, t`Sign in to save favourite bars`)
       }
       onAnimationEnd={() => setPop(false)}
     >
@@ -145,7 +146,7 @@ export function QR({ value, size = 180 }: { value: string; size?: number }) {
       alive = false
     }
   }, [value])
-  return <div className="qr" style={{ width: size, height: size }} role="img" aria-label="Check-in QR code" dangerouslySetInnerHTML={{ __html: svg }} />
+  return <div className="qr" style={{ width: size, height: size }} role="img" aria-label={t`Check-in QR code`} dangerouslySetInnerHTML={{ __html: svg }} />
 }
 
 /* ------------------------------ sharing ------------------------------- */
@@ -161,7 +162,7 @@ export async function shareLink(url: string, title: string) {
   }
   try {
     await navigator.clipboard.writeText(url)
-    toast('Link copied — paste it anywhere to invite friends')
+    toast(t`Link copied — paste it anywhere to invite friends`)
   } catch {
     toast(url)
   }

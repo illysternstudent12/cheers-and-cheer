@@ -221,19 +221,23 @@
 /* ============ booking · enamel pill body with a brass stub =========== */
 .btn-book {
   --stub: 52px;
+  --side: right;
   justify-content: center;
   min-height: 52px;
-  padding: 0 calc(var(--stub) + 18px) 0 30px;
-  border-radius: 999px 10px 10px 999px;
+  padding-block: 0;
+  padding-inline: 30px calc(var(--stub) + 18px);
+  border-radius: 999px;
+  border-start-end-radius: 10px;
+  border-end-end-radius: 10px;
   font-size: 17px;
   letter-spacing: 0.15em;
   color: #f6ead4;
   text-shadow: 0 1px 0 rgba(40, 6, 12, 0.5);
   background:
     /* perforation at the seam */
-    linear-gradient(180deg, rgba(246, 234, 212, 0.75) 50%, transparent 0) right var(--stub) top 6px / 1px 6px repeat-y,
+    linear-gradient(180deg, rgba(246, 234, 212, 0.75) 50%, transparent 0) var(--side) var(--stub) top 6px / 1px 6px repeat-y,
     /* the brass stub */
-    linear-gradient(180deg, #e4c57f, #c9a45c 60%, #b38f49) right / var(--stub) 100% no-repeat,
+    linear-gradient(180deg, #e4c57f, #c9a45c 60%, #b38f49) var(--side) / var(--stub) 100% no-repeat,
     var(--enamel);
   box-shadow:
     var(--gloss),
@@ -242,14 +246,17 @@
 }
 .btn-book::before {
   /* inner rule around the body only */
-  inset: 3px calc(var(--stub) + 4px) 3px 3px;
-  border-radius: 999px 4px 4px 999px;
+  inset-block: 3px;
+  inset-inline: 3px calc(var(--stub) + 4px);
+  border-radius: 999px;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
   border-color: rgba(226, 192, 122, 0.45);
 }
 .btn-book::after {
   content: '';
   position: absolute;
-  right: calc(var(--stub) / 2 - 9px);
+  inset-inline-end: calc(var(--stub) / 2 - 9px);
   top: 50%;
   width: 18px;
   height: 18px;
@@ -262,8 +269,8 @@
 .btn-book:hover:not(:disabled) {
   color: #fff6e6;
   background:
-    linear-gradient(180deg, rgba(246, 234, 212, 0.9) 50%, transparent 0) right var(--stub) top 6px / 1px 6px repeat-y,
-    linear-gradient(180deg, #efd28f, #d6b46b 60%, #bf9a52) right / var(--stub) 100% no-repeat,
+    linear-gradient(180deg, rgba(246, 234, 212, 0.9) 50%, transparent 0) var(--side) var(--stub) top 6px / 1px 6px repeat-y,
+    linear-gradient(180deg, #efd28f, #d6b46b 60%, #bf9a52) var(--side) / var(--stub) 100% no-repeat,
     var(--enamel-hi);
   box-shadow:
     var(--gloss),
@@ -282,8 +289,8 @@
   color: var(--wine);
   text-shadow: none;
   background:
-    linear-gradient(180deg, rgba(246, 234, 212, 0.75) 50%, transparent 0) right var(--stub) top 6px / 1px 6px repeat-y,
-    linear-gradient(180deg, #8d2734, #6a1a25) right / var(--stub) 100% no-repeat,
+    linear-gradient(180deg, rgba(246, 234, 212, 0.75) 50%, transparent 0) var(--side) var(--stub) top 6px / 1px 6px repeat-y,
+    linear-gradient(180deg, #8d2734, #6a1a25) var(--side) / var(--stub) 100% no-repeat,
     var(--enamel-cream);
 }
 .btn-book-held::before {
@@ -295,8 +302,8 @@
 .btn-book-held:hover:not(:disabled) {
   color: var(--wine-hi);
   background:
-    linear-gradient(180deg, rgba(246, 234, 212, 0.9) 50%, transparent 0) right var(--stub) top 6px / 1px 6px repeat-y,
-    linear-gradient(180deg, #9c2d3b, #761e2a) right / var(--stub) 100% no-repeat,
+    linear-gradient(180deg, rgba(246, 234, 212, 0.9) 50%, transparent 0) var(--side) var(--stub) top 6px / 1px 6px repeat-y,
+    linear-gradient(180deg, #9c2d3b, #761e2a) var(--side) / var(--stub) 100% no-repeat,
     var(--enamel-cream);
 }
 .btn-book-held:hover:not(:disabled)::before {
@@ -306,7 +313,7 @@
   --stub: 44px;
   min-height: 44px;
   font-size: 15px;
-  padding-left: 24px;
+  padding-inline-start: 24px;
 }
 
 /* ============== chips · dark labels, cream enamel when on ============ */

@@ -19,6 +19,7 @@ import { directionsTo, distanceKm, fmtKm, type LatLng } from '../lib/venues'
 import { refreshLive, useBroadcasts, useLive, withLeads } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { useSession } from '../state/session'
+import { t } from '../lib/i18n'
 import type { CityId, Match } from '../types'
 
 /*
@@ -29,10 +30,10 @@ import type { CityId, Match } from '../types'
  */
 
 const GROUPS = [
-  { n: 1, label: 'Just me' },
-  { n: 2, label: 'Two' },
-  { n: 4, label: 'Three or four' },
-  { n: 6, label: 'Five or more' },
+  { n: 1, label: t`Just me` },
+  { n: 2, label: t`Two` },
+  { n: 4, label: t`Three or four` },
+  { n: 6, label: t`Five or more` },
 ]
 const DAY = 86_400_000
 /** Cities with this many areas get asked which one; elsewhere every bar is close enough. */
@@ -73,7 +74,7 @@ export function FindPage() {
   if (m && n) return <Where m={m} n={n} city={city} onPick={set} />
   if (m)
     return (
-      <Question step={3} title="How many of you?" back sub={<GameLine m={m} />}>
+      <Question step={3} title={t`How many of you?`} back sub={<GameLine m={m} />}>
         <div className="picks picks-2">
           {GROUPS.map((g) => (
             <button key={g.n} className="pickbtn pickbtn-tall" onClick={() => set({ n: String(g.n) })}>
@@ -96,7 +97,7 @@ export function FindPage() {
     return <Games key={`${sport}${q}`} games={games} q={q} onPick={(id) => set({ g: id })} onAsk={say} />
   }
   return (
-    <Question step={1} title="What sport do you want to watch?">
+    <Question step={1} title={t`What sport do you want to watch?`}>
       <TheyPutItOn />
       <div className="picks picks-2">
         {SPORTS.map((s) => (
@@ -107,10 +108,10 @@ export function FindPage() {
         ))}
         <button className="pickbtn pickbtn-tall pickbtn-any" onClick={() => set({ s: 'any' })}>
           <IconSpark size={44} />
-          <b>Any big game</b>
+          <b>{t`Any big game`}</b>
         </button>
       </div>
-      <AskBar onAsk={say} placeholder="Or name a team" />
+      <AskBar onAsk={say} placeholder={t`Or name a team`} />
     </Question>
   )
 }
@@ -123,7 +124,7 @@ function Games({ games, q, onPick, onAsk }: { games: Match[]; q: string | null; 
   const pages = Math.ceil(games.length / size)
   const shown = games.slice(page * size, page * size + size)
   return (
-    <Question step={2} title={games.length ? 'Which game?' : 'No game found'} back sub={games.length ? undefined : q ? `Nothing coming up for “${q}”. Try another team.` : 'Nothing coming up. Try another sport.'}>
+    <Question step={2} title={games.length ? t`Which game?` : t`No game found`} back sub={games.length ? undefined : q ? `Nothing coming up for “${q}”. Try another team.` : 'Nothing coming up. Try another sport.'}>
       {games.length > 0 && (
         <div className="picks picks-1" key={page}>
           {shown.map((g) => (
@@ -135,11 +136,11 @@ function Games({ games, q, onPick, onAsk }: { games: Match[]; q: string | null; 
         </div>
       )}
       {typing || !games.length ? (
-        <AskBar onAsk={onAsk} placeholder="Team name" autoFocus={typing} />
+        <AskBar onAsk={onAsk} placeholder={t`Team name`} autoFocus={typing} />
       ) : (
         <div className="find-more">
-          {pages > 1 && <button onClick={() => setPage((page + 1) % pages)}>{page + 1 < pages ? 'More games' : 'Back to the first'}</button>}
-          <button onClick={() => setTyping(true)}>Name a team</button>
+          {pages > 1 && <button onClick={() => setPage((page + 1) % pages)}>{page + 1 < pages ? t`More games` : t`Back to the first`}</button>}
+          <button onClick={() => setTyping(true)}>{t`Name a team`}</button>
         </div>
       )}
     </Question>
@@ -161,11 +162,11 @@ function Question({ step, title, sub, back, children }: { step: number; title: s
       <div className="wrap find-in" key={step}>
         <div className="find-top">
           {back && (
-            <button className="find-back" onClick={() => (window.history.state?.idx > 0 ? nav(-1) : nav('/'))} aria-label="Back to the last question">
+            <button className="find-back" onClick={() => (window.history.state?.idx > 0 ? nav(-1) : nav('/'))} aria-label={t`Back to the last question`}>
               <IconArrowLeft size={22} />
             </button>
           )}
-          <ol className="find-steps" aria-label={`Question ${step} of 4`}>
+          <ol className="find-steps" aria-label={t`Question ${step} of 4`}>
             {[1, 2, 3, 4].map((s) => (
               <li key={s} className={s <= step ? 'on' : ''} />
             ))}
@@ -192,49 +193,48 @@ function Where({ m, n, city, onPick }: { m: Match; n: number; city?: CityId; onP
   const found = (here: LatLng) => {
     const near = CITIES.map((c) => ({ c, km: Math.min(...VENUES.filter((v) => v.city === c.id).map((v) => distanceKm(here, v))) })).sort((a, b) => a.km - b.km)[0]
     setFinding(false)
-    if (!near || near.km > 25) return toast('We don’t know a bar near you yet. Pick a city.', 'err')
+    if (!near || near.km > 25) return toast(t`We don’t know a bar near you yet. Pick a city.`, 'err')
     prefs.setHere(here)
     prefs.setCity(near.c.id)
     onPick({ c: near.c.id, from: 'me' })
   }
   const near = () => {
     if (prefs.here) return found(prefs.here)
-    if (!('geolocation' in navigator)) return toast('This phone can’t share its location. Pick a city.', 'err')
+    if (!('geolocation' in navigator)) return toast(t`This phone can’t share its location. Pick a city.`, 'err')
     setFinding(true)
     navigator.geolocation.getCurrentPosition(
       (p) => found({ lat: p.coords.latitude, lng: p.coords.longitude }),
       () => {
         setFinding(false)
-        toast('We couldn’t find you. Pick a city.', 'err')
+        toast(t`We couldn’t find you. Pick a city.`, 'err')
       },
       { enableHighAccuracy: false, timeout: 8000 },
     )
   }
   if (city)
     return (
-      <Question step={4} title={`Where in ${getCity(city).name}?`} back>
+      <Question step={4} title={t`Where in ${getCity(city).name}?`} back>
         <button className="pickbtn pickbtn-near" onClick={() => onPick({ from: 'any' })}>
-          <b>Anywhere</b>
+          <b>{t`Anywhere`}</b>
         </button>
         <div className="picks picks-area">
           {areasOf(city).map((a) => (
             <button key={a.id} className="pickbtn pickbtn-small" onClick={() => onPick({ from: a.id })}>
-              {a.name}
+              {t(a.name)}
             </button>
           ))}
         </div>
         {n > 1 && (
           <Link to={`/crew?m=${m.id}&c=${city}`} className="find-alt">
-            <IconUsers size={18} /> We’re coming from different places
-          </Link>
+            <IconUsers size={18} />{' '}{t`We’re coming from different places`}</Link>
         )}
       </Question>
     )
   return (
-    <Question step={4} title="Where are you?" back>
+    <Question step={4} title={t`Where are you?`} back>
       <button className="pickbtn pickbtn-near" onClick={near} disabled={finding}>
         <IconPin size={22} />
-        <b>{finding ? 'Finding you…' : 'Bars near me'}</b>
+        <b>{finding ? t`Finding you…` : t`Bars near me`}</b>
       </button>
       <div className="picks picks-area">
         {CITIES.map((c) => (
@@ -293,7 +293,7 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
       setBusy(false)
     }
   }
-  const saidYes = () => post('/tips', {}, 'Great. Other fans can see it now.')
+  const saidYes = () => post('/tips', {}, t`Great. Other fans can see it now.`)
   // Back from "what do we call you?": finish what they had already tapped.
   const pending = params.get('yes') === '1'
   useEffect(() => {
@@ -308,14 +308,10 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
     return (
       <section className="found">
         <div className="wrap found-in">
-          <h1>No bar yet</h1>
-          <p className="found-why">Nobody in {getCity(city).name} has said they’ll show {matchTitle(m)}. Ask one to put it on.</p>
-          <Link className="btn btn-beer btn-block" to={`/match/${m.id}#put-it-on`}>
-            Ask a bar
-          </Link>
-          <button className="btn btn-ghost btn-block" onClick={() => nav('/')}>
-            Pick another game
-          </button>
+          <h1>{t`No bar yet`}</h1>
+          <p className="found-why">{t`Nobody in ${getCity(city).name} has said they’ll show ${matchTitle(m)}. Ask one to put it on.`}</p>
+          <Link className="btn btn-beer btn-block" to={`/match/${m.id}#put-it-on`}>{t`Ask a bar`}</Link>
+          <button className="btn btn-ghost btn-block" onClick={() => nav('/')}>{t`Pick another game`}</button>
         </div>
       </section>
     )
@@ -329,67 +325,51 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
     <section className="found">
       <div className="wrap found-in" key={v.id}>
         <button className="found-game" onClick={() => nav('/')}>
-          <GameLine m={m} /> <span>Start over</span>
+          <GameLine m={m} /> <span>{t`Start over`}</span>
         </button>
         <div className="found-bar">
           <ProofPint b={b} size={132} />
           <div>
-            <p className="found-lead">{asking ? 'You’re calling' : b.lead ? 'Best bar to ask' : 'Go to'}</p>
+            <p className="found-lead">{asking ? t`You’re calling` : b.lead ? t`Best bar to ask` : t`Go to`}</p>
             <h1>
               <Link to={`/venue/${v.id}?match=${m.id}`}>{v.name}</Link>
             </h1>
             <p className="found-where">
-              {area?.name === v.area ? `Right in ${v.area}` : area || me ? `${v.area}, ${fmtKm(km)} from ${area ? area.name : 'you'}` : `${v.area}, ${getCity(city).name}`}
+              {area?.name === v.area ? t`Right in ${t(v.area)}` : area || me ? t`${t(v.area)}, ${fmtKm(km)} from ${area ? t(area.name) : t`you`}` : `${t(v.area)}, ${getCity(city).name}`}
             </p>
           </div>
         </div>
         {asking ? (
           <>
-            <p className="found-why">Did they say they’ll show it?</p>
+            <p className="found-why">{t`Did they say they’ll show it?`}</p>
             <div className="found-two">
-              <button className="btn btn-beer" disabled={busy} onClick={() => authed(saidYes, 'Tell us your name, so fans know who checked', `bar=${v.id}&yes=1`)}>
-                Yes
-              </button>
-              <button className="btn btn-ghost" onClick={() => (next ? show(next.venue.id) : nav(`/match/${m.id}#put-it-on`))}>
-                No, next bar
-              </button>
+              <button className="btn btn-beer" disabled={busy} onClick={() => authed(saidYes, t`Tell us your name, so fans know who checked`, `bar=${v.id}&yes=1`)}>{t`Yes`}</button>
+              <button className="btn btn-ghost" onClick={() => (next ? show(next.venue.id) : nav(`/match/${m.id}#put-it-on`))}>{t`No, next bar`}</button>
             </div>
-            <button className="found-link" onClick={() => setCalled('')}>
-              Nobody answered
-            </button>
+            <button className="found-link" onClick={() => setCalled('')}>{t`Nobody answered`}</button>
           </>
         ) : (
           <>
             <p className="found-why">
-              {b.lead ? (tel ? 'It shows sport, but nobody has checked this game yet. One call settles it.' : 'It shows sport, but nobody has checked this game yet.') : tipped && b.listing === 'tip' ? 'You checked, and they said yes. See you there.' : `${proofLine(b)}.`}
+              {b.lead ? (tel ? t`It shows sport, but nobody has checked this game yet. One call settles it.` : t`It shows sport, but nobody has checked this game yet.`) : tipped && b.listing === 'tip' ? t`You checked, and they said yes. See you there.` : `${proofLine(b)}.`}
             </p>
             {!b.lead && <DealStrip m={m} v={v} intent={`bar=${v.id}`} />}
             {room ? (
-              <Link className="btn btn-beer btn-block" to={`/venue/${v.id}?match=${m.id}&book=1`}>
-                Reserve a table for {n}
-              </Link>
+              <Link className="btn btn-beer btn-block" to={`/venue/${v.id}?match=${m.id}&book=1`}>{t`Reserve a table for ${n}`}</Link>
             ) : tel ? (
               <a className="btn btn-beer btn-block" href={tel} onClick={() => (show(v.id), setCalled(v.id))}>
-                {b.lead ? 'Call and ask' : 'Call to save a table'}
+                {b.lead ? t`Call and ask` : t`Call to save a table`}
               </a>
             ) : b.lead ? (
-              <button className="btn btn-beer btn-block" disabled={busy} onClick={() => authed(() => post('/requests', { guests: n }, `${v.name} will see you asked`), 'Tell us your name to ask a bar', `bar=${v.id}`)}>
-                Ask them to put it on
-              </button>
+              <button className="btn btn-beer btn-block" disabled={busy} onClick={() => authed(() => post('/requests', { guests: n }, `${v.name} will see you asked`), t`Tell us your name to ask a bar`, `bar=${v.id}`)}>{t`Ask them to put it on`}</button>
             ) : (
-              <a className="btn btn-beer btn-block" href={directionsTo(v)} target="_blank" rel="noreferrer">
-                Get directions
-              </a>
+              <a className="btn btn-beer btn-block" href={directionsTo(v)} target="_blank" rel="noreferrer">{t`Get directions`}</a>
             )}
             <div className="found-two">
               {next ? (
-                <button className="btn btn-ghost" onClick={() => show(next.venue.id)}>
-                  Another bar
-                </button>
+                <button className="btn btn-ghost" onClick={() => show(next.venue.id)}>{t`Another bar`}</button>
               ) : (
-                <Link className="btn btn-ghost" to={`/map?match=${m.id}`}>
-                  All bars
-                </Link>
+                <Link className="btn btn-ghost" to={`/map?match=${m.id}`}>{t`All bars`}</Link>
               )}
               <WhatsAppButton m={m} v={v} intent={`bar=${v.id}`} />
             </div>
@@ -404,7 +384,7 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
 
 function When({ m }: { m: Match }) {
   const now = useMinute()
-  return <>{statusOf(m, now) === 'live' ? 'On now' : `${relativeDay(m.start, now)} at ${fmtTime(m.start)}`}</>
+  return <>{statusOf(m, now) === 'live' ? t`On now` : t`${relativeDay(m.start, now)} at ${fmtTime(m.start)}`}</>
 }
 function GameLine({ m }: { m: Match }) {
   return (

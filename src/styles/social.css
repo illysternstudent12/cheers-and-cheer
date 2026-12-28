@@ -709,8 +709,8 @@
 .ticket-tear::after {
   content: '';
   position: absolute;
-  left: 24px;
-  right: 24px;
+  inset-inline-start: 24px;
+  inset-inline-end: 24px;
   top: 50%;
   border-top: 2px dashed var(--ivory-line);
 }
@@ -1069,7 +1069,7 @@
   padding: 14px 16px;
   border-radius: var(--r-md);
   background: var(--surface);
-  border-left: 0;
+  border-inline-start: 0;
   font-family: var(--font-display);
   font-style: italic;
   font-size: 20px;
@@ -1119,7 +1119,7 @@
   font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  margin-left: 6px;
+  margin-inline-start: 6px;
   color: var(--amber);
 }
 .inv-accepted {

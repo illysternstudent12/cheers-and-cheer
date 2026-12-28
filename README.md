@@ -157,3 +157,9 @@ each visitor gets a private copy of the demo database, saved in their own browse
 between visitors, and the copy resets after 12 hours because the schedule is relative to "now". The
 footer says so on that site. Off localhost the map uses darkened OpenStreetMap tiles, since Stadia's
 keyless tiles only work on localhost.
+
+## Hebrew
+
+The app opens in Hebrew on a phone set to Hebrew, and the עב / EN button in the header switches it.
+Text is written in English in the code (``t`Which game?` ``) and translated in `src/lib/he.ts`, keyed by the English. A text
+without a translation shows in English. Team, league, city and street names are in the same file; bar names stay as they are.

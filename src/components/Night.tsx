@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api, type Coupon, type GuessBoard, type Party } from '../api/client'
 import { getTeam } from '../data/demo'
 import { t } from '../lib/i18n'
-import { matchTitle, statusOf } from '../lib/match'
+import { matchTitle, statusOf, scoreText } from '../lib/match'
 import { siteUrl } from '../lib/origin'
 import { MAX_SCORE, canGuess, usualScore } from '../lib/predict'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
@@ -146,8 +146,8 @@ export function GuessButton({ m, v }: { m: Match; v: Venue }) {
   return (
     <>
       <button className="deal deal-guess" onClick={() => setOpen(true)}>
-        <span className="guess-n" aria-hidden="true" dir="ltr">
-          {mine ? `${mine.home}:${mine.away}` : '?:?'}
+        <span className="guess-n" aria-hidden="true">
+          {mine ? scoreText(mine.home, mine.away) : '?:?'}
         </span>
         <span>
           <b>{before ? (mine ? t`Your guess is in` : t`Guess the score`) : t`Who guessed it?`}</b>
@@ -188,7 +188,7 @@ function GuessSheet({ m, v, mine, onClose }: { m: Match; v: Venue; mine?: { home
   const teams = [getTeam(m.home)!, getTeam(m.away)!]
   const others = board?.guesses.filter((g) => !g.me).map((g) => g.name) ?? []
   return (
-    <Sheet open onClose={onClose} title={before ? t`Guess the score` : board?.score ? t`Final score ${board.score[0]}:${board.score[1]}` : t`The guesses`}>
+    <Sheet open onClose={onClose} title={before ? t`Guess the score` : board?.score ? t`Final score ${scoreText(board.score[0], board.score[1])}` : t`The guesses`}>
       {before ? (
         <>
           <div className="guess">
@@ -221,9 +221,7 @@ function GuessSheet({ m, v, mine, onClose }: { m: Match; v: Venue; mine?: { home
                 {g.me ? t`You` : g.name}
                 {g.won && <small>{t`Best guess`}</small>}
               </span>
-              <b dir="ltr">
-                {g.home}:{g.away}
-              </b>
+              <b>{scoreText(g.home ?? '?', g.away ?? '?')}</b>
             </li>
           ))}
         </ul>

@@ -5,6 +5,7 @@ import { matchTitle } from '../lib/match'
 import { suggest } from '../lib/search'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { Crest } from './Crest'
+import { LANG, t } from '../lib/i18n'
 import { IconPin, IconSearch, IconX, SportIcon } from './Icons'
 
 interface Item {
@@ -71,7 +72,7 @@ export function SearchBox({ size = 'compact', value, onChange, placeholder, auto
         key: 's' + sp.id,
         group: 'Sports',
         label: sp.name,
-        sub: 'All ' + sp.noun,
+        sub: LANG === 'he' ? t`All games` : 'All ' + sp.noun,
         to: `/games?sport=${sp.id}`,
         icon: <SportIcon sport={sp.id} size={18} />,
       })
@@ -141,7 +142,7 @@ export function SearchBox({ size = 'compact', value, onChange, placeholder, auto
           type="search"
           value={q}
           autoFocus={autoFocus}
-          placeholder={placeholder ?? 'Search a team, league, match or city'}
+          placeholder={placeholder ?? t`Search a team, league, match or city`}
           onChange={(e) => {
             setQ(e.target.value)
             setOpen(true)
@@ -155,13 +156,13 @@ export function SearchBox({ size = 'compact', value, onChange, placeholder, auto
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-          aria-label="Search games"
+          aria-label={t`Search games`}
         />
         {q && (
           <button
             type="button"
             className="search-clear"
-            aria-label="Clear search"
+            aria-label={t`Clear search`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               setQ('')
@@ -172,18 +173,14 @@ export function SearchBox({ size = 'compact', value, onChange, placeholder, auto
           </button>
         )}
         {size === 'hero' && (
-          <button type="submit" className="btn btn-primary search-go">
-            Find the game
-          </button>
+          <button type="submit" className="btn btn-primary search-go">{t`Find the game`}</button>
         )}
       </form>
 
       {showList && (
         <div className="search-pop" id={listId} role="listbox">
           {items.length === 0 ? (
-            <p className="search-empty">
-              No match for “{q}”. Try a team (“Maccabi”), a league (“NBA”) or a city (“London”).
-            </p>
+            <p className="search-empty">{t`No match for “${q}”. Try a team (“Maccabi”), a league (“NBA”) or a city (“London”).`}</p>
           ) : (
             items.map((it, i) => {
               const header = it.group !== lastGroup ? it.group : ''
@@ -217,9 +214,7 @@ export function SearchBox({ size = 'compact', value, onChange, placeholder, auto
               className="search-all"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => go(`/games?q=${encodeURIComponent(q.trim())}`)}
-            >
-              See all results for “{q.trim()}”
-            </button>
+            >{t`See all results for “${q.trim()}”`}</button>
           )}
         </div>
       )}

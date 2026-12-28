@@ -1,8 +1,9 @@
-import { CITIES, LEAGUES, MATCHES, TEAMS, VENUES, getTeam, popularity } from '../data/demo'
+import { CITIES, LEAGUES, MATCHES, SPORTS, TEAMS, VENUES, getTeam, popularity } from '../data/demo'
 import type { LiveBroadcast } from '../state/live'
 import type { Atmosphere, CityId, Match, SportId, Venue } from '../types'
 import { distanceKm, type LatLng } from './geo'
 import { matchTitle, statusOf } from './match'
+import { LANG, t } from './i18n'
 import { dayDiff } from './time'
 
 /*
@@ -126,7 +127,7 @@ const VIBE: Record<Atmosphere, string[]> = {
   family: ['family', 'kids', 'children', 'משפחה', 'ילדים'],
   casual: ['chill', 'casual', 'relaxed', 'זורם'],
 }
-const VIBE_LABEL: Record<Atmosphere, string> = { lounge: 'a calm room', lively: 'a lively room', supporters: 'a supporters’ bar', family: 'family friendly', casual: 'a relaxed local' }
+const VIBE_LABEL: Record<Atmosphere, string> = { lounge: t`a calm room`, lively: t`a lively room`, supporters: t`a supporters’ bar`, family: t`family friendly`, casual: t`a relaxed local` }
 const SOUND = ['with sound', 'sound on', 'sound', 'commentary', 'volume', 'סאונד', 'קול', 'שומעים']
 const CHEAP = ['cheap', 'budget', 'not expensive', 'student', 'זול', 'בזול', 'לא יקר']
 const OUTDOOR = ['outside', 'outdoor', 'terrace', 'garden', 'open air', 'בחוץ', 'מרפסת', 'גינה']
@@ -208,7 +209,7 @@ export function parseWish(input: string, city: CityId): Wish {
   }
 
   // "in Haifa" is a place; "Maccabi Haifa" is a team.
-  for (const c of CITIES) if (!w.city && take(t, [`in ${c.name}`, ...(HE_CITIES[c.id] ?? []).map((x) => `ב${x}`)])) w.city = c.id
+  for (const c of CITIES) if (!w.city && take(t, [`in ${c.en ?? c.name}`, ...(HE_CITIES[c.id] ?? []).map((x) => `ב${x}`)])) w.city = c.id
 
   // Longest names win ("maccabi haifa" before "maccabi"), and one phrase can mean several teams.
   const phrases = new Map<string, string[]>()
@@ -273,58 +274,58 @@ export function judge(v: Venue, b: LiveBroadcast, w: Wish, origin: LatLng): Pick
   let score = b.proof.pct * 0.6 - km * (w.near && !w.area ? 14 : 4)
 
   if (b.proof.level === 'off') score -= 80
-  if (w.sound && b.lead) say(false, 'Ask them about the sound')
+  if (w.sound && b.lead) say(false, t`Ask them about the sound`)
   else if (w.sound) {
     score += b.sound ? 30 : -35
-    say(b.sound, b.sound ? 'Sound on for this game' : 'Muted: another game has the sound')
+    say(b.sound, b.sound ? t`Sound on for this game` : t`Muted: another game has the sound`)
   } else if (b.sound) score += 6
-  if (w.party && !b.bookable) say(false, `Call ahead for ${w.party}`)
+  if (w.party && !b.bookable) say(false, t`Call ahead for ${w.party}`)
   else if (w.party) {
     const need = Math.ceil(w.party / 4)
     const ok = b.tablesLeft >= need
     score += ok ? 12 : -45
-    say(ok, ok ? `Room for ${w.party}` : `No table left for ${w.party}`)
+    say(ok, ok ? t`Room for ${w.party}` : t`No table left for ${w.party}`)
   }
   if (w.area) {
     const ok = v.area === w.area
     score += ok ? 45 : 0
-    if (ok) say(true, `In ${w.area}`)
+    if (ok) say(true, t`In ${t(w.area)}`)
     else {
       const a = VENUES.find((x) => x.area === w.area && x.city === v.city)!
       const d = distanceKm(a, v)
       score += 25 - d * 14
-      say(d < 1, `${d.toFixed(1)} km from ${w.area}`)
+      say(d < 1, t`${d.toFixed(1)} km from ${t(w.area)}`)
     }
   }
   if (w.vibe && v.atmosphere) {
     const ok = v.atmosphere === w.vibe
     score += ok ? 24 : -4
-    say(ok, ok ? VIBE_LABEL[w.vibe].replace(/^./, (c) => c.toUpperCase()) : `Not ${VIBE_LABEL[w.vibe]}`)
+    say(ok, ok ? VIBE_LABEL[w.vibe].replace(/^./, (c) => c.toUpperCase()) : t`Not ${VIBE_LABEL[w.vibe]}`)
   }
   if (w.cheap && v.priceLevel) {
     const ok = v.priceLevel === 1
     score += ok ? 18 : v.priceLevel === 3 ? -20 : -4
-    say(ok, ok ? 'Budget prices' : v.priceLevel === 3 ? 'Premium prices' : 'Mid-range prices')
+    say(ok, ok ? t`Budget prices` : v.priceLevel === 3 ? t`Premium prices` : t`Mid-range prices`)
   }
   if (w.outdoor && v.terrace !== undefined) {
     score += v.terrace ? 20 : -12
-    say(v.terrace, v.terrace ? 'Outdoor seating' : 'Indoor only')
+    say(v.terrace, v.terrace ? t`Outdoor seating` : t`Indoor only`)
   }
   if (w.food && v.kitchen) {
     const ok = v.kitchen.toLowerCase().includes(w.food)
     score += ok ? 22 : -4
-    say(ok, ok ? v.kitchen : `No ${w.food} on the menu`)
+    say(ok, ok ? v.kitchen : t`No ${w.food} on the menu`)
   }
   const home = v.homeOf?.find((id) => w.teams.includes(id))
   if (home) {
     score += 16
-    say(true, `Home of ${getTeam(home)!.name} fans`)
+    say(true, t`Home of ${getTeam(home)!.name} fans`)
   }
-  if (b.watchParty && !home) say(true, 'Watch party')
+  if (b.watchParty && !home) say(true, t`Watch party`)
   return { venue: v, b, km, score, reasons }
 }
 
-const WHEN_LABEL: Record<When, string> = { now: 'on now', tonight: 'tonight', tomorrow: 'tomorrow', weekend: 'this weekend' }
+const WHEN_LABEL: Record<When, string> = { now: t`on now`, tonight: t`tonight`, tomorrow: t`tomorrow`, weekend: t`this weekend` }
 
 export function ask(input: string, ctx: { city: CityId; origin: LatLng; list: LiveBroadcast[]; now: number; favTeams: string[] }, matchId?: string): Answer {
   const wish = parseWish(input, ctx.city)
@@ -345,15 +346,15 @@ export function ask(input: string, ctx: { city: CityId; origin: LatLng; list: Li
   const heard = [
     ...(match && (w.teams.length || w.matches.length) ? [matchTitle(match)] : []),
     ...w.leagues.map((l) => LEAGUES.find((x) => x.id === l)!.short),
-    ...(w.sport ? [w.sport === 'american-football' ? 'American football' : w.sport] : []),
+    ...(w.sport ? [LANG === 'he' ? SPORTS.find((s) => s.id === w.sport)!.name : w.sport === 'american-football' ? 'American football' : w.sport] : []),
     ...(w.when ? [WHEN_LABEL[w.when]] : []),
-    ...(w.party ? [w.party === 1 ? 'just you' : `${w.party} people`] : []),
-    ...(w.sound ? ['sound on'] : []),
-    ...(w.city ? [`in ${CITIES.find((c) => c.id === w.city)!.name}`] : []),
-    ...(w.area ? [`near ${w.area}`] : w.near ? ['nearby'] : []),
+    ...(w.party ? [w.party === 1 ? t`just you` : t`${w.party} people`] : []),
+    ...(w.sound ? [t`sound on`] : []),
+    ...(w.city ? [t`in ${CITIES.find((c) => c.id === w.city)!.name}`] : []),
+    ...(w.area ? [t`near ${t(w.area)}`] : w.near ? [t`nearby`] : []),
     ...(w.vibe ? [VIBE_LABEL[w.vibe]] : []),
-    ...(w.cheap ? ['good price'] : []),
-    ...(w.outdoor ? ['outdoors'] : []),
+    ...(w.cheap ? [t`good price`] : []),
+    ...(w.outdoor ? [t`outdoors`] : []),
     ...(w.food ? [w.food] : []),
   ]
   return { wish, heard, match, otherDay: !!wish.when && !!top && !top.fits, others: ranked.filter((m) => m !== match).slice(0, 4), picks }

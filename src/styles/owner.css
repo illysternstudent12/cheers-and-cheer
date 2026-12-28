@@ -10,7 +10,7 @@
 }
 .demo-pill {
   display: inline-block;
-  margin-left: 6px;
+  margin-inline-start: 6px;
   padding: 1px 6px;
   border-radius: 5px;
   font-family: var(--font-cond);
@@ -138,7 +138,7 @@
   color: var(--brass);
 }
 .ow-crests > * + * {
-  margin-left: -6px;
+  margin-inline-start: -6px;
 }
 .ow-status {
   font-family: var(--font-cond);
@@ -263,7 +263,7 @@
 .cap-v {
   font-size: 13px;
   color: var(--text-2);
-  text-align: right;
+  text-align: end;
   font-variant-numeric: var(--nums);
 }
 
@@ -361,7 +361,7 @@
   min-width: 560px;
 }
 .ow-table th {
-  text-align: left;
+  text-align: start;
   font-family: var(--font-cond);
   font-size: 12.5px;
   font-weight: 700;
@@ -386,10 +386,10 @@
 }
 .ow-actions {
   white-space: nowrap;
-  text-align: right;
+  text-align: end;
 }
 .ow-actions .btn + .btn {
-  margin-left: 6px;
+  margin-inline-start: 6px;
 }
 .ow-table .st-confirmed {
   color: #9ed4b6;
@@ -516,7 +516,7 @@
   content: '';
   position: absolute;
   top: 3px;
-  left: 3px;
+  inset-inline-start: 3px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -527,7 +527,7 @@
   background: var(--brass);
 }
 .switch input:checked + .switch-track::after {
-  transform: translateX(18px);
+  transform: translateX(calc(18px * var(--flow)));
 }
 .switch input:focus-visible + .switch-track {
   outline: 2px solid var(--brass);

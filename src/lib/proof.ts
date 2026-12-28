@@ -1,3 +1,4 @@
+import { t } from './i18n'
 /**
  * Proof: how sure are we that this bar is really showing this game?
  *
@@ -39,13 +40,13 @@ export interface Proof {
   label: string
 }
 
-export function proofOf(source: Source, t: CheckTally = NO_CHECKS): Proof {
+export function proofOf(source: Source, c: CheckTally = NO_CHECKS): Proof {
   const base = BASE[source]
   // Each extra fan closes 40% of the remaining doubt; each "it's not on" nearly halves the total.
-  const up = base + (CEILING - base) * (1 - 0.6 ** t.yes)
-  const pct = Math.round(up * 0.55 ** t.no)
-  if (t.no > t.yes) return { pct: Math.min(pct, 20), level: 'off', label: 'Fans say it’s not on' }
-  if (pct >= 80) return { pct, level: 'sure', label: 'Sure thing' }
-  if (pct >= 60) return { pct, level: 'likely', label: 'Very likely' }
-  return { pct, level: 'unsure', label: source === 'lead' ? 'Worth a call' : 'Not confirmed yet' }
+  const up = base + (CEILING - base) * (1 - 0.6 ** c.yes)
+  const pct = Math.round(up * 0.55 ** c.no)
+  if (c.no > c.yes) return { pct: Math.min(pct, 20), level: 'off', label: t`Fans say it’s not on` }
+  if (pct >= 80) return { pct, level: 'sure', label: t`Sure thing` }
+  if (pct >= 60) return { pct, level: 'likely', label: t`Very likely` }
+  return { pct, level: 'unsure', label: source === 'lead' ? t`Worth a call` : t`Not confirmed yet` }
 }

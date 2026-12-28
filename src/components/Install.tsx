@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { t } from '../lib/i18n'
 import { PREVIEW } from '../api/client'
 
 interface InstallEvent extends Event {
@@ -31,8 +32,8 @@ export function InstallCard() {
   return (
     <section className="install wrap">
       <div>
-        <h2>Keep it on your home screen</h2>
-        <p>{saved ? 'Opens like any other app, and your tickets work without signal.' : 'Tap Share in Safari, then “Add to Home Screen”.'}</p>
+        <h2>{t`Keep it on your home screen`}</h2>
+        <p>{saved ? t`Opens like any other app, and your tickets work without signal.` : t`Tap Share in Safari, then “Add to Home Screen”.`}</p>
       </div>
       {saved && (
         <button
@@ -42,9 +43,7 @@ export function InstallCard() {
             saved = null
             bump((n) => n + 1)
           }}
-        >
-          Install
-        </button>
+        >{t`Install`}</button>
       )}
     </section>
   )

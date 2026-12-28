@@ -4,6 +4,7 @@ import { matchTitle, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { errText, toast } from '../components/Social'
 import { refreshLive, useLive } from '../state/live'
+import { t } from '../lib/i18n'
 import { ApiError } from '../api/client'
 
 interface Code {
@@ -47,7 +48,7 @@ export function TeamPage() {
     try {
       await call('PUT', '/listing', { venueId, matchId: m.id, on })
       await refreshLive()
-      toast(on ? 'Listed. Fans can see it now.' : 'Taken down')
+      toast(on ? t`Listed. Fans can see it now.` : t`Taken down`)
     } catch (e2) {
       toast(errText(e2), 'err')
     }
@@ -57,9 +58,9 @@ export function TeamPage() {
     return (
       <section className="auth">
         <form className="auth-card form" onSubmit={enter}>
-          <h1 className="display display-sm">Team page</h1>
+          <h1 className="display display-sm">{t`Team page`}</h1>
           <label className="field">
-            <span>Team password</span>
+            <span>{t`Team password`}</span>
             <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" required />
           </label>
           {err && (
@@ -67,18 +68,16 @@ export function TeamPage() {
               {err}
             </p>
           )}
-          <button className="btn btn-beer btn-block">Open</button>
+          <button className="btn btn-beer btn-block">{t`Open`}</button>
         </form>
       </section>
     )
   return (
     <div className="wrap teampage">
-      <h1>Call the bars</h1>
-      <p>Pick a game, phone each bar, and tick the ones that say yes. Fans see “We called and they said yes”.</p>
+      <h1>{t`Call the bars`}</h1>
+      <p>{t`Pick a game, phone each bar, and tick the ones that say yes. Fans see “We called and they said yes”.`}</p>
       {m && (
-        <label className="crew-game">
-          Game
-          <select value={m.id} onChange={(e) => setMatchId(e.target.value)}>
+        <label className="crew-game">{t`Game`}<select value={m.id} onChange={(e) => setMatchId(e.target.value)}>
             {games.map((g) => (
               <option key={g.id} value={g.id}>
                 {matchTitle(g)}, {relativeDay(g.start, now)} {fmtTime(g.start)}
@@ -98,8 +97,8 @@ export function TeamPage() {
                 <span>
                   <b>{v.name}</b>
                   <small>
-                    {v.area}, {getCity(v.city).name}
-                    {want ? `, ${want} people asked for it` : ''}
+                    {t(v.area)}, {getCity(v.city).name}
+                    {want ? t`, ${want} people asked for it` : ''}
                   </small>
                 </span>
                 {v.phone && (
@@ -109,21 +108,21 @@ export function TeamPage() {
                 )}
                 {m && (
                   <button className={`btn btn-sm ${on ? 'btn-beer' : 'btn-dark'}`} aria-pressed={on} onClick={() => set(v.id, !on)}>
-                    {on ? 'Showing it ✓' : 'They said yes'}
+                    {on ? t`Showing it ✓` : t`They said yes`}
                   </button>
                 )}
               </li>
             )
           })}
       </ul>
-      <h2>Codes for bar owners</h2>
-      <p>Give a bar its code. The owner opens “Run a sports bar?” on the sign-in page and enters it once.</p>
+      <h2>{t`Codes for bar owners`}</h2>
+      <p>{t`Give a bar its code. The owner opens “Run a sports bar?” on the sign-in page and enters it once.`}</p>
       <ul className="teamlist">
         {codes.map((c) => (
           <li key={c.code}>
             <span>
               <b>{getVenue(c.venueId)?.name ?? c.venueId}</b>
-              {c.used ? <small>Taken over by {c.owner}</small> : null}
+              {c.used ? <small>{t`Taken over by ${c.owner}`}</small> : null}
             </span>
             {!c.used && <code>{c.code}</code>}
           </li>

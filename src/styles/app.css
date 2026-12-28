@@ -638,7 +638,7 @@ h3,
   display: flex;
 }
 .tonight-crests > * + * {
-  margin-left: -8px;
+  margin-inline-start: -8px;
 }
 .tonight-game b {
   display: block;
@@ -705,19 +705,19 @@ h3,
 .tool-roar .pint {
   position: absolute;
   top: 20px;
-  right: 20px;
+  inset-inline-end: 20px;
 }
 .tool-puton {
   grid-column: 1 / -1;
   min-height: 0;
-  padding-right: 190px;
+  padding-inline-end: 190px;
   background: var(--foam);
   color: var(--ink);
 }
 .tool-count {
   position: absolute;
   top: 50%;
-  right: 26px;
+  inset-inline-end: 26px;
   transform: translateY(-50%);
   font-weight: 600;
 }
@@ -836,7 +836,7 @@ h3,
 }
 .puton-n {
   font-size: 15px;
-  text-align: right;
+  text-align: end;
 }
 .puton-n b,
 .demand-n b {
@@ -1036,7 +1036,7 @@ h3,
 .roar-x {
   position: absolute;
   top: 14px;
-  right: 14px;
+  inset-inline-end: 14px;
   display: grid;
   place-items: center;
   width: 48px;
@@ -1100,7 +1100,7 @@ h3,
   display: inline-block;
   width: 12px;
   height: 12px;
-  margin-right: 8px;
+  margin-inline-end: 8px;
   border-radius: 50%;
 }
 .roar-scores b {
@@ -1122,7 +1122,7 @@ h3,
   font-size: 24px;
 }
 .passport h2 small {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   color: var(--muted);
   font: 500 15px var(--font-body);
   letter-spacing: 0;
@@ -1244,7 +1244,7 @@ h3,
   }
   .tool-puton {
     min-height: 0;
-    padding-right: 128px;
+    padding-inline-end: 128px;
   }
   .tool-count b {
     font-size: 48px;
@@ -1274,7 +1274,7 @@ h3,
   }
   .vcard-main > .proof {
     position: absolute;
-    right: 12px;
+    inset-inline-end: 12px;
     top: 12px;
     padding: 6px 8px;
     border-radius: 12px;
@@ -1364,7 +1364,7 @@ h3,
 }
 @media (max-width: 760px) {
   .vcard-main:has(> .proof) .vcard-body {
-    padding-right: 58px;
+    padding-inline-end: 58px;
   }
 }
 .vh-contact {
@@ -1424,7 +1424,7 @@ h3,
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateX(22px);
+    transform: translateX(calc(22px * var(--flow)));
   }
 }
 .find-top {
@@ -1501,7 +1501,7 @@ h3,
   color: var(--ink);
   font-size: 16px;
   line-height: 1.2;
-  text-align: left;
+  text-align: start;
   box-shadow: 0 3px 0 rgba(110, 58, 0, 0.32);
   transition: transform 0.12s;
 }
@@ -1578,7 +1578,7 @@ h3,
   flex: none;
   font-size: 14px;
   font-weight: 500;
-  text-align: right;
+  text-align: end;
 }
 .gameday b {
   display: block;
@@ -1612,7 +1612,7 @@ h3,
   min-height: 44px;
   color: var(--cream);
   font-size: 15px;
-  text-align: left;
+  text-align: start;
 }
 .found-game > span:last-child {
   color: var(--beer-hi);
@@ -2613,4 +2613,52 @@ h3,
 }
 .ow-tonight .btn-block {
   margin-top: 4px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Right to left                                                       */
+/* ------------------------------------------------------------------ */
+:root {
+  --flow: 1;
+}
+[dir='rtl'] {
+  --flow: -1;
+  --font-display: 'Roboto Slab', 'Heebo', 'Arial Hebrew', Arial, sans-serif;
+  --font-body: 'DM Sans', 'Heebo', 'Arial Hebrew', Arial, sans-serif;
+  --font-cond: 'Barlow Condensed', 'Heebo', 'Arial Hebrew', Arial, sans-serif;
+}
+/* Hebrew letters break apart under wide tracking and have no italics. */
+[dir='rtl'] * {
+  letter-spacing: 0 !important;
+  font-style: normal !important;
+}
+[dir='rtl'] .btn-book {
+  --side: left;
+}
+[dir='rtl'] :is(.ico-flip, .btn-book::after, .nav-cta-ico) {
+  scale: -1 1;
+}
+[dir='rtl'] .leaflet-container {
+  direction: ltr;
+}
+[dir='rtl'] .leaflet-container :is(.leaflet-tooltip, .leaflet-popup, .vm) {
+  direction: rtl;
+}
+.lang {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: var(--muted);
+  font: 600 15px/1 var(--font-body);
+}
+.lang:hover {
+  color: var(--cream);
+}
+.ow-tabs svg {
+  flex: none;
+}
+[dir='rtl'] .ow-tabs button {
+  padding-inline: 4px;
+  gap: 5px;
 }
