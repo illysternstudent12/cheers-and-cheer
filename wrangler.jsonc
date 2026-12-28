@@ -3,6 +3,8 @@
   // `npx wrangler deploy` builds the app and puts it online.
   "name": "cheers-and-cheer",
   "main": "worker/index.ts",
+  // Give the app its public address, cheers-and-cheer.<account>.workers.dev.
+  "workers_dev": true,
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "build": { "command": "npm run build:worker" },
