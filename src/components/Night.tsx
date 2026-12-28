@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { api, type Coupon, type GuessBoard, type Party } from '../api/client'
+import { DEMO, api, type Coupon, type GuessBoard, type Party } from '../api/client'
 import { getTeam } from '../data/demo'
 import { t } from '../lib/i18n'
 import { matchTitle, statusOf, scoreText } from '../lib/match'
@@ -26,7 +26,8 @@ const IconWhatsApp = () => (
 )
 
 const inviteText = (m: Match, v: Venue) => t`${matchTitle(m)}, ${relativeDay(m.start)} ${fmtTime(m.start)}, at ${v.name}. Who’s in?`
-const openWhatsApp = (text: string, url: string) => void (window.location.href = `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`)
+/** The demo's plans live in this browser only, so there it opens the page friends would see. */
+const openWhatsApp = (text: string, url: string) => void (window.location.href = DEMO ? url : `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`)
 
 /** One tap: makes the plan, then opens WhatsApp with a link friends tap to join. */
 export function WhatsAppButton({ m, v, slug, className = 'btn btn-wa', intent }: { m: Match; v: Venue; slug?: string; className?: string; intent?: string }) {

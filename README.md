@@ -169,3 +169,7 @@ without a translation shows in English. Team, league, city and street names are 
 A bar is a partner once its owner has opened an account with the bar's code. Partners come first in every list, with a badge,
 and only they can list games as confirmed, take tables and give coupons. Every other bar says "Not a partner yet".
 Bars ask to join at `/partners`; the requests wait on `/team`, where one tap writes the WhatsApp message with the code.
+
+## The demo
+
+`/demo` is the whole app with invented bars, coupons and fans, for trying every feature before real bars join. `npm run build:worker` builds it into `dist/demo` next to the real app. It runs the API in the visitor's browser (`browser/`), on data from `server/seed.ts` and `server/show.ts`, and never talks to the real database. The button at the top switches between being a fan and being the bar; "Start the demo over" under Coupons & more clears it.

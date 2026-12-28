@@ -4,9 +4,10 @@
  * scryptSync is an iterated SHA-256 rather than real scrypt.
  */
 
-/** Bytes that print as hex, like a Node Buffer. */
+/** Bytes that print as hex or base64url, like a Node Buffer. */
 export class Bytes extends Uint8Array {
   toString(enc?: string) {
+    if (enc === 'base64url') return btoa(String.fromCharCode(...this)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
     if (enc !== 'hex') return super.toString()
     return Array.from(this, (b) => b.toString(16).padStart(2, '0')).join('')
   }

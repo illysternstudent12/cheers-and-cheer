@@ -15,7 +15,7 @@
     "snapshot": "tsx scripts/snapshot.ts",
     "dev:real": "REAL=1 vite --configLoader bundle",
     "start:real": "REAL=1 tsx server/start.ts",
-    "build:worker": "vite build",
+    "build:worker": "vite build && vite build --mode demo",
     "dev:worker": "wrangler dev",
     "test:real": "tsx server/real.test.ts"
   },

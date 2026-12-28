@@ -2440,17 +2440,22 @@ h3,
 .fanmap-card .joinsides > div button {
   min-height: 84px;
 }
-.glow {
+.glow,
+.glow-n {
   position: absolute;
   display: grid;
   place-items: center;
   width: var(--s);
   height: var(--s);
   transform: translate(-50%, -50%);
+}
+.glow-n {
+  width: 56px;
+  height: 56px;
   cursor: pointer;
 }
 .glow::before,
-.glow i {
+.glow-n i {
   content: '';
   position: absolute;
   border-radius: 50%;
@@ -2464,12 +2469,12 @@ h3,
   mask: radial-gradient(#000 20%, transparent 70%);
   animation: glow 2.8s ease-in-out var(--d) infinite;
 }
-.glow i {
+.glow-n i {
   width: 46px;
   height: 46px;
   border: 3px solid var(--foam);
 }
-.glow b {
+.glow-n b {
   position: relative;
   min-width: 28px;
   padding: 1px 5px;
@@ -2535,7 +2540,7 @@ h3,
     gap: 8px;
   }
   .night .found-where,
-  .coupon .found-why + .btn {
+  .coupon a.btn {
     display: none;
   }
   .night .joinsides > div button {
@@ -2935,5 +2940,85 @@ a.found-link {
     min-height: 150px;
     gap: 5px;
     padding: 16px 20px;
+  }
+}
+
+.more-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 28px;
+  margin: 0;
+}
+.more-end button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The demo: always labelled, and one tap to the other side. */
+.demo-switch {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--beer);
+  color: var(--ink);
+  font: 700 14px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.app:has(.beer) .topbar:not(.is-scrolled) .demo-switch {
+  background: var(--ink);
+  color: var(--foam);
+}
+@media (max-width: 899px) {
+  .topbar-end:has(.demo-switch) :is(.onair, .citypick) {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .brand:has(.demo-tag) {
+    gap: 6px;
+  }
+  .demo-tag {
+    letter-spacing: 0;
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+  .topbar .demo-tag {
+    display: inline-block;
+  }
+  .topbar:has(.demo-tag) .wordmark {
+    font-size: 16px;
+  }
+  .demo-switch {
+    padding: 0 11px;
+  }
+}
+@media (max-height: 700px) {
+  .coupon .btn-beer + a.btn {
+    display: none;
+  }
+}
+@media (max-height: 620px) {
+  .more-end {
+    gap: 0 18px;
+    font-size: 14px;
+  }
+  .more-end .find-alt {
+    min-height: 32px;
+  }
+  .picks-2:has(> :nth-child(6)) .pickbtn-tall {
+    min-height: 0;
+    padding-block: 5px;
+    gap: 3px;
+  }
+  .picks-2:has(> :nth-child(6)) .pickbtn-tall svg {
+    width: 32px;
+    height: 32px;
   }
 }

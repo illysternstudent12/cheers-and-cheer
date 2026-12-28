@@ -28,9 +28,9 @@ function api(): Plugin {
 
 /**
  * `virtual:browser-api` is the API running in the browser (browser/index.ts).
- * Only the GitHub Pages build (`--mode pages`) includes it; other builds get a stub.
+ * Only the GitHub Pages build (`--mode pages`) and the demo (`--mode demo`) include it; other builds get a stub.
  */
-function browserApi(pages: boolean): Plugin {
+function browserApi(pages: boolean, fallback: boolean): Plugin {
   const STUB = '\0browser-api-stub'
   return {
     name: 'cheers-browser-api',
@@ -42,17 +42,19 @@ function browserApi(pages: boolean): Plugin {
     },
     // GitHub Pages serves 404.html for unknown paths: let the app route deep links itself.
     closeBundle() {
-      if (pages) copyFileSync(here('dist/index.html'), here('dist/404.html'))
+      if (fallback) copyFileSync(here('dist/index.html'), here('dist/404.html'))
     },
   }
 }
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const pages = mode === 'pages'
+  const demo = mode === 'demo'
+  const pages = mode === 'pages' || demo
   return {
-    base: pages ? '/cheers-and-cheer/' : '/',
-    plugins: [react(), api(), browserApi(pages)],
+    base: demo ? '/demo/' : pages ? '/cheers-and-cheer/' : '/',
+    build: demo ? { outDir: 'dist/demo' } : undefined,
+    plugins: [react(), api(), browserApi(pages, mode === 'pages')],
     resolve: pages
       ? {
           alias: {

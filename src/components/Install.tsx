@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n'
-import { PREVIEW } from '../api/client'
+import { DEMO, PREVIEW } from '../api/client'
 
 interface InstallEvent extends Event {
   prompt(): Promise<void>
@@ -28,7 +28,7 @@ export function InstallCard() {
       window.removeEventListener('appinstalled', f)
     }
   }, [])
-  if (PREVIEW || installed() || (!saved && !isIos)) return null
+  if (PREVIEW || DEMO || installed() || (!saved && !isIos)) return null
   return (
     <section className="install wrap">
       <div>
@@ -50,7 +50,7 @@ export function InstallCard() {
 }
 
 export function registerServiceWorker() {
-  if (!import.meta.env.PROD || PREVIEW || !('serviceWorker' in navigator)) return
+  if (!import.meta.env.PROD || PREVIEW || DEMO || !('serviceWorker' in navigator)) return
   window.addEventListener('load', () => void startOffline().catch(() => undefined))
 }
 
@@ -60,6 +60,6 @@ async function startOffline() {
   await navigator.serviceWorker.ready
   const files = performance.getEntriesByType('resource').map((r) => r.name)
   const ours = files.filter((f) => f.startsWith(location.origin) && f.includes('/assets/'))
-  const cache = await caches.open('cheers-v2') // the same name as in public/sw.js
+  const cache = await caches.open('cheers-v3') // the same name as in public/sw.js
   await Promise.all(ours.map(async (f) => (await cache.match(f)) || cache.add(f)))
 }

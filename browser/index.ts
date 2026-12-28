@@ -10,6 +10,8 @@ import './crypto'
 import { createApp } from '../server/app'
 import { openDb } from '../server/db'
 import { seed } from '../server/seed'
+import { seedShow } from '../server/show'
+import { LANG } from '../src/lib/i18n'
 import type { ShimReq } from './express'
 import { DatabaseSync, loadSqlite } from './sqlite'
 
@@ -17,6 +19,8 @@ const DB_KEY = 'cc-browser-db-v3'
 const SID_KEY = 'cc-browser-sid'
 /** The schedule is relative to "now", so a saved copy goes stale; start fresh after this long. */
 const FRESH_FOR = 12 * 3_600_000
+
+const DEMO = import.meta.env.MODE === 'demo'
 
 type Handler = (req: ShimReq, res: unknown, done: (err?: unknown) => void) => void
 
@@ -70,6 +74,7 @@ function boot() {
       store.del(SID_KEY)
       db = openDb(':memory:') as unknown as DatabaseSync
       seed(db as never)
+      if (DEMO) seedShow(db as never, LANG === 'he')
       save(db)
     }
     return { app: createApp(db as never) as unknown as Handler, db }
@@ -83,6 +88,10 @@ function save(db: DatabaseSync) {
 }
 
 export async function request(method: string, path: string, body?: unknown): Promise<{ status: number; data: unknown }> {
+  if (DEMO && path === '/demo/restart') {
+    store.del(DB_KEY)
+    return { status: 200, data: {} }
+  }
   const { app, db } = await boot()
   const [pathname, qs = ''] = path.split('?')
   const sid = store.get(SID_KEY)
@@ -121,6 +130,8 @@ export async function request(method: string, path: string, body?: unknown): Pro
     app(req, res, (err) => resolve(err ? { status: 500, data: { error: 'Something went wrong.' } } : { status: 404, data: { error: 'Not found.' } }))
   })
 
+  // In the demo a coupon opens at once, so it can be shown at any hour of the day.
+  if (DEMO && path === '/coupons') db.prepare('UPDATE coupons SET opens_at = ?').run(new Date(Date.now() - 3_600_000).toISOString())
   if (method !== 'GET' && result.status < 400) save(db)
   return result
 }

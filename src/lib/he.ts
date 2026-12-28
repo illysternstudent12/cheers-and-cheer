@@ -3,6 +3,22 @@
  * {} marks a value. Imperatives are plural, so nobody has to be a he or a she.
  */
 export const HE: Record<string, string> = {
+  "Kerem HaTeimanim": "כרם התימנים",
+  "Yad Eliyahu": "יד אליהו",
+  "Tel Aviv Port": "נמל תל אביב",
+  "Gordon Beach": "חוף גורדון",
+  "Mahane Yehuda": "מחנה יהודה",
+  "Nachalat Shiva": "נחלת שבעה",
+  "German Colony": "המושבה הגרמנית",
+  "Carmel Centre": "מרכז הכרמל",
+  "Hadar": "הדר",
+  "Be a fan": "לצד של האוהדים",
+  "Be the bar": "לצד של הבר",
+  "Scan it as the bar": "לסרוק בתור הבר",
+  "Start the demo over": "להתחיל את ההדגמה מחדש",
+  "Go to the real app": "לאפליקציה האמיתית",
+  "Try the demo": "לנסות את ההדגמה",
+  "See coupons in the demo": "לראות קופונים בהדגמה",
   "Coupons": "קופונים",
   "Ready to take now": "אפשר לקחת עכשיו",
   "From bars that join us": "מברים שמצטרפים אלינו",

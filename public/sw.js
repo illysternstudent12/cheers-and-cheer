@@ -3,7 +3,7 @@
  * up at once; hashed files never change, so they come from the cache.
  * API answers and map tiles are never stored here.
  */
-const CACHE = 'cheers-v2'
+const CACHE = 'cheers-v3'
 const HOME = new URL('./', self.location).href
 
 self.addEventListener('install', (e) => {
@@ -23,6 +23,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(request.url)
   const ours = url.origin === location.origin
   if (ours && url.pathname.includes('/api/')) return
+  // The demo is a separate app that happens to live next door.
+  if (ours && /^\/demo(\/|$)/.test(url.pathname)) return
 
   if (request.mode === 'navigate') {
     e.respondWith(

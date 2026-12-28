@@ -14,6 +14,7 @@ import { useStorage } from './sqlite'
 
 export interface Env {
   APP: DurableObjectNamespace<CheersApp>
+  ASSETS: Fetcher
   /** Opens /team. Set it in the Cloudflare dashboard as a secret. */
   TEAM_KEY?: string
 }
@@ -99,6 +100,9 @@ export class CheersApp extends DurableObject<Env> {
 
 export default {
   fetch(request, env) {
+    // The demo is its own page: any address in it that isn't a file opens the demo, not the real app.
+    const url = new URL(request.url)
+    if (/^\/demo(\/|$)/.test(url.pathname)) return env.ASSETS.fetch(/\.\w+$/.test(url.pathname) ? request : new Request(new URL('/demo/', url), request))
     // One city, one room: every phone talks to the same object, so everyone sees the same thing.
     return env.APP.get(env.APP.idFromName('tel-aviv'), { locationHint: 'me' }).fetch(request)
   },

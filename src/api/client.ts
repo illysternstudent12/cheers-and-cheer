@@ -11,8 +11,10 @@ export class ApiError extends Error {
 
 /** A single self-contained page (no address bar of its own), used to share previews. */
 export const PREVIEW = import.meta.env.MODE === 'preview'
-/** The GitHub Pages and preview builds have no server: the API runs inside the visitor's browser instead. */
-export const STATIC_SITE = import.meta.env.MODE === 'pages' || PREVIEW
+/** The demo with invented bars, served next to the real app at /demo. */
+export const DEMO = import.meta.env.MODE === 'demo'
+/** The GitHub Pages, demo and preview builds have no server: the API runs inside the visitor's browser instead. */
+export const STATIC_SITE = import.meta.env.MODE === 'pages' || DEMO || PREVIEW
 
 export async function api<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   if (STATIC_SITE) {

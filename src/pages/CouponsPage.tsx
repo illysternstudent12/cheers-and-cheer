@@ -75,7 +75,7 @@ export function CouponsPage() {
                 </li>
               ))}
             </ul>
-            <Link className="btn btn-beer btn-block" to="/">{t`Find a bar`}</Link>
+            <a className="btn btn-beer btn-block" href="/demo/">{t`See coupons in the demo`}</a>
             <Link className="found-link partners-in" to="/partners">{t`Have a bar? Join us`}</Link>
           </>
         )}

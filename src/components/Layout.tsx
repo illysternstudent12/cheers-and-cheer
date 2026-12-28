@@ -6,12 +6,13 @@ import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { useShowing } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { IconCalendar, IconChevronDown, IconGift, IconPin, IconSearch, IconTicket } from './Icons'
+import { DemoSwitch } from './Demo'
 import { Toasts } from './Social'
 import { useSession } from '../state/session'
 import { LANG, t } from '../lib/i18n'
 import { setLang } from '../lib/lang'
 import { findAddress } from '../lib/answers'
-import { STATIC_SITE } from '../api/client'
+import { DEMO, STATIC_SITE } from '../api/client'
 
 export function Wordmark({ small = false }: { small?: boolean }) {
   return (
@@ -244,7 +245,7 @@ export function Layout() {
             </button>
             <OnAir />
             {CITIES.length > 1 && <CityPicker />}
-            <AccountButton />
+            {DEMO ? <DemoSwitch /> : <AccountButton />}
             <NavCta>
               <Roll>{t`Find a bar`}</Roll>
             </NavCta>

@@ -51,7 +51,9 @@ function glowHtml(g: Glow, index: number) {
       return `${p.color} ${from}deg ${at}deg`
     })
     .join(', ')
-  return `<div class="glow" style="--s:${size}px;--c:conic-gradient(from -90deg, ${stops});--d:${-(index % 7) * 0.4}s"><i></i><b>${g.n}</b></div>`
+  const style = `--s:${size}px;--c:conic-gradient(from -90deg, ${stops});--d:${-(index % 7) * 0.4}s`
+  // Two layers, so one bar's light never covers another bar's number.
+  return { light: `<div class="glow" style="${style}"></div>`, count: `<div class="glow-n" style="${style}"><i></i><b>${g.n}</b></div>` }
 }
 
 /** Where tonight's fans are heading, lit in their team's colours. Only people who said so in the app. */
@@ -123,7 +125,10 @@ export function FanMapPage() {
     for (const v of VENUES)
       if (!lit.has(v.id)) L.marker([v.lat, v.lng], { icon: L.divIcon({ className: 'vm-wrap', html: '<div class="glow-off"></div>', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(lg)
     all.forEach((g, i) => {
-      const mk = L.marker([g.v.lat, g.v.lng], { icon: L.divIcon({ className: 'vm-wrap', html: glowHtml(g, i), iconSize: [0, 0] }), title: g.v.name, zIndexOffset: g.n })
+      const { light, count } = glowHtml(g, i)
+      const icon = (html: string) => L.divIcon({ className: 'vm-wrap', html, iconSize: [0, 0] })
+      L.marker([g.v.lat, g.v.lng], { icon: icon(light), interactive: false, keyboard: false }).addTo(lg)
+      const mk = L.marker([g.v.lat, g.v.lng], { icon: icon(count), title: g.v.name, zIndexOffset: 5000 + g.n })
       mk.on('click', () => setSel(g.v.id))
       mk.addTo(lg)
     })

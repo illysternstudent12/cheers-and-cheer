@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { DEMO } from '../api/client'
 import { Bubbles } from '../components/Bubbles'
 import { IconBeer, IconFlame, IconGift, IconShare, IconSound, IconStar, IconTv, IconUsers } from '../components/Icons'
+import { restartDemo } from '../components/Demo'
 import { t } from '../lib/i18n'
 import { useLive } from '../state/live'
 
@@ -33,9 +35,19 @@ export function MorePage() {
             </Link>
           ))}
         </div>
-        <Link to="/partners" className="find-alt">
-          {t`Have a bar? Join us`}
-        </Link>
+        <p className="more-end">
+          {DEMO ? (
+            <>
+              <button className="find-alt" onClick={() => void restartDemo()}>{t`Start the demo over`}</button>
+              <a href="/" className="find-alt">{t`Go to the real app`}</a>
+            </>
+          ) : (
+            <>
+              <a href="/demo/" className="find-alt">{t`Try the demo`}</a>
+              <Link to="/partners" className="find-alt">{t`Have a bar? Join us`}</Link>
+            </>
+          )}
+        </p>
       </div>
     </section>
   )

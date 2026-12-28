@@ -1,3 +1,4 @@
+import { DEMO } from '../api/client'
 import { getMatch } from '../data/demo'
 import { statusOf } from './match'
 
@@ -6,7 +7,7 @@ import { statusOf } from './match'
  * the tab is open: going back shows what they picked, and leaving for another
  * page and returning lands on the same question.
  */
-const KEY = 'cc-answers'
+const KEY = DEMO ? 'cc-demo-answers' : 'cc-answers'
 const FIELDS = ['s', 'g', 'n', 'c', 'from'] as const
 export type Answers = Partial<Record<(typeof FIELDS)[number], string>>
 

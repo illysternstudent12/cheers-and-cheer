@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { DEMO } from '../api/client'
 import { CITIES } from '../data/demo'
 import type { CityId } from '../types'
 
@@ -12,7 +13,7 @@ export interface Prefs {
   onboarded: boolean
 }
 
-const KEY = 'cc.prefs.v1'
+const KEY = DEMO ? 'cc.demo.prefs' : 'cc.prefs.v1'
 const DEFAULTS: Prefs = { favTeams: [], favLeagues: [], city: 'tel-aviv', onboarded: false }
 
 function load(): Prefs {

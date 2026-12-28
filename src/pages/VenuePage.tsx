@@ -99,7 +99,7 @@ export function VenuePage() {
                       <i key={n} className={n <= v.priceLevel! ? 'on' : ''} />
                     ))}
                   </span>
-                  <span>{['', 'Budget', 'Mid-range', 'Premium'][v.priceLevel]}</span>
+                  <span>{['', t`Budget prices`, t`Mid-range prices`, t`Premium prices`][v.priceLevel]}</span>
                 </li>}
                 {dist !== undefined && (
                   <li>
