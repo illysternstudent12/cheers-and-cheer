@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api/client'
 import { REAL } from '../data/demo'
+import { askedNote } from '../lib/asked'
 import { matchTitle, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { isPartner, refreshLive, useLive } from '../state/live'
@@ -43,12 +44,13 @@ export function NotListed({ m, venue, onCheck }: { m: Match; venue: Venue; onChe
       </p>
       <p>{isPartner(venue.id) ? t`${venue.name} hasn’t put this game on yet. Ask, and they’ll see it.` : t`Nobody has confirmed this game at ${venue.name} yet.`}{total > 0 && t` ${total} people would come for it.`}
       </p>
+      {asked && <p>{askedNote(venue)}</p>}
       <div className="notlisted-do">
         {canCheck(m, now) && (
           <button className="btn btn-beer" onClick={() => authed(onCheck, t`Tell us your name to report from the bar`)}>{t`I’m here. Is it on?`}</button>
         )}
         {statusOf(m, now) === 'upcoming' && (
-          <button className="btn btn-dark" disabled={busy || asked} onClick={() => send('/requests', { guests: 3 }, t`${venue.name} will see there’s 3 more of you`)}>
+          <button className="btn btn-dark" disabled={busy || asked} onClick={() => send('/requests', { guests: 3 }, askedNote(venue))}>
             {asked ? t`Asked ✓` : t`Put it on, we’re 3`}
           </button>
         )}

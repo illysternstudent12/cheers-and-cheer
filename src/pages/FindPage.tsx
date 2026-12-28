@@ -12,6 +12,7 @@ import { errText, toast, useAuthed } from '../components/Social'
 import { CITIES, MATCHES, SPORTS, VENUES, getCity, getMatch, getVenue, popularity } from '../data/demo'
 import { ask, judge, type Pick } from '../lib/ask'
 import { lastAnswers, rememberAnswers } from '../lib/answers'
+import { askedNote } from '../lib/asked'
 import { areasOf } from '../lib/crew'
 import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
@@ -38,6 +39,8 @@ const GROUPS = [
   { n: 6, label: t`Five or more` },
 ]
 const DAY = 86_400_000
+/** Still worth the ride, when the bar they asked can't promise the game. */
+const NEARBY_KM = 30
 /** Cities with this many areas get asked which one; elsewhere every bar is close enough. */
 const MANY_AREAS = 5
 const bigCity = (c: CityId) => areasOf(c).length >= MANY_AREAS
@@ -302,7 +305,7 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
     }
   }
   const saidYes = () => post('/tips', {}, t`Great. Other fans can see it now.`)
-  const askThem = () => post('/requests', { guests: n }, best.b.partner ? t`${best.venue.name} will see you asked` : t`Saved. They’ll see it when they join.`)
+  const askThem = () => post('/requests', { guests: n }, askedNote(best.venue))
   // Back from "what do we call you?": finish what they had already tapped.
   const pending = params.get('yes') === '1' ? 'yes' : params.get('ask') === '1' ? 'ask' : ''
   useEffect(() => {
@@ -331,8 +334,18 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
   const asking = called === v.id && b.lead
   const room = b.bookable && b.tablesLeft > 0
   const thisOne = (r: { venueId: string; matchId: string }) => r.venueId === v.id && r.matchId === m.id
-  const asked = !!live.mine?.requests.some(thisOne)
-  const want = live.requests.find(thisOne)?.guests ?? 0
+  const mine = live.mine?.requests.find(thisOne)
+  const waiting = b.lead && !!mine
+  const others = (live.requests.find(thisOne)?.guests ?? 0) - (mine?.guests ?? 0)
+  // While they wait: the closest bar that already said yes to this game.
+  const sure = waiting
+    ? listed
+        .filter((x) => x.matchId === m.id && x.venueId !== v.id && (x.listing === 'venue' || x.listing === 'called') && x.proof.level !== 'off')
+        .map((x) => ({ v: getVenue(x.venueId)!, partner: x.partner }))
+        .filter((x) => distanceKm(v, x.v) <= NEARBY_KM)
+        .sort((x, y) => Number(y.partner) - Number(x.partner) || distanceKm(v, x.v) - distanceKm(v, y.v))[0]?.v
+    : undefined
+  const call = () => (show(v.id), setCalled(v.id))
 
   return (
     <section className="found">
@@ -364,15 +377,41 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
           </>
         ) : (
           <>
-            <p className="found-why">
-              {b.lead ? (asked ? t`You asked for it. ${want} people want this game here.` : b.partner ? t`They haven’t put this game on yet. Ask, and they’ll see it.` : t`This bar shows sport, but it hasn’t joined us, so we can’t promise this game.`) : tipped && b.listing === 'tip' ? t`You checked, and they said yes. See you there.` : `${proofLine(b)}.`}
-            </p>
+            {waiting && (
+              <div className="found-next" role="status">
+                <b>{t`Request saved ✓`}</b>
+                <p>
+                  {b.partner ? t`${v.name} sees it next to this game. The answer will show here, so check back.` : t`${v.name} hasn’t joined us, so nobody there has seen it.`}{' '}
+                  {sure
+                    ? t`${sure.name} in ${getCity(sure.city).name} is showing this game.`
+                    : b.partner
+                      ? t`Meanwhile, get your friends in.`
+                      : tel
+                        ? t`To know now, call and ask.`
+                        : t`Meanwhile, try another bar.`}
+                  {others > 0 && !sure && ` ${t`${others} more people want it here.`}`}
+                </p>
+              </div>
+            )}
+            {!waiting && <p className="found-why">
+              {b.lead ? (b.partner ? t`They haven’t put this game on yet. Ask, and they’ll see it.` : t`This bar shows sport, but it hasn’t joined us, so we can’t promise this game.`) : tipped && b.listing === 'tip' ? t`You checked, and they said yes. See you there.` : `${proofLine(b)}.`}
+            </p>}
             {!b.lead && <DealStrip m={m} v={v} intent={`bar=${v.id}`} />}
             {room ? (
               <Link className="btn btn-beer btn-block" to={`/venue/${v.id}?match=${m.id}&book=1`}>{t`Reserve a table for ${n}`}</Link>
+            ) : waiting ? (
+              sure ? (
+                <button className="btn btn-beer btn-block" onClick={() => setParams({ ...Object.fromEntries(params), c: sure.city, from: 'any', bar: sure.id })}>{t`See ${sure.name}`}</button>
+              ) : b.partner ? null : tel ? (
+                <a className="btn btn-beer btn-block" href={tel} onClick={call}>{t`Call ${v.name}`}</a>
+              ) : next ? (
+                <button className="btn btn-beer btn-block" onClick={() => show(next.venue.id)}>{t`Another bar`}</button>
+              ) : (
+                <Link className="btn btn-beer btn-block" to={`/map?match=${m.id}`}>{t`All bars`}</Link>
+              )
             ) : b.lead ? (
-              <button className="btn btn-beer btn-block" disabled={busy || asked} onClick={() => authed(askThem, t`Tell us your name to ask a bar`, `bar=${v.id}&ask=1`)}>
-                {asked ? t`Asked ✓` : t`Ask for this game here`}
+              <button className="btn btn-beer btn-block" disabled={busy} onClick={() => authed(askThem, t`Tell us your name to ask a bar`, `bar=${v.id}&ask=1`)}>
+                {t`Ask for this game here`}
               </button>
             ) : (
               <a className="btn btn-beer btn-block" href={directionsTo(v)} target="_blank" rel="noreferrer">{t`Get directions`}</a>
@@ -385,8 +424,8 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
               )}
               <WhatsAppButton m={m} v={v} intent={`bar=${v.id}`} />
             </div>
-            {!b.partner && tel && (
-              <a className="found-link" href={tel} onClick={() => b.lead && (show(v.id), setCalled(v.id))}>{t`In a hurry? Call them`}</a>
+            {!b.partner && tel && !waiting && (
+              <a className="found-link" href={tel} onClick={() => b.lead && call()}>{t`In a hurry? Call them`}</a>
             )}
           </>
         )}

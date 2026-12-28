@@ -70,15 +70,25 @@ export function TeamPage() {
     const text = code ? t`Hi ${a.name}, welcome to Cheers & Cheer! Your code for ${a.bar} is ${code}. Open your account here:` + ` ${siteUrl('/join?venue=1')}` : t`Hi ${a.name}, thanks for asking to join Cheers & Cheer with ${a.bar}.`
     return `https://wa.me/${a.phone.replace(/\D/g, '').replace(/^0/, '972')}?text=${encodeURIComponent(text)}`
   }
-  const set = async (venueId: string, on: boolean) => {
+  const set = async (venueId: string, on: boolean, matchId = m.id) => {
     try {
-      await call('PUT', '/listing', { venueId, matchId: m.id, on })
+      await call('PUT', '/listing', { venueId, matchId, on })
       await refreshLive()
       toast(on ? t`Listed. Fans can see it now.` : t`Taken down`)
     } catch (e2) {
       toast(errText(e2), 'err')
     }
   }
+
+  // What fans asked for at bars that can't see it themselves, biggest groups first.
+  const wanted = live.requests
+    .filter((r) => !live.partners.includes(r.venueId))
+    .flatMap((r) => {
+      const game = games.find((g) => g.id === r.matchId)
+      const v = getVenue(r.venueId)
+      return game && v ? [{ ...r, game, v, on: live.called.some((c) => c.venueId === r.venueId && c.matchId === r.matchId) }] : []
+    })
+    .sort((a, b) => b.guests - a.guests)
 
   if (!codes)
     return (
@@ -118,6 +128,31 @@ export function TeamPage() {
             </span>
             <a className="btn btn-sm btn-wa" href={sendCode(a)} target="_blank" rel="noreferrer">{a.venueId ? t`Send the code` : t`Write to them`}</a>
             <button className="btn btn-sm btn-dark" onClick={() => done(a.id)}>{t`Done`}</button>
+          </li>
+        ))}
+      </ul>
+      <h2>{t`What fans asked for`}</h2>
+      <p>{wanted.length ? t`These bars haven’t joined, so they don’t know. Call them, and tick the ones that say yes.` : t`Nobody is waiting. New requests show up here.`}</p>
+      <ul className="teamlist">
+        {wanted.map((r) => (
+          <li key={`${r.venueId}:${r.matchId}`}>
+            <span>
+              <b>
+                {r.v.name}, {getCity(r.v.city).name}
+              </b>
+              <small>
+                {matchTitle(r.game)}, {relativeDay(r.game.start, now)} {fmtTime(r.game.start)}
+                {t`, ${r.guests} people asked for it`}
+              </small>
+            </span>
+            {r.v.phone && (
+              <a className="btn btn-ghost btn-sm" href={`tel:${r.v.phone.replace(/[^+\d]/g, '')}`}>
+                {r.v.phone}
+              </a>
+            )}
+            <button className={`btn btn-sm ${r.on ? 'btn-beer' : 'btn-dark'}`} aria-pressed={r.on} onClick={() => set(r.venueId, !r.on, r.matchId)}>
+              {r.on ? t`Showing it ✓` : t`They said yes`}
+            </button>
           </li>
         ))}
       </ul>

@@ -3028,3 +3028,27 @@ a.found-link {
   margin-inline: auto;
   padding: 16px var(--gutter);
 }
+/* After asking a bar: what happened, and what to do now. */
+.found-next {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  line-height: 1.4;
+}
+.found-next b {
+  color: var(--beer);
+  font-size: 18px;
+}
+.found-next p {
+  margin: 2px 0 0;
+  font-size: 16px;
+}
+@media (max-height: 620px) {
+  .found-next {
+    padding: 8px 12px;
+  }
+  .found-next p {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+}

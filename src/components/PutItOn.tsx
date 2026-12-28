@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { REAL, VENUES, getCity, getMatch } from '../data/demo'
+import { askedNote } from '../lib/asked'
 import { distanceKm } from '../lib/geo'
 import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
@@ -9,7 +10,7 @@ import { useMinute } from '../lib/time'
 import { fmtKm } from '../lib/venues'
 import { isPartner, refreshLive, useBroadcasts, useLive } from '../state/live'
 import { usePrefs } from '../state/prefs'
-import type { Match } from '../types'
+import type { Match, Venue } from '../types'
 import { PartnerBadge } from './Badges'
 import { t } from '../lib/i18n'
 import { errText, toast, useAuthed } from './Social'
@@ -35,14 +36,16 @@ export function PutItOn({ match: m }: { match: Match }) {
     .sort((a, b) => Number(isPartner(b.v.id)) - Number(isPartner(a.v.id)) || (b.r?.guests ?? 0) - (a.r?.guests ?? 0) || Number(!!b.v.showsSport) - Number(!!a.v.showsSport) || a.km - b.km)
   if (!bars.length) return null
 
-  const toggle = (venueId: string, name: string) =>
+  const toggle = (v: Venue) => {
+    const venueId = v.id
+    return
     authed(async () => {
       setBusy(venueId)
       try {
         if (mine.has(venueId)) await api('DELETE', `/requests/${venueId}/${m.id}`)
         else {
           await api('POST', '/requests', { venueId, matchId: m.id, guests })
-          toast(t`${name} will see there’s ${guests} more of you`)
+          toast(askedNote(v))
         }
         await refreshLive()
       } catch (e) {
@@ -51,6 +54,7 @@ export function PutItOn({ match: m }: { match: Match }) {
         setBusy('')
       }
     }, t`Tell us your name to ask a bar`)
+  }
 
   return (
     <section className="puton" id="put-it-on">
@@ -78,6 +82,7 @@ export function PutItOn({ match: m }: { match: Match }) {
                   {t(v.area)}, {fmtKm(km)}
                   {v.showsSport && t`, shows sport`}
                 </small>
+                {mine.has(v.id) && <small>{askedNote(v)}</small>}
               </span>
               <span className="puton-n">
                 {r ? (
@@ -90,7 +95,7 @@ export function PutItOn({ match: m }: { match: Match }) {
               {v.phone && !isPartner(v.id) && (
                 <a className="btn btn-sm btn-ghost" href={`tel:${v.phone.replace(/[^+\d]/g, '')}`} aria-label={t`Call ${v.name}`}>{t`Call`}</a>
               )}
-              <button className={`btn btn-sm ${mine.has(v.id) ? 'btn-ghost' : 'btn-dark'}`} disabled={busy === v.id} onClick={() => toggle(v.id, v.name)} aria-pressed={mine.has(v.id)}>
+              <button className={`btn btn-sm ${mine.has(v.id) ? 'btn-ghost' : 'btn-dark'}`} disabled={busy === v.id} onClick={() => toggle(v)} aria-pressed={mine.has(v.id)}>
                 {mine.has(v.id) ? t`Asked ✓` : t`Put it on`}
               </button>
             </li>
@@ -111,13 +116,13 @@ export function TheyPutItOn() {
   const list = useBroadcasts()
   const now = useMinute()
   const won = live.mine?.requests
-    .map((r) => list.find((b) => b.venueId === r.venueId && b.matchId === r.matchId && b.listing === 'venue'))
+    .map((r) => list.find((b) => b.venueId === r.venueId && b.matchId === r.matchId && (b.listing === 'venue' || b.listing === 'called')))
     .find((b) => b)
   const m = won && getMatch(won.matchId)
   const v = won && VENUES.find((x) => x.id === won.venueId)
   if (!won || !m || !v || statusOf(m, now) === 'finished') return null
   return (
     <Link className="saidyes" to={`/venue/${v.id}?match=${m.id}`}>
-      <b>{t`${v.name} said yes.`}</b>{' '}{t`${matchTitle(m)} is going on their screens. Grab your table.`}</Link>
+      <b>{t`${v.name} said yes.`}</b>{' '}{won.listing === 'venue' ? t`${matchTitle(m)} is going on their screens. Grab your table.` : t`${matchTitle(m)} is going on their screens.`}</Link>
   )
 }
