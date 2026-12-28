@@ -6,7 +6,7 @@ Mobile-first sports discovery and social booking, with two sides:
 
 There are two ways to run it:
 - **Demo** (`npm run dev`, and the GitHub Pages build): invented bars and games, so every feature has something to show.
-- **Real** (`npm run dev:real`, and Cloudflare): real fixtures and real Tel Aviv bars. A game is only listed at a bar when the owner, a fan or the team says so.
+- **Real** (`npm run dev:real`, and Cloudflare): real fixtures and real bars in eight Israeli cities. A game is only listed at a bar when the owner, a fan or the team says so.
 
 ```bash
 npm install
@@ -29,7 +29,7 @@ npm run test:real    # end-to-end checks for real mode (BASE=http://localhost:87
 npm run snapshot     # refresh the fixtures a new server starts with
 ```
 
-Fixtures come from TheSportsDB (free API, refreshed in the background a few times a day and every few minutes while games are on). Bar locations are © OpenStreetMap contributors. Bars live in `server/real/venues.ts`.
+Fixtures come from TheSportsDB (free API, refreshed in the background a few times a day and every few minutes while games are on). Team logos are loaded from the same source and belong to the clubs. Bar locations are © OpenStreetMap contributors. Bars live in `server/real/venues.ts`.
 
 ## Status
 

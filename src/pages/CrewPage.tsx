@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ProofPint, proofLine } from '../components/Proof'
 import { shareLink } from '../components/Social'
-import { REAL, getCity, getMatch } from '../data/demo'
+import { CITIES, REAL, getCity, getMatch } from '../data/demo'
 import { MAX_CREW, areasOf, decodeCrew, encodeCrew, fairest, type Area, type Mate, type Meet } from '../lib/crew'
 import { matchTitle, statusOf } from '../lib/match'
 import { siteUrl } from '../lib/origin'
@@ -10,7 +10,6 @@ import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { fmtKm, gamesInCity } from '../lib/venues'
 import { useBroadcasts, withLeads } from '../state/live'
 import { usePrefs } from '../state/prefs'
-import type { CityId } from '../types'
 
 const COLORS = ['#ffc53d', '#ff7a59', '#7fd1ae', '#8fb8ff', '#f49ac1', '#d8c3ff', '#ffe08a', '#9fe0e8', '#ffb199', '#b8e986', '#e6cfc0', '#ff9fb0']
 const DEMO: Mate[] = [
@@ -26,7 +25,7 @@ export function CrewPage() {
   const listed = useBroadcasts()
   const list = useMemo(() => withLeads(listed), [listed])
   // A shared link carries its own city, so friends see the same plan.
-  const city = (['tel-aviv', 'jerusalem', 'haifa', 'london', 'barcelona', 'new-york'] as CityId[]).find((c) => c === params.get('c')) ?? prefs.city
+  const city = CITIES.find((c) => c.id === params.get('c'))?.id ?? prefs.city
   const areas = useMemo(() => areasOf(city), [city])
   const games = useMemo(() => gamesInCity(list, city, now), [list, city, now])
   const m = getMatch(params.get('m') ?? '') ?? games.find((g) => statusOf(g, now) === 'upcoming') ?? games[0]

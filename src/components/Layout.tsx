@@ -288,7 +288,7 @@ export function Layout() {
             <Link to="/explore">More to do</Link> <Link to="/crew">Meet in the middle</Link> <Link to="/roar">Roar</Link> <Link to="/teams">My teams</Link>
           </p>
           <p className="sitefoot-note">
-            {NOTICE} Team crests are generic placeholders, not official marks.{!REAL && ' Venue names are illustrative, not real partners.'}{' '}
+            {NOTICE}{!REAL && ' Team crests are generic placeholders, not official marks. Venue names are illustrative, not real partners.'}{' '}
             {STATIC_SITE
               ? 'This online preview runs entirely in your browser: accounts, bookings and RSVPs you make are saved only on this device and are not shared with anyone else.'
               : REAL

@@ -1,10 +1,22 @@
+import { useState } from 'react'
 import type { Team } from '../types'
 
-/**
- * A generic crest in the team's colours with its short code.
- * Deliberately not an official badge — real club marks need licensing.
- */
+/** The club's logo. Without one, or while it can't load, a drawn crest in the club's colours. */
 export function Crest({ team, size = 40 }: { team: Team; size?: number }) {
+  const [shown, setShown] = useState('')
+  const [broken, setBroken] = useState('')
+  if (!team.badge || broken === team.badge) return <DrawnCrest team={team} size={size} />
+  const ready = shown === team.badge
+  return (
+    <span className={`crest crest-logo${ready ? ' is-ready' : ''}`} style={{ width: size, height: size }}>
+      {!ready && <DrawnCrest team={team} size={size * 0.88} />}
+      {/* The image server keeps a small copy, sharp enough for every place we show one. */}
+      <img src={`${team.badge}/small`} alt={team.name} decoding="async" loading="lazy" referrerPolicy="no-referrer" onLoad={() => setShown(team.badge!)} onError={() => setBroken(team.badge!)} />
+    </span>
+  )
+}
+
+function DrawnCrest({ team, size = 40 }: { team: Team; size?: number }) {
   const [a, b] = team.colors
   const id = `cr-${team.id}`
   const light = isLight(a)

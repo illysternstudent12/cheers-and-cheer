@@ -14,7 +14,7 @@ import { liveState, matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
 import { dayKey } from '../lib/filters'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
-import { availability, distanceKm, fmtKm, venueSchedule } from '../lib/venues'
+import { availability, directionsTo, distanceKm, fmtKm, venueSchedule } from '../lib/venues'
 import type { Match, Venue } from '../types'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
@@ -121,7 +121,7 @@ export function VenuePage() {
               {(v.address || v.phone || v.link) && (
                 <div className="vh-contact">
                   {v.address && (
-                    <a className="btn btn-ghost btn-sm" href={`https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`} target="_blank" rel="noreferrer">
+                    <a className="btn btn-ghost btn-sm" href={directionsTo(v)} target="_blank" rel="noreferrer">
                       Directions to {v.address}
                     </a>
                   )}

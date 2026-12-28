@@ -25,9 +25,11 @@ export interface Team {
   /** [primary, secondary] — used to draw a generic crest, never an official logo */
   colors: [string, string]
   aliases?: string[]
+  /** The club's own logo, when the fixtures feed has one */
+  badge?: string
 }
 
-export type CityId = 'tel-aviv' | 'jerusalem' | 'haifa' | 'london' | 'barcelona' | 'new-york'
+export type CityId = 'tel-aviv' | 'jerusalem' | 'haifa' | 'london' | 'barcelona' | 'new-york' | 'herzliya' | 'netanya' | 'modiin' | 'rishon' | 'eilat'
 
 export interface City {
   id: CityId

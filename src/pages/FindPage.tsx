@@ -8,23 +8,23 @@ import { IconArrowLeft, IconPin, IconSpark, IconUsers, SportIcon } from '../comp
 import { ProofPint, proofLine } from '../components/Proof'
 import { TheyPutItOn } from '../components/PutItOn'
 import { errText, shareLink, toast, useAuthed } from '../components/Social'
-import { BIG_GAMES, MATCHES, getCity, getMatch, getTeam, getVenue } from '../data/demo'
+import { CITIES, MATCHES, SPORTS, VENUES, getCity, getMatch, getTeam, getVenue, popularity } from '../data/demo'
 import { ask, judge, type Pick } from '../lib/ask'
 import { areasOf } from '../lib/crew'
 import { matchTitle, statusOf } from '../lib/match'
 import { siteUrl, useOrigin } from '../lib/origin'
-import { trending } from '../lib/recommend'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
-import { fmtKm } from '../lib/venues'
+import { directionsTo, distanceKm, fmtKm, type LatLng } from '../lib/venues'
 import { refreshLive, useBroadcasts, useLive, withLeads } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { useSession } from '../state/session'
-import type { Match, Team } from '../types'
+import type { CityId, Match } from '../types'
 
 /*
  * The front door: four quick questions, one per screen, then one bar.
  * Answers live in the address, so the phone's back button undoes one answer:
- *   t = team (or "any"), q = typed or spoken, g = game, n = people, from = area
+ *   s = sport (or "any"), q = typed or spoken, g = game, n = people,
+ *   c = city, from = area, "me" or "any"
  */
 
 const GROUPS = [
@@ -33,10 +33,10 @@ const GROUPS = [
   { n: 4, label: 'Three or four' },
   { n: 6, label: 'Five or more' },
 ]
-const SOON = 21 * 86_400_000
-
-/** A club's football and basketball sides are one answer: "Maccabi Tel Aviv". */
-const clubOf = (t: Team) => t.name.replace(/ BC$/, '')
+const DAY = 86_400_000
+/** Cities with this many areas get asked which one; elsewhere every bar is close enough. */
+const MANY_AREAS = 5
+const bigCity = (c: CityId) => areasOf(c).length >= MANY_AREAS
 
 export function FindPage() {
   const [params, setParams] = useSearchParams()
@@ -45,45 +45,31 @@ export function FindPage() {
   const origin = useOrigin()
   const listed = useBroadcasts()
   const list = useMemo(() => withLeads(listed), [listed])
-  const t = params.get('t')
+  const sport = params.get('s')
   const q = params.get('q')
   const m = getMatch(params.get('g') ?? '')
   const n = Number(params.get('n')) || 0
+  const city = CITIES.find((c) => c.id === params.get('c'))?.id
   const from = params.get('from')
 
   const set = (next: Record<string, string>) => setParams({ ...Object.fromEntries(params), ...next })
-
-  const coming = useMemo(() => MATCHES.filter((x) => statusOf(x, now) !== 'finished' && x.start.getTime() - now < SOON), [now])
-  const clubs = useMemo(() => {
-    const seen = new Map<string, { club: string; team: Team; score: number }>()
-    for (const x of coming)
-      for (const team of [getTeam(x.home), getTeam(x.away)]) {
-        if (!team) continue
-        const club = clubOf(team)
-        const score = (BIG_GAMES[team.id] ?? 0.7) + (prefs.favTeams.includes(team.id) ? 10 : 0)
-        const old = seen.get(club)
-        if (!old || score > old.score) seen.set(club, { club, team, score })
-      }
-    return [...seen.values()].sort((a, b) => b.score - a.score).slice(0, 5)
-  }, [coming, prefs.favTeams])
-
-  const gamesOf = (club: string) => coming.filter((x) => [x.home, x.away].some((id) => id && clubOf(getTeam(id)!) === club))
+  const coming = useMemo(() => MATCHES.filter((x) => statusOf(x, now) !== 'finished' && x.start.getTime() - now < 21 * DAY), [now])
   const heard = useMemo(() => (q ? ask(q, { city: prefs.city, origin, list, now, favTeams: prefs.favTeams }) : null), [q, prefs.city, prefs.favTeams, list, now]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pickClub = (club: string) => {
-    const g = gamesOf(club)
-    // Only one game coming up: no point asking which.
-    set({ t: club, ...(g.length === 1 ? { g: g[0].id } : {}) })
-  }
-  // "Maccabi tonight, 4 of us, near Florentin" already answers most of the questions.
+  // "Maccabi tomorrow in Haifa, 4 of us" already answers most of the questions.
   const say = (text: string) => {
-    const a = ask(text, { city: prefs.city, origin, list, now, favTeams: prefs.favTeams })
-    const area = areasOf(prefs.city).find((x) => x.name === a.wish.area)
-    set({ q: text, ...(a.wish.party ? { n: String(a.wish.party) } : {}), ...(area ? { from: area.id } : a.wish.near && origin.gps ? { from: 'me' } : {}) })
+    const w = ask(text, { city: prefs.city, origin, list, now, favTeams: prefs.favTeams }).wish
+    const area = areasOf(prefs.city).find((x) => x.name === w.area)
+    if (w.city) prefs.setCity(w.city)
+    setParams({
+      q: text,
+      ...(w.party ? { n: String(w.party) } : {}),
+      ...(w.city ? { c: w.city, ...(bigCity(w.city) ? {} : { from: 'any' }) } : area ? { c: prefs.city, from: area.id } : w.near && origin.gps ? { c: prefs.city, from: 'me' } : {}),
+    })
   }
 
-  if (m && n && from) return <Result m={m} n={n} from={from} onChange={() => setParams({ g: m.id, n: String(n) })} />
-  if (m && n) return <Where m={m} n={n} onPick={(id) => set({ from: id })} />
+  if (m && n && city && from) return <Result m={m} n={n} city={city} from={from} />
+  if (m && n) return <Where m={m} n={n} city={city} onPick={set} />
   if (m)
     return (
       <Question step={3} title="How many of you?" back sub={<GameLine m={m} />}>
@@ -97,43 +83,64 @@ export function FindPage() {
         </div>
       </Question>
     )
-  if (t || q) {
-    const games = q ? (heard?.match ? [heard.match, ...heard.others] : []) : t === 'any' ? trending(prefs.city, now, 4) : gamesOf(t!)
-    return (
-      <Question step={2} title={games.length ? 'Which game?' : 'No game found'} back sub={games.length === 0 ? `Nothing coming up for “${q ?? t}”. Try another team.` : undefined}>
-        <div className="picks picks-1">
-          {games.slice(0, 4).map((g) => (
-            <button key={g.id} className="pickbtn pickbtn-row" onClick={() => set({ g: g.id })}>
-              <Sides m={g} size={30} />
-              <span>
-                <b>{matchTitle(g)}</b>
-                <small>
-                  <When m={g} />
-                </small>
-              </span>
+  if (sport || q) {
+    const fav = (x: Match) => [x.home, x.away].some((id) => id && prefs.favTeams.includes(id))
+    // Your teams, then the biggest games, with sooner ones ahead of later ones.
+    const rank = (x: Match) => (fav(x) ? 10 : popularity(x)) / (1 + Math.max(0, x.start.getTime() - now) / (4 * DAY)) + (statusOf(x, now) === 'live' ? 1 : 0)
+    const games = q
+      ? heard?.match
+        ? [heard.match, ...heard.others]
+        : []
+      : coming.filter((x) => sport === 'any' || x.sport === sport).sort((a, b) => rank(b) - rank(a))
+    return <Games key={`${sport}${q}`} games={games} q={q} onPick={(id) => set({ g: id })} onAsk={say} />
+  }
+  return (
+    <Question step={1} title="What sport do you want to watch?">
+      <TheyPutItOn />
+      <div className="picks picks-2">
+        {SPORTS.map((s) => (
+          <button key={s.id} className="pickbtn pickbtn-tall pickbtn-sport" onClick={() => set({ s: s.id })}>
+            <SportIcon sport={s.id} size={44} />
+            <b>{s.name}</b>
+          </button>
+        ))}
+        <button className="pickbtn pickbtn-tall pickbtn-any" onClick={() => set({ s: 'any' })}>
+          <IconSpark size={44} />
+          <b>Any big game</b>
+        </button>
+      </div>
+      <AskBar onAsk={say} placeholder="Or name a team" />
+    </Question>
+  )
+}
+
+/** As many games as fit on this phone, and a button for the next few. */
+function Games({ games, q, onPick, onAsk }: { games: Match[]; q: string | null; onPick: (id: string) => void; onAsk: (q: string) => void }) {
+  const [page, setPage] = useState(0)
+  const [size] = useState(() => (window.innerHeight < 660 ? 3 : window.innerHeight < 780 ? 4 : 5))
+  const [typing, setTyping] = useState(false)
+  const pages = Math.ceil(games.length / size)
+  const shown = games.slice(page * size, page * size + size)
+  return (
+    <Question step={2} title={games.length ? 'Which game?' : 'No game found'} back sub={games.length ? undefined : q ? `Nothing coming up for “${q}”. Try another team.` : 'Nothing coming up. Try another sport.'}>
+      {games.length > 0 && (
+        <div className="picks picks-1" key={page}>
+          {shown.map((g) => (
+            <button key={g.id} className="pickbtn pickbtn-row" onClick={() => onPick(g.id)}>
+              <Sides m={g} />
+              <GameDay m={g} />
             </button>
           ))}
         </div>
-        {games.length === 0 && <AskBar value={q ?? ''} onAsk={say} />}
-      </Question>
-    )
-  }
-  return (
-    <Question step={1} title="Who are you watching?">
-      <TheyPutItOn />
-      <div className="picks picks-2">
-        {clubs.map(({ club, team }) => (
-          <button key={club} className="pickbtn" onClick={() => pickClub(club)}>
-            <Crest team={team} size={34} />
-            <b>{club}</b>
-          </button>
-        ))}
-        <button className="pickbtn pickbtn-any" onClick={() => set({ t: 'any' })}>
-          <IconSpark size={30} />
-          <b>Any good game</b>
-        </button>
-      </div>
-      <AskBar onAsk={say} placeholder="Another team" />
+      )}
+      {typing || !games.length ? (
+        <AskBar onAsk={onAsk} placeholder="Team name" autoFocus={typing} />
+      ) : (
+        <div className="find-more">
+          {pages > 1 && <button onClick={() => setPage((page + 1) % pages)}>{page + 1 < pages ? 'More games' : 'Back to the first'}</button>}
+          <button onClick={() => setTyping(true)}>Name a team</button>
+        </div>
+      )}
     </Question>
   )
 }
@@ -173,55 +180,79 @@ function Question({ step, title, sub, back, children }: { step: number; title: s
   )
 }
 
-/** The last question. */
-function Where({ m, n, onPick }: { m: Match; n: number; onPick: (id: string) => void }) {
+/** The last question: a city, and in a big city the part of town. */
+function Where({ m, n, city, onPick }: { m: Match; n: number; city?: CityId; onPick: (next: Record<string, string>) => void }) {
   const prefs = usePrefs()
-  const areas = areasOf(prefs.city)
   const [finding, setFinding] = useState(false)
+  const pickCity = (c: CityId) => {
+    prefs.setCity(c)
+    onPick({ c, ...(bigCity(c) ? {} : { from: 'any' }) })
+  }
+  const found = (here: LatLng) => {
+    const near = CITIES.map((c) => ({ c, km: Math.min(...VENUES.filter((v) => v.city === c.id).map((v) => distanceKm(here, v))) })).sort((a, b) => a.km - b.km)[0]
+    setFinding(false)
+    if (!near || near.km > 25) return toast('We don’t know a bar near you yet. Pick a city.', 'err')
+    prefs.setHere(here)
+    prefs.setCity(near.c.id)
+    onPick({ c: near.c.id, from: 'me' })
+  }
   const near = () => {
-    if (prefs.here) return onPick('me')
-    if (!('geolocation' in navigator)) return toast('This phone can’t share its location. Pick an area.', 'err')
+    if (prefs.here) return found(prefs.here)
+    if (!('geolocation' in navigator)) return toast('This phone can’t share its location. Pick a city.', 'err')
     setFinding(true)
     navigator.geolocation.getCurrentPosition(
-      (p) => {
-        prefs.setHere({ lat: p.coords.latitude, lng: p.coords.longitude })
-        onPick('me')
-      },
+      (p) => found({ lat: p.coords.latitude, lng: p.coords.longitude }),
       () => {
         setFinding(false)
-        toast('We couldn’t find you. Pick an area.', 'err')
+        toast('We couldn’t find you. Pick a city.', 'err')
       },
       { enableHighAccuracy: false, timeout: 8000 },
     )
   }
+  if (city)
+    return (
+      <Question step={4} title={`Where in ${getCity(city).name}?`} back>
+        <button className="pickbtn pickbtn-near" onClick={() => onPick({ from: 'any' })}>
+          <b>Anywhere</b>
+        </button>
+        <div className="picks picks-area">
+          {areasOf(city).map((a) => (
+            <button key={a.id} className="pickbtn pickbtn-small" onClick={() => onPick({ from: a.id })}>
+              {a.name}
+            </button>
+          ))}
+        </div>
+        {n > 1 && (
+          <Link to={`/crew?m=${m.id}&c=${city}`} className="find-alt">
+            <IconUsers size={18} /> We’re coming from different places
+          </Link>
+        )}
+      </Question>
+    )
   return (
-    <Question step={4} title="Coming from where?" back>
+    <Question step={4} title="Where are you?" back>
       <button className="pickbtn pickbtn-near" onClick={near} disabled={finding}>
         <IconPin size={22} />
-        <b>{finding ? 'Finding you…' : 'Where I am now'}</b>
+        <b>{finding ? 'Finding you…' : 'Bars near me'}</b>
       </button>
       <div className="picks picks-area">
-        {areas.map((a) => (
-          <button key={a.id} className="pickbtn pickbtn-small" onClick={() => onPick(a.id)}>
-            {a.name}
+        {CITIES.map((c) => (
+          <button key={c.id} className="pickbtn pickbtn-small" onClick={() => pickCity(c.id)}>
+            {c.name}
           </button>
         ))}
       </div>
-      {n > 1 && (
-        <Link to={`/crew?m=${m.id}&c=${prefs.city}`} className="find-alt">
-          <IconUsers size={18} /> We’re coming from different places
-        </Link>
-      )}
     </Question>
   )
 }
 
 /* -------------------------------- answer ------------------------------- */
 
-function Result({ m, n, from, onChange }: { m: Match; n: number; from: string; onChange: () => void }) {
-  const prefs = usePrefs()
+function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from: string }) {
   const now = useMinute()
-  const here = useOrigin()
+  const { here } = usePrefs()
+  // A shared or saved link may say "near me" on a phone that hasn't said where it is.
+  const me = from === 'me' ? here : null
   const listed = useBroadcasts()
   const { user } = useSession()
   const authed = useAuthed()
@@ -231,15 +262,15 @@ function Result({ m, n, from, onChange }: { m: Match; n: number; from: string; o
   const [busy, setBusy] = useState(false)
   const nav = useNavigate()
 
-  const area = areasOf(prefs.city).find((a) => a.id === from)
+  const area = areasOf(city).find((a) => a.id === from)
   const picks = useMemo<Pick[]>(() => {
     const venues = withLeads(listed).filter((b) => b.matchId === m.id)
-    const wish = { teams: [m.home, m.away].filter((x) => x !== undefined), leagues: [], matches: [], party: n, near: true }
+    const wish = { teams: [m.home, m.away].filter((x) => x !== undefined), leagues: [], matches: [], party: n, near: !!(area ?? me) }
     return venues
       .map((b) => ({ b, v: getVenue(b.venueId) }))
-      .flatMap(({ b, v }) => (v?.city === prefs.city ? [judge(v, b, wish, area ?? here)] : []))
+      .flatMap(({ b, v }) => (v?.city === city ? [judge(v, b, wish, area ?? me ?? getCity(city))] : []))
       .sort((x, y) => y.score - x.score)
-  }, [listed, m, n, area, here.lat, here.lng, prefs.city]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [listed, m, n, area, me, city]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The bar on screen is in the address, so "no" moves on and back returns to it.
   const at = Math.max(0, picks.findIndex((p) => p.venue.id === params.get('bar')))
@@ -278,7 +309,7 @@ function Result({ m, n, from, onChange }: { m: Match; n: number; from: string; o
       <section className="found">
         <div className="wrap found-in">
           <h1>No bar yet</h1>
-          <p className="found-why">Nobody in {getCity(prefs.city).name} has said they’ll show {matchTitle(m)}. Ask one to put it on.</p>
+          <p className="found-why">Nobody in {getCity(city).name} has said they’ll show {matchTitle(m)}. Ask one to put it on.</p>
           <Link className="btn btn-beer btn-block" to={`/match/${m.id}#put-it-on`}>
             Ask a bar
           </Link>
@@ -292,14 +323,13 @@ function Result({ m, n, from, onChange }: { m: Match; n: number; from: string; o
   const { venue: v, b, km } = best
   const tel = v.phone && `tel:${v.phone.replace(/[^+\d]/g, '')}`
   const asking = called === v.id && b.lead
-  const directions = `https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`
   const room = b.bookable && b.tablesLeft > 0
 
   return (
     <section className="found">
       <div className="wrap found-in" key={v.id}>
-        <button className="found-game" onClick={onChange}>
-          <GameLine m={m} /> <span>Change</span>
+        <button className="found-game" onClick={() => nav('/')}>
+          <GameLine m={m} /> <span>Start over</span>
         </button>
         <div className="found-bar">
           <ProofPint b={b} size={132} />
@@ -309,7 +339,7 @@ function Result({ m, n, from, onChange }: { m: Match; n: number; from: string; o
               <Link to={`/venue/${v.id}?match=${m.id}`}>{v.name}</Link>
             </h1>
             <p className="found-where">
-              {area?.name === v.area ? `Right in ${v.area}` : `${v.area}, ${fmtKm(km)} from ${area ? area.name : here.gps ? 'you' : 'the centre'}`}
+              {area?.name === v.area ? `Right in ${v.area}` : area || me ? `${v.area}, ${fmtKm(km)} from ${area ? area.name : 'you'}` : `${v.area}, ${getCity(city).name}`}
             </p>
           </div>
         </div>
@@ -346,7 +376,7 @@ function Result({ m, n, from, onChange }: { m: Match; n: number; from: string; o
                 Ask them to put it on
               </button>
             ) : (
-              <a className="btn btn-beer btn-block" href={directions} target="_blank" rel="noreferrer">
+              <a className="btn btn-beer btn-block" href={directionsTo(v)} target="_blank" rel="noreferrer">
                 Get directions
               </a>
             )}
@@ -384,12 +414,38 @@ function GameLine({ m }: { m: Match }) {
     </span>
   )
 }
-function Sides({ m, size }: { m: Match; size: number }) {
-  const [h, a] = [getTeam(m.home), getTeam(m.away)]
+/** Both teams, one above the other, each with its logo. */
+function Sides({ m }: { m: Match }) {
+  const teams = [getTeam(m.home), getTeam(m.away)]
   return (
-    <span className="sides" aria-hidden="true">
-      {h ? <Crest team={h} size={size} /> : m.participants ? <Monogram label={m.participants[0]} size={size} /> : <SportIcon sport={m.sport} size={size} />}
-      {a ? <Crest team={a} size={size} /> : m.participants ? <Monogram label={m.participants[1]} size={size} /> : null}
+    <span className="sides">
+      {teams[0] || m.participants ? (
+        [0, 1].map((i) => {
+          const t = teams[i]
+          const name = t?.name ?? m.participants?.[i] ?? ''
+          return (
+            <span key={i}>
+              {t ? <Crest team={t} size={28} /> : <Monogram label={name} size={28} />}
+              <b>{name.replace(/ BC$/, '')}</b>
+            </span>
+          )
+        })
+      ) : (
+        <span>
+          <SportIcon sport={m.sport} size={28} />
+          <b>{matchTitle(m)}</b>
+        </span>
+      )}
+    </span>
+  )
+}
+function GameDay({ m }: { m: Match }) {
+  const now = useMinute()
+  if (statusOf(m, now) === 'live') return <span className="gameday is-live">On now</span>
+  return (
+    <span className="gameday">
+      {relativeDay(m.start, now)}
+      <b>{fmtTime(m.start)}</b>
     </span>
   )
 }

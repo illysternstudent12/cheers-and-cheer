@@ -1,8 +1,9 @@
 import type { Venue } from '../../src/types'
 
 /*
- * Real bars in Tel Aviv. Locations and phone numbers come from OpenStreetMap
+ * Real bars in Israel, checked one by one on 2026-12-28. Locations and phone numbers come from OpenStreetMap
  * (© OpenStreetMap contributors, ODbL) and the bars' public listings.
+ * Checked and left out: Giggsi in Be'er Sheva, which closed in 2025.
  *
  * `showsSport` means public sources say the bar shows games. It never says
  * anything about one specific game: that has to come from the bar, a fan, or
@@ -28,6 +29,24 @@ const ROWS: Row[] = [
   { id: 'nona', name: 'Nona', area: 'Ibn Gabirol', address: 'Ibn Gabirol 44', lat: 32.07698, lng: 34.78159, phone: '+972 3-696-6365', tagline: 'Bar on Ibn Gabirol.' },
   { id: 'abraham', name: 'Abraham Hostel Bar', area: 'Rothschild', address: 'Levontin 21', lat: 32.06307, lng: 34.77615, phone: '+972 3-624-9200', tagline: 'Hostel bar with a travelling crowd.' },
   { id: 'chouffeland', name: 'Chouffeland', area: 'Old North', address: 'Yehuda HaMaccabi 63', lat: 32.09399, lng: 34.7914, phone: '+972 3-602-0607', tagline: 'Belgian beer bar in the north.' },
+  // Jerusalem
+  { id: 'mikes-place-jerusalem', city: 'jerusalem', name: 'Mike’s Place', area: 'City Centre', address: 'Jaffa 33', lat: 31.78112, lng: 35.22043, phone: '02-502-3439', showsSport: true, link: 'https://www.mikesplacebars.com/sports', linkLabel: 'Their own game schedule', tagline: 'Shows international games on many screens.' },
+  { id: 'blaze-jerusalem', city: 'jerusalem', name: 'Blaze Rock & Sports Bar', area: 'City Centre', address: 'Hillel 23', lat: 31.78051, lng: 35.21798, phone: '054-816-5488', showsSport: true, tagline: 'Live music bar and sports bar in one.' },
+  { id: 'dublin-jerusalem', city: 'jerusalem', name: 'Dublin Irish Pub', area: 'City Centre', address: 'Shamai 4', lat: 31.78096, lng: 35.21773, phone: '02-622-3612', showsSport: true, tagline: 'Irish pub that shows football.' },
+  // Haifa
+  { id: 'brown-haifa', city: 'haifa', name: 'Brown', area: 'Carmel', address: 'Moriah 131', lat: 32.78747, lng: 34.98592, phone: '04-811-2391', showsSport: true, link: 'https://brown.rol.co.il/', linkLabel: 'Their website', tagline: 'Carmel bar with live sport, open late.' },
+  { id: 'temple-bar-haifa', city: 'haifa', name: 'Temple Bar Haifa', area: 'Check Post', address: 'HaHistadrut 55, Cinemall', lat: 32.79351, lng: 35.03734, phone: '04-840-4460', showsSport: true, tagline: 'Pub inside the Cinemall.' },
+  // Herzliya
+  { id: 'dublin-herzliya', city: 'herzliya', name: 'Dublin Herzliya', area: 'Herzliya Pituah', address: 'Arieh Shenkar 4', lat: 32.16057, lng: 34.80913, phone: '+972 9-954-4889', showsSport: true, tagline: 'Big Irish pub with live sport.' },
+  { id: 'dolly-parton', city: 'herzliya', name: 'Dolly Parton', area: 'City Gate', address: 'Ben Gurion 22', lat: 32.16294, lng: 34.84202, phone: '09-766-0016', showsSport: true, tagline: 'Pub in the City Gate building.' },
+  // Netanya, Modi'in, Rishon LeZion
+  { id: 'shamrock-netanya', city: 'netanya', name: 'Shamrock', area: 'Poleg', address: 'Arye Regev 2', lat: 32.28034, lng: 34.86256, phone: '050-956-6688', showsSport: true, tagline: 'Irish pub in the Poleg industrial area.' },
+  { id: 'osullivans-modiin', city: 'modiin', name: 'O’Sullivan’s', area: 'Yishpro Center', address: 'HaMelacha 121', lat: 31.8896, lng: 34.9647, phone: '072-372-6426', showsSport: true, link: 'https://modiinapp.com/en/page/431/o-sullivan-s-the-irish-pub', linkLabel: 'About the pub', tagline: 'Big football games on a big screen.' },
+  { id: 'coach-rishon', city: 'rishon', name: 'Coach', area: 'New Industrial Area', address: 'Naftali Platin 3', lat: 31.98856, lng: 34.77226, phone: '072-331-6322', showsSport: true, tagline: 'Sport and gaming bar with projectors.' },
+  // Eilat
+  { id: 'paddys-eilat', city: 'eilat', name: 'Paddy’s', area: 'Tourist Center', address: 'Yotam 1', lat: 29.55122, lng: 34.95261, phone: '08-637-0921', showsSport: true, link: 'https://paddys.co.il/en-2/', linkLabel: 'Their upcoming games', tagline: 'Big games on a giant screen.' },
+  { id: 'bears-eilat', city: 'eilat', name: 'The Bears', area: 'Tourist Center', address: 'Yotam 1', lat: 29.55135, lng: 34.95215, phone: '050-942-1421', showsSport: true, tagline: 'Pub with live sport on a big screen.' },
+  { id: 'mikes-place-eilat', city: 'eilat', name: 'Mike’s Place', area: 'North Beach', address: 'Antibes', lat: 29.5521, lng: 34.96134, phone: '+972 8-864-9550', showsSport: true, tagline: 'The Eilat branch of Mike’s Place.' },
 ]
 
 export const REAL_VENUES: Venue[] = ROWS.map((v, i) => ({ city: 'tel-aviv', tables: 0, sports: ['football', 'basketball'], look: i % 6, ...v }))

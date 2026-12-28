@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { MATCHES, VENUES, getVenue } from '../data/demo'
+import { MATCHES, VENUES, getCity, getVenue } from '../data/demo'
 import { matchTitle, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { errText, toast } from '../components/Social'
@@ -98,7 +98,7 @@ export function TeamPage() {
                 <span>
                   <b>{v.name}</b>
                   <small>
-                    {v.area}
+                    {v.area}, {getCity(v.city).name}
                     {want ? `, ${want} people asked for it` : ''}
                   </small>
                 </span>

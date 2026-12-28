@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto'
 import { BIG_GAMES, installCatalog, type Catalog, type WireMatch } from '../../src/data/demo'
 import type { Team } from '../../src/types'
 import { type DB, nowIso, tx } from '../db'
-import { FEEDS, feedOf, getFeed, teamsOf, toFixture, type Fixture, type Get } from './feeds'
+import { FEEDS, feedOf, getFeed, learnLogos, teamsOf, toFixture, type Fixture, type Get } from './feeds'
 import snapshot from './snapshot.json' with { type: 'json' }
 import { REAL_VENUES } from './venues'
 
@@ -67,6 +67,8 @@ const later = (db: DB, key: string, at: number) =>
   db.prepare('INSERT INTO feed_jobs (key, due_at) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET due_at = excluded.due_at').run(key, at)
 const once = (db: DB, key: string, at: number) => db.prepare('INSERT OR IGNORE INTO feed_jobs (key, due_at) VALUES (?, ?)').run(key, at)
 
+learnLogos(snapshot as unknown as Fixture[])
+
 let current: Catalog | null = null
 export const catalog = () => current
 
@@ -74,7 +76,9 @@ export const catalog = () => current
 export function publish(db: DB, now = Date.now()) {
   const teams = new Map<string, Team>()
   const matches: WireMatch[] = []
-  for (const f of load(db, now)) {
+  const fixtures = load(db, now)
+  learnLogos(fixtures)
+  for (const f of fixtures) {
     if (f.state === 'off') continue
     const [h, a] = teamsOf(f)
     teams.set(h.id, h)

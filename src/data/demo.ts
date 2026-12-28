@@ -119,10 +119,10 @@ function rel(min: number): Date {
 }
 
 const LEAGUE_POP: Record<string, number> = { 'ligat-haal': 1.1, 'premier-league': 1, 'la-liga': 0.95, ucl: 1.3, 'serie-a': 0.55, bundesliga: 0.5, euroleague: 1.05, 'ligat-winner': 0.6, nba: 0.6, 'atp-finals': 0.35, f1: 0.45, nfl: 0.35 }
-const CITY_POP: Record<CityId, number> = { 'tel-aviv': 1, jerusalem: 0.45, haifa: 0.35, london: 0.9, barcelona: 0.6, 'new-york': 0.7 }
+const CITY_POP: Partial<Record<CityId, number>> = { 'tel-aviv': 1, jerusalem: 0.45, haifa: 0.35, london: 0.9, barcelona: 0.6, 'new-york': 0.7 }
 
 function cityWeight(league: string, city: City): number {
-  let w = CITY_POP[city.id]
+  let w = CITY_POP[city.id] ?? 0
   if (league === 'ligat-haal' && city.country !== 'Israel') w *= 0.15
   if (league === 'nba' || league === 'nfl') w *= city.id === 'new-york' ? 2.2 : 1
   if (league === 'premier-league' && city.id === 'london') w *= 1.6
@@ -267,7 +267,15 @@ export interface Catalog {
   venues: Venue[]
 }
 
-const ALL = { sports: [...SPORTS], leagues: [...LEAGUES], cities: [...CITIES] }
+/** Cities that only exist in the real app. */
+const MORE_CITIES: City[] = [
+  { id: 'herzliya', name: 'Herzliya', country: 'Israel', lat: 32.1613, lng: 34.822, zoom: 13 },
+  { id: 'netanya', name: 'Netanya', country: 'Israel', lat: 32.2803, lng: 34.8626, zoom: 14 },
+  { id: 'modiin', name: 'Modi’in', country: 'Israel', lat: 31.8896, lng: 34.9647, zoom: 14 },
+  { id: 'rishon', name: 'Rishon LeZion', country: 'Israel', lat: 31.9886, lng: 34.7723, zoom: 14 },
+  { id: 'eilat', name: 'Eilat', country: 'Israel', lat: 29.5519, lng: 34.9565, zoom: 14 },
+]
+const ALL = { sports: [...SPORTS], leagues: [...LEAGUES], cities: [...CITIES, ...MORE_CITIES] }
 
 /** Swaps the demo schedule for real fixtures and bars, in place, so every module that imported it sees the change. */
 export function installCatalog(c: Catalog) {
@@ -275,7 +283,7 @@ export function installCatalog(c: Catalog) {
   const teams = new Map([...demoTeams.filter((t) => ['nba', 'nfl'].includes(t.league)), ...TEAMS.splice(0), ...c.teams].map((t) => [t.id, t]))
   REAL = true
   CATALOG_AT = c.at
-  NOTICE = 'Games come from TheSportsDB and bar locations from OpenStreetMap contributors. Kick-off times can move, so check before you go.'
+  NOTICE = 'Games come from TheSportsDB and bar locations from OpenStreetMap contributors. Team logos belong to their clubs. Kick-off times can move, so check before you go.'
   TEAMS.push(...teams.values())
   MATCHES.splice(0, Infinity, ...c.matches.map((m): Match => ({ ...m, start: new Date(m.start), durationMin: DURATION[m.sport], broadcast: '', showings: [], final: [0, 0] })))
   MATCHES.sort((a, b) => a.start.getTime() - b.start.getTime())

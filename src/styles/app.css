@@ -1482,7 +1482,7 @@ h3,
   grid-auto-rows: minmax(58px, 1fr);
 }
 .picks-1 {
-  grid-auto-rows: minmax(64px, 96px);
+  grid-auto-rows: minmax(58px, 1fr);
 }
 .picks-area {
   flex: 1;
@@ -1559,11 +1559,34 @@ h3,
   text-align: center;
 }
 .sides {
-  display: flex;
-  flex: none;
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
 }
-.sides > * + * {
-  margin-left: -8px;
+.sides > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sides b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gameday {
+  flex: none;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: right;
+}
+.gameday b {
+  display: block;
+  font-size: 18px;
+}
+.gameday.is-live {
+  color: var(--wine);
+  font-weight: 700;
 }
 .find-alt {
   display: flex;
@@ -1679,11 +1702,8 @@ h3,
     width: 28px;
   }
 }
-/* Small phones: tighter, and the three nearest games instead of four. */
+/* Small phones: tighter. */
 @media (max-height: 680px) {
-  .picks-1 > :nth-child(4) {
-    display: none;
-  }
   .picks-1 .pickbtn {
     padding-block: 6px;
   }
@@ -1729,4 +1749,64 @@ h3,
     transform: scale(0.7);
     transform-origin: 100% 100%;
   }
+}
+
+.pickbtn-any:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.found-game > span:last-child {
+  white-space: nowrap;
+}
+.app:has(.find, .found) .citypick {
+  display: none;
+}
+.pickbtn-sport svg {
+  color: var(--wine);
+}
+.find-more {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+}
+.find-more button {
+  min-height: 46px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.find-more button:hover {
+  background: rgba(26, 10, 12, 0.1);
+}
+
+/* Club logos come in any shape and colour, so each sits on a small cream coaster. */
+.crest-logo {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+}
+.crest-logo.is-ready {
+  padding: 2px;
+  border-radius: 24%;
+  background: var(--foam);
+}
+.crest-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.crest-logo:not(.is-ready) img {
+  position: absolute;
+  opacity: 0;
+}
+.pickbtn .crest-logo {
+  background: none;
+  filter: none;
+}
+.tv-slate .crest-logo {
+  width: 1.6em !important;
+  height: 1.6em !important;
 }

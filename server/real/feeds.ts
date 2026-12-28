@@ -50,12 +50,16 @@ export interface Fixture {
   stage: string
   state: 'upcoming' | 'live' | 'finished' | 'off'
   score: [number, number] | null
+  /** Addresses of the two logos */
+  badges?: [string, string]
 }
 
 interface FeedEvent {
   idEvent: string
   strHomeTeam: string | null
   strAwayTeam: string | null
+  strHomeTeamBadge?: string | null
+  strAwayTeamBadge?: string | null
   strTimestamp: string | null
   strStatus: string | null
   strPostponed: string | null
@@ -64,6 +68,9 @@ interface FeedEvent {
   intHomeScore: string | number | null
   intAwayScore: string | number | null
 }
+
+/** Only ever show pictures from the feed's own image server. */
+const badge = (u?: string | null) => (u && /^https:\/\/r2\.thesportsdb\.com\/images\/[\w./-]+\.png$/.test(u) ? u : '')
 
 const DONE = /^(FT|AET|PEN|AOT|AP|Match Finished|Finished|Final)$/i
 const OFF = /^(PST|POST|CANC|ABD|AWD|WO|TBD|Postponed|Cancelled|Abandoned)$/i
@@ -88,6 +95,7 @@ export function toFixture(e: FeedEvent, f: Feed): Fixture | null {
     stage: name && round > 0 && !(f.league === 'ucl' && round > 8) ? `${name} ${round}` : f.league === 'ucl' ? 'Knockout stage' : 'Regular season',
     state,
     score: state !== 'upcoming' && Number.isFinite(h) && Number.isFinite(a) ? [h, a] : null,
+    badges: [badge(e.strHomeTeamBadge), badge(e.strAwayTeamBadge)],
   }
 }
 
@@ -101,7 +109,21 @@ export const getFeed: Get = async (path) => {
   return j?.events ?? []
 }
 
+/** Games stored before logos were kept can still borrow them from another game of the same team. */
+const LOGOS = new Map<string, string>()
+const logoKey = (league: string, name: string) => `${feedOf(league)!.sport}:${name}`
+export function learnLogos(list: Pick<Fixture, 'home' | 'away' | 'league' | 'badges'>[]) {
+  for (const f of list) {
+    if (f.badges?.[0]) LOGOS.set(logoKey(f.league, f.home), f.badges[0])
+    if (f.badges?.[1]) LOGOS.set(logoKey(f.league, f.away), f.badges[1])
+  }
+}
+
 export const teamsOf = (x: Pick<Fixture, 'home' | 'away' | 'league'>) => {
-  const sport = feedOf(x.league)!.sport
-  return [teamFromFeed(x.home, sport, x.league), teamFromFeed(x.away, sport, x.league)] as const
+  const team = (name: string) => {
+    const t = teamFromFeed(name, feedOf(x.league)!.sport, x.league)
+    const logo = LOGOS.get(logoKey(x.league, name))
+    return logo ? { ...t, badge: logo } : t
+  }
+  return [team(x.home), team(x.away)] as const
 }

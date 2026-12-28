@@ -6,6 +6,10 @@ import { statusOf } from './match'
 
 export { distanceKm, type LatLng }
 
+/** Google finds a bar better by name and street than by a pin. */
+export const directionsTo = (v: Venue) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(v.address ? `${v.name}, ${v.address}, ${getCity(v.city).name}` : `${v.lat},${v.lng}`)}`
+
 export function fmtKm(km: number): string {
   return km < 1 ? `${(Math.round(km * 10) / 10).toFixed(1)} km` : `${km.toFixed(1)} km`
 }

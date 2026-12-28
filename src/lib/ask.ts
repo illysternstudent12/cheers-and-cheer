@@ -1,4 +1,4 @@
-import { LEAGUES, MATCHES, TEAMS, VENUES, getTeam, popularity } from '../data/demo'
+import { CITIES, LEAGUES, MATCHES, TEAMS, VENUES, getTeam, popularity } from '../data/demo'
 import type { LiveBroadcast } from '../state/live'
 import type { Atmosphere, CityId, Match, SportId, Venue } from '../types'
 import { distanceKm, type LatLng } from './geo'
@@ -28,6 +28,7 @@ export interface Wish {
   outdoor?: boolean
   near?: boolean
   area?: string
+  city?: CityId
   food?: string
 }
 
@@ -131,6 +132,9 @@ const CHEAP = ['cheap', 'budget', 'not expensive', 'student', 'זול', 'בזו�
 const OUTDOOR = ['outside', 'outdoor', 'terrace', 'garden', 'open air', 'בחוץ', 'מרפסת', 'גינה']
 const NEAR = ['near me', 'nearby', 'close', 'near', 'walking distance', 'קרוב', 'לידי']
 const FOOD: Record<string, string[]> = { burger: ['burger', 'burgers', 'המבורגר'], pizza: ['pizza', 'פיצה'], grill: ['grill', 'meat', 'גריל', 'בשר'] }
+const HE_CITIES: Partial<Record<CityId, string[]>> = {
+  'tel-aviv': ['תל אביב'], jerusalem: ['ירושלים'], haifa: ['חיפה'], herzliya: ['הרצליה'], netanya: ['נתניה'], modiin: ['מודיעין'], rishon: ['ראשון לציון', 'ראשון'], eilat: ['אילת'],
+}
 const HE_AREAS: Record<string, string[]> = {
   Florentin: ['פלורנטין'],
   Rothschild: ['רוטשילד'],
@@ -202,6 +206,9 @@ export function parseWish(input: string, city: CityId): Wish {
     const names = [...(m.aliases ?? []), ...(m.participants ?? []).filter((p) => p !== 'TBD').map((p) => p.split(' ').pop()!), ...(HE_MATCHES[m.id] ?? [])]
     if (take({ s: t.s }, names)) w.matches.push(m.id)
   }
+
+  // "in Haifa" is a place; "Maccabi Haifa" is a team.
+  for (const c of CITIES) if (!w.city && take(t, [`in ${c.name}`, ...(HE_CITIES[c.id] ?? []).map((x) => `ב${x}`)])) w.city = c.id
 
   // Longest names win ("maccabi haifa" before "maccabi"), and one phrase can mean several teams.
   const phrases = new Map<string, string[]>()
@@ -342,6 +349,7 @@ export function ask(input: string, ctx: { city: CityId; origin: LatLng; list: Li
     ...(w.when ? [WHEN_LABEL[w.when]] : []),
     ...(w.party ? [w.party === 1 ? 'just you' : `${w.party} people`] : []),
     ...(w.sound ? ['sound on'] : []),
+    ...(w.city ? [`in ${CITIES.find((c) => c.id === w.city)!.name}`] : []),
     ...(w.area ? [`near ${w.area}`] : w.near ? ['nearby'] : []),
     ...(w.vibe ? [VIBE_LABEL[w.vibe]] : []),
     ...(w.cheap ? ['good price'] : []),
