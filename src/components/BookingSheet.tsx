@@ -20,10 +20,10 @@ type Step = 'party' | 'time' | 'confirm' | 'done'
  * Availability comes from the server; demo venues start from simulated
  * occupancy (said so in the sheet), real bookings are subtracted live.
  */
-export function BookingSheet({ open, onClose, venue, match }: { open: boolean; onClose: () => void; venue: Venue; match: Match }) {
-  const [step, setStep] = useState<Step>('party')
-  const [party, setParty] = useState(2)
-  const [slot, setSlot] = useState<number | null>(null)
+export function BookingSheet({ open, onClose, venue, match, people }: { people?: number; open: boolean; onClose: () => void; venue: Venue; match: Match }) {
+  const [step, setStep] = useState<Step>(people ? 'time' : 'party')
+  const [party, setParty] = useState(people ?? 2)
+  const [picked, setSlot] = useState<number | null>(null)
   const [note, setNote] = useState('')
   const [plan, setPlan] = useState<SlotPlanResponse | null>(null)
   const [busy, setBusy] = useState(false)
@@ -41,7 +41,10 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
   }, [open, venue.id, match.id])
 
   const need = tablesFor(party)
-  const anyFits = plan?.plan.some((s) => s.left >= need)
+  const fits = plan?.plan.filter((s) => s.left >= need) ?? []
+  const anyFits = plan ? fits.length > 0 : undefined
+  // Half an hour before is what most groups want, so it's already picked when it's free.
+  const slot = picked ?? (fits.find((s) => s.offset === -30) ?? fits[0])?.offset ?? null
 
   const confirm = async () => {
     if (slot === null) return
@@ -109,7 +112,7 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
     >
       {step !== 'done' && (
         <ol className="bk-steps" aria-label={t`Booking steps`}>
-          {['Guests', 'Arrival', 'Confirm'].map((l, i) => (
+          {[t`Guests`, t`Arrival`, t`Confirm`].map((l, i) => (
             <li key={l} className={i === idx ? 'on' : i < idx ? 'done' : ''}>
               <span>{i + 1}</span>
               {l}
@@ -177,7 +180,6 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
               )
             })}
           </div>
-          <p className="fine">{t`Availability at demo venues starts from simulated occupancy; real reservations are subtracted live.`}</p>
         </div>
       )}
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { api } from '../api/client'
+import { DEMO, api } from '../api/client'
+import { DemoAnswer } from '../components/Demo'
 import { AskBar } from '../components/AskBar'
 import { Bubbles } from '../components/Bubbles'
 import { IconArrowLeft, IconPin, IconSpark, IconUsers, SportIcon } from '../components/Icons'
@@ -12,7 +13,6 @@ import { errText, toast, useAuthed } from '../components/Social'
 import { CITIES, MATCHES, SPORTS, VENUES, getCity, getMatch, getVenue, popularity } from '../data/demo'
 import { ask, judge, type Pick } from '../lib/ask'
 import { lastAnswers, rememberAnswers } from '../lib/answers'
-import { askedNote } from '../lib/asked'
 import { areasOf } from '../lib/crew'
 import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
@@ -23,6 +23,7 @@ import { usePrefs } from '../state/prefs'
 import { useSession } from '../state/session'
 import { PartnerBadge } from '../components/Badges'
 import { t } from '../lib/i18n'
+import { HowWasIt } from './AfterPage'
 import type { CityId, Match } from '../types'
 
 /*
@@ -43,6 +44,13 @@ const DAY = 86_400_000
 const NEARBY_KM = 30
 /** Cities with this many areas get asked which one; elsewhere every bar is close enough. */
 const MANY_AREAS = 5
+/** As many as fit one screen, the ones with most bars; "Anywhere" covers the rest. */
+const mainAreas = (c: CityId) => {
+  const all = areasOf(c)
+  const bars = (name: string) => VENUES.filter((v) => v.city === c && v.area === name).length
+  const kept = new Set([...all].sort((a, b) => bars(b.name) - bars(a.name)).slice(0, 9))
+  return all.filter((a) => kept.has(a))
+}
 const bigCity = (c: CityId) => areasOf(c).length >= MANY_AREAS
 
 export function FindPage() {
@@ -106,6 +114,7 @@ export function FindPage() {
   return (
     <Question step={1} title={t`What sport do you want to watch?`}>
       <TheyPutItOn />
+      <HowWasIt />
       <div className="picks picks-2">
         {SPORTS.map((s) => (
           <button key={s.id} className="pickbtn pickbtn-tall pickbtn-sport" aria-current={before.s === s.id || undefined} onClick={() => set({ s: s.id })}>
@@ -228,7 +237,7 @@ function Where({ m, n, city, onPick }: { m: Match; n: number; city?: CityId; onP
           <b>{t`Anywhere`}</b>
         </button>
         <div className="picks picks-area">
-          {areasOf(city).map((a) => (
+          {mainAreas(city).map((a) => (
             <button key={a.id} className="pickbtn pickbtn-small" aria-current={before.from === a.id || undefined} onClick={() => onPick({ from: a.id })}>
               {t(a.name)}
             </button>
@@ -292,12 +301,12 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
     if (id !== params.get('bar')) setParams({ ...Object.fromEntries(params), bar: id })
   }
 
-  const post = async (path: string, body: object, done: string) => {
+  const post = async (path: string, body: object, done?: string) => {
     setBusy(true)
     try {
       await api('POST', path, { venueId: best.venue.id, matchId: m.id, ...body })
       await refreshLive()
-      toast(done)
+      if (done) toast(done)
     } catch (e) {
       toast(errText(e), 'err')
     } finally {
@@ -305,7 +314,7 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
     }
   }
   const saidYes = () => post('/tips', {}, t`Great. Other fans can see it now.`)
-  const askThem = () => post('/requests', { guests: n }, askedNote(best.venue))
+  const askThem = () => post('/requests', { guests: n })
   // Back from "what do we call you?": finish what they had already tapped.
   const pending = params.get('yes') === '1' ? 'yes' : params.get('ask') === '1' ? 'ask' : ''
   useEffect(() => {
@@ -381,7 +390,7 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
               <div className="found-next" role="status">
                 <b>{t`Request saved ✓`}</b>
                 <p>
-                  {b.partner ? t`${v.name} sees it next to this game. The answer will show here, so check back.` : t`${v.name} hasn’t joined us, so nobody there has seen it.`}{' '}
+                  {b.partner ? DEMO ? t`${v.name} sees it now. We’ll tell you the moment they say yes.` : t`${v.name} sees it next to this game. The answer will show here, so check back.` : t`${v.name} hasn’t joined us, so nobody there has seen it.`}{' '}
                   {sure
                     ? t`${sure.name} in ${getCity(sure.city).name} is showing this game.`
                     : b.partner
@@ -398,11 +407,13 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
             </p>}
             {!b.lead && <DealStrip m={m} v={v} intent={`bar=${v.id}`} />}
             {room ? (
-              <Link className="btn btn-beer btn-block" to={`/venue/${v.id}?match=${m.id}&book=1`}>{t`Reserve a table for ${n}`}</Link>
+              <Link className="btn btn-beer btn-block" to={`/venue/${v.id}?match=${m.id}&book=1&n=${n}`}>{t`Reserve a table for ${n}`}</Link>
             ) : waiting ? (
               sure ? (
                 <button className="btn btn-beer btn-block" onClick={() => setParams({ ...Object.fromEntries(params), c: sure.city, from: 'any', bar: sure.id })}>{t`See ${sure.name}`}</button>
-              ) : b.partner ? null : tel ? (
+              ) : b.partner ? (
+                DEMO && <DemoAnswer venueId={v.id} matchId={m.id} />
+              ) : tel ? (
                 <a className="btn btn-beer btn-block" href={tel} onClick={call}>{t`Call ${v.name}`}</a>
               ) : next ? (
                 <button className="btn btn-beer btn-block" onClick={() => show(next.venue.id)}>{t`Another bar`}</button>

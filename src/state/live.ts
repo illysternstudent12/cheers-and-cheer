@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { api, type LiveFeed } from '../api/client'
+import { DEMO, api, type LiveFeed } from '../api/client'
 import { BROADCASTS, CATALOG_AT, MATCHES, REAL, VENUES, getMatch, getVenue } from '../data/demo'
 import { loadCatalog } from './catalog'
 import { NO_CHECKS, proofOf, type CheckTally, type Proof } from '../lib/proof'
@@ -158,15 +158,15 @@ export function mergeBroadcasts(feed: LiveFeed): LiveBroadcast[] {
 
 /** Bars that show sport but haven't spoken for this game: worth a phone call, never counted as showing it. */
 export function leadsFor(list: LiveBroadcast[], matchId: string): LiveBroadcast[] {
-  if (!REAL) return []
+  if (!REAL && !DEMO) return []
   const has = new Set(list.filter((b) => b.matchId === matchId).map((b) => b.venueId))
   const m = getMatch(matchId)
-  return VENUES.filter((v) => v.showsSport && !has.has(v.id) && m && v.sports.includes(m.sport)).map((v) => ({
+  return VENUES.filter((v) => (DEMO || v.showsSport) && !has.has(v.id) && m && v.sports.includes(m.sport)).map((v) => ({
     matchId, venueId: v.id, screens: 0, mainScreen: false, sound: false, status: 'reported', verifiedMinAgo: 0, fans: 0, tablesLeft: 0,
     listing: 'lead', lead: true, partner: isPartner(v.id), tips: 0, bookable: false, confirmed: 0, checks: NO_CHECKS, proof: proofOf('lead'),
   }))
 }
-export const withLeads = (list: LiveBroadcast[]) => (REAL ? [...list, ...MATCHES.flatMap((m) => leadsFor(list, m.id))] : list)
+export const withLeads = (list: LiveBroadcast[]) => (REAL || DEMO ? [...list, ...MATCHES.flatMap((m) => leadsFor(list, m.id))] : list)
 
 let cache: { v: number; list: LiveBroadcast[] } | null = null
 function merged(feed: LiveFeed): LiveBroadcast[] {

@@ -106,6 +106,26 @@ export function reach(db: DB, venueId: string, m: Match) {
   return near.size
 }
 
+/** What the app brought a bar: people it scanned in, this week and the one before. Coupons without a booking count as one person. */
+export function broughtBy(db: DB, venueId: string) {
+  const day = 24 * HOUR
+  const iso = (ago: number) => new Date(Date.now() - ago * day).toISOString()
+  const inside = (from: number, to: number) => {
+    const b = db
+      .prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(party_size), 0) AS people FROM bookings WHERE venue_id = ? AND status = 'checked_in' AND checked_in_at > ? AND checked_in_at <= ?`)
+      .get(venueId, iso(from), iso(to)) as { n: number; people: number }
+    const c = db
+      .prepare(
+        `SELECT COUNT(*) AS n, COALESCE(SUM(NOT EXISTS (SELECT 1 FROM bookings b WHERE b.user_id = c.user_id AND b.venue_id = c.venue_id AND b.match_id = c.match_id AND b.status = 'checked_in')), 0) AS alone
+         FROM coupons c WHERE c.venue_id = ? AND c.used_at > ? AND c.used_at <= ?`,
+      )
+      .get(venueId, iso(from), iso(to)) as { n: number; alone: number }
+    return { fans: b.people + c.alone, tables: b.n, coupons: c.n }
+  }
+  const said = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(score = 3), 0) AS great FROM night_ratings WHERE venue_id = ? AND created_at > ?').get(venueId, iso(30)) as { n: number; great: number }
+  return { ...inside(7, 0), before: inside(14, 7).fans, ratings: said }
+}
+
 /* -------------------------- guess the score -------------------------- */
 
 export const finalScore = (m: Match): [number, number] | null => (statusOf(m, Date.now()) !== 'finished' ? null : REAL ? (m.score ?? null) : m.final)

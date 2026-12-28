@@ -7,7 +7,7 @@ import { CHECK_FRESH_MIN, CHECK_OPENS_MIN, CHECK_RADIUS_KM } from '../src/lib/pr
 import { distanceKm } from '../src/lib/geo'
 import { MAX_SCORE, canGuess } from '../src/lib/predict'
 import { type DB, nowIso, tx } from './db'
-import { couponByCode, couponsOf, crowds, dealsOf, dropCoupon, finalScore, giveCoupon, guesses, offers, reach, settle, useCoupon } from './night'
+import { broughtBy, couponByCode, couponsOf, crowds, dealsOf, dropCoupon, finalScore, giveCoupon, guesses, offers, reach, settle, useCoupon } from './night'
 import type { Catalog } from '../src/data/demo'
 
 /* ===================================================================== */
@@ -375,6 +375,7 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
           .all(uid),
         coupons: couponsOf(db, uid),
         guesses: db.prepare('SELECT match_id AS matchId, venue_id AS venueId, home, away FROM predictions WHERE user_id = ?').all(uid),
+        ratings: db.prepare('SELECT match_id AS matchId, venue_id AS venueId, score FROM night_ratings WHERE user_id = ?').all(uid),
         sides: db.prepare('SELECT match_id AS matchId, side FROM fan_sides WHERE user_id = ?').all(uid),
       }
     }
@@ -537,6 +538,28 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
        ON CONFLICT (user_id, match_id) DO UPDATE SET venue_id = excluded.venue_id, home = excluded.home, away = excluded.away, created_at = excluded.created_at`,
     ).run(req.user!.id, m.id, venueId, home, away, nowIso())
     goTo(req.user!.id, m.id, venueId)
+    res.status(201).json({ ok: true })
+  })
+
+  /* --------------------------- after the game -------------------------- */
+
+  api.post('/ratings', auth, (req, res) => {
+    const venueId = String(req.body.venueId ?? '')
+    const matchId = String(req.body.matchId ?? '')
+    const score = Number(req.body.score)
+    if (![1, 2, 3].includes(score)) throw bad('Pick one of the three.')
+    // Only people the bar scanned in get a say.
+    const was = db
+      .prepare(
+        `SELECT 1 FROM bookings WHERE user_id = ?1 AND venue_id = ?2 AND match_id = ?3 AND status = 'checked_in'
+         UNION ALL SELECT 1 FROM coupons WHERE user_id = ?1 AND venue_id = ?2 AND match_id = ?3 AND used_at IS NOT NULL`,
+      )
+      .get(req.user!.id, venueId, matchId)
+    if (!was) throw bad('You can rate a night after the bar has scanned you in.')
+    db.prepare(
+      `INSERT INTO night_ratings (user_id, venue_id, match_id, score, created_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (user_id, venue_id, match_id) DO UPDATE SET score = excluded.score`,
+    ).run(req.user!.id, venueId, matchId, score, nowIso())
     res.status(201).json({ ok: true })
   })
 
@@ -1057,6 +1080,7 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
         repeatGuests: repeat,
         repeatRate: guests ? repeat / guests : null,
       },
+      week: broughtBy(db, v.id),
       seededCount: rows.filter((r) => r.seeded).length,
       days,
       topGames: [...byMatch.values()].sort((a, b) => b.covers - a.covers).slice(0, 5),

@@ -38,7 +38,7 @@ export function MorePage() {
         <p className="more-end">
           {DEMO ? (
             <>
-              <button className="find-alt" onClick={() => void restartDemo()}>{t`Start the demo over`}</button>
+              <button className="find-alt" onClick={restartDemo}>{t`Start the demo over`}</button>
               <a href="/" className="find-alt">{t`Go to the real app`}</a>
             </>
           ) : (

@@ -66,7 +66,7 @@ export function MePage() {
         <div className="wrap me-head">
           <div>
             <p className="eyebrow">{t`My bookings`}</p>
-            <h1 className="display display-sm">{t`Hey ${user.name.split(' ')[0]}, game on.`}</h1>
+            <h1 className="display display-sm">{t`Hey ${user.role === 'venue' ? user.name : user.name.split(' ')[0]}, game on.`}</h1>
           </div>
           <div className="me-account">
             <span className="muted">{user.guest ? t`Guest on this phone` : user.email}</span>

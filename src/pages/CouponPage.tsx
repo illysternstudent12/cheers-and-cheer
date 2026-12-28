@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, type Coupon } from '../api/client'
-import { DemoScan } from '../components/Demo'
+import { DemoNext } from '../components/Demo'
 import { QR, useAuthed } from '../components/Social'
 import { getVenue } from '../data/demo'
 import { t } from '../lib/i18n'
@@ -56,7 +56,7 @@ export function CouponPage() {
               ? t`Show this at ${v?.name ?? ''} on ${fmtDate(new Date(c.opensAt))}, from ${fmtTime(new Date(c.opensAt))}. One coupon for your whole group.`
               : t`Show this at ${v?.name ?? ''}. They scan it, and it works once.`}
         </p>
-        {!c.usedAt && !over && <DemoScan venueId={c.venueId} code={c.code} />}
+        {c.kind === 'visit' && <DemoNext venueId={c.venueId} matchId={c.matchId} code={c.code} inside={!!c.usedAt} />}
         <Link className="btn btn-ghost btn-block" to={`/venue/${c.venueId}?match=${c.matchId}`}>
           {t`Back to the bar`}
         </Link>

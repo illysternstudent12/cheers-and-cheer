@@ -1,7 +1,10 @@
 import { Link, useParams } from 'react-router-dom'
+import { DEMO } from '../api/client'
+import { DemoNext } from '../components/Demo'
 import { t } from '../lib/i18n'
 import { useSession } from '../state/session'
-import { CheckIn } from './OwnerPage'
+import { useState } from 'react'
+import { CheckIn, type Scanned } from './OwnerPage'
 
 /**
  * Where a ticket's QR code points. Venue staff who scan it with any phone
@@ -10,14 +13,19 @@ import { CheckIn } from './OwnerPage'
 export function CheckinPage() {
   const { code = '' } = useParams()
   const { user, ready } = useSession()
+  const [inside, setInside] = useState<Scanned | null>(null)
   if (!ready) return <div className="page-loading" />
   if (user?.role === 'venue')
     return (
       <section className="ow-body ow-tonight">
-        <CheckIn initial={code} />
-        <Link to="/owner" className="btn btn-ghost btn-block">
-          {t`Back to your games`}
-        </Link>
+        <CheckIn initial={code} onScan={setInside} />
+        {inside && DEMO ? (
+          <DemoNext {...inside} inside />
+        ) : (
+          <Link to="/owner" className="btn btn-ghost btn-block">
+            {t`Back to your games`}
+          </Link>
+        )}
       </section>
     )
   return (

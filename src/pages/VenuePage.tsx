@@ -247,7 +247,7 @@ export function VenuePage() {
       {wanted && sheet === 'check' && <CheckSheet onClose={() => setSheet(null)} m={wanted} venue={v} />}
       {focus && (
         <>
-          {sheet === 'book' && <BookingSheet open onClose={() => setSheet(null)} venue={v} match={focus.m} />}
+          {sheet === 'book' && <BookingSheet people={Math.min(12, Number(params.get('n')) || 0) || undefined} open onClose={() => setSheet(null)} venue={v} match={focus.m} />}
         </>
       )}
     </div>

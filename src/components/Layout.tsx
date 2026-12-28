@@ -6,7 +6,7 @@ import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { useShowing } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { IconCalendar, IconChevronDown, IconGift, IconPin, IconSearch, IconTicket } from './Icons'
-import { DemoSwitch } from './Demo'
+import { DemoAlerts, DemoSwitch } from './Demo'
 import { Toasts } from './Social'
 import { useSession } from '../state/session'
 import { LANG, t } from '../lib/i18n'
@@ -220,7 +220,7 @@ export function Layout() {
   // The questions fill one screen exactly, so nothing sits above or below them.
   const { user } = useSession()
   const owner = loc.pathname === '/owner' || (user?.role === 'venue' && loc.pathname.startsWith('/checkin/'))
-  const asking = owner || ['/', '/fans', '/partners', '/more', '/coupons', '/guess', '/invite'].includes(loc.pathname) || /^\/(coupon|party|checkin)\//.test(loc.pathname)
+  const asking = owner || ['/', '/fans', '/partners', '/more', '/coupons', '/guess', '/invite'].includes(loc.pathname) || /^\/(coupon|party|checkin|after)\//.test(loc.pathname)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
@@ -246,9 +246,11 @@ export function Layout() {
             <OnAir />
             {CITIES.length > 1 && <CityPicker />}
             {DEMO ? <DemoSwitch /> : <AccountButton />}
-            <NavCta>
-              <Roll>{t`Find a bar`}</Roll>
-            </NavCta>
+            {!DEMO && (
+              <NavCta>
+                <Roll>{t`Find a bar`}</Roll>
+              </NavCta>
+            )}
           </div>
         </div>
       </header>
@@ -278,6 +280,7 @@ export function Layout() {
       </footer>}
 
       <Toasts />
+      {DEMO && <DemoAlerts />}
       {!owner && <nav className="tabbar" aria-label={t`Main`}>
         {nav.map((n) => (
           <NavLink key={n.label} to={n.to} end={n.end} className={`tab${n.on}`}>

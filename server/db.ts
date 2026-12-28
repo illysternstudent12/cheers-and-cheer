@@ -230,6 +230,16 @@ CREATE TABLE IF NOT EXISTS prediction_results (
   PRIMARY KEY (match_id, venue_id)
 );
 
+-- "How was it?", asked once after a night the bar scanned them in for. 3 is great, 1 is not.
+CREATE TABLE IF NOT EXISTS night_ratings (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  venue_id    TEXT NOT NULL,
+  match_id    TEXT NOT NULL,
+  score       INTEGER NOT NULL CHECK (score BETWEEN 1 AND 3),
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (user_id, venue_id, match_id)
+);
+
 -- Who a fan is cheering for tonight. Only ever shown as totals.
 CREATE TABLE IF NOT EXISTS fan_sides (
   user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

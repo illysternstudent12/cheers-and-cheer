@@ -1,4 +1,5 @@
 import type { City, CityId, League, Match, Showing, Sport, SportId, Team, Venue } from '../types'
+import { inDemo, scheduleStart } from '../lib/demoClock'
 import { VENUES, generateBroadcasts } from './venues'
 
 /*
@@ -100,7 +101,7 @@ export const CITIES: City[] = [
 
 /* ------------------------------ schedule ------------------------------ */
 
-const NOW = new Date()
+const NOW = scheduleStart()
 const TODAY = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate())
 
 /** A fixed local time, `day` days from today. */
@@ -132,6 +133,12 @@ function cityWeight(league: string, city: City): number {
 
 const DURATION: Record<SportId, number> = { football: 115, basketball: 135, tennis: 150, motorsport: 120, 'american-football': 195 }
 
+/** Tonight's big game. The demo is shown at any hour, so there it is always still ahead. */
+function tonight(time: string): Date {
+  const t = at(0, time)
+  return inDemo && t.getTime() - NOW.getTime() < 2 * 3_600_000 ? rel(150) : t
+}
+
 interface Fixture {
   id: string
   league: string
@@ -155,7 +162,7 @@ const FIXTURES: Fixture[] = [
   { id: 'maccabi-bc-real', league: 'euroleague', start: rel(35), home: 'maccabi-bc', away: 'real-madrid-bc', stage: 'Round 9', broadcast: 'Sport 5', final: [91, 87], boost: 1.4 },
   { id: 'fen-hapoel-bc', league: 'euroleague', start: rel(95), home: 'fenerbahce', away: 'hapoel-bc', stage: 'Round 9', broadcast: 'Sport 5+', final: [82, 88], boost: 1.2 },
   { id: 'atp-alcaraz-fritz', league: 'atp-finals', start: at(0, '15:00'), participants: ['C. Alcaraz', 'T. Fritz'], title: 'Alcaraz vs Fritz', stage: 'Group stage', broadcast: 'Sport 1', final: [2, 1], aliases: ['alcaraz', 'fritz'] },
-  { id: 'rma-bar', league: 'la-liga', start: at(0, '22:00'), home: 'real-madrid', away: 'barcelona', stage: 'Matchday 13', broadcast: 'ONE', final: [2, 2], aliases: ['el clasico', 'el clásico', 'clasico', 'clásico'], boost: 1.9 },
+  { id: 'rma-bar', league: 'la-liga', start: tonight('22:00'), home: 'real-madrid', away: 'barcelona', stage: 'Matchday 13', broadcast: 'ONE', final: [2, 2], aliases: ['el clasico', 'el clásico', 'clasico', 'clásico'], boost: 1.9 },
   { id: 'hbs-mha', league: 'ligat-haal', start: at(1, '20:30'), home: 'hapoel-beer-sheva', away: 'maccabi-haifa', stage: 'Matchday 11', broadcast: 'Sport 5', final: [1, 1] },
   { id: 'nba-lal-gsw', league: 'nba', start: at(1, '05:30'), home: 'lakers', away: 'warriors', stage: 'Regular season', broadcast: 'Sport 1', final: [118, 112] },
   { id: 'bvb-fcb', league: 'bundesliga', start: at(1, '21:30'), home: 'dortmund', away: 'bayern', stage: 'Matchday 11 · Der Klassiker', broadcast: 'Sport 2', final: [2, 3], aliases: ['der klassiker', 'klassiker'] },

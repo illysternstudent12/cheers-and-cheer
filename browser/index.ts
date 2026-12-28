@@ -88,10 +88,6 @@ function save(db: DatabaseSync) {
 }
 
 export async function request(method: string, path: string, body?: unknown): Promise<{ status: number; data: unknown }> {
-  if (DEMO && path === '/demo/restart') {
-    store.del(DB_KEY)
-    return { status: 200, data: {} }
-  }
   const { app, db } = await boot()
   const [pathname, qs = ''] = path.split('?')
   const sid = store.get(SID_KEY)
@@ -131,7 +127,7 @@ export async function request(method: string, path: string, body?: unknown): Pro
   })
 
   // In the demo a coupon opens at once, so it can be shown at any hour of the day.
-  if (DEMO && path === '/coupons') db.prepare('UPDATE coupons SET opens_at = ?').run(new Date(Date.now() - 3_600_000).toISOString())
+  if (DEMO && method === 'POST' && ['/coupons', '/bookings'].includes(path)) db.prepare('UPDATE coupons SET opens_at = ?').run(new Date(Date.now() - 3_600_000).toISOString())
   if (method !== 'GET' && result.status < 400) save(db)
   return result
 }

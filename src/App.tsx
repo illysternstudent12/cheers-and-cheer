@@ -14,6 +14,7 @@ import { SearchPage } from './pages/SearchPage'
 import { Teams } from './pages/Teams'
 import { PrefsProvider } from './state/prefs'
 import { SessionProvider } from './state/session'
+import { AfterPage } from './pages/AfterPage'
 import { AskPage } from './pages/AskPage'
 import { CrewPage } from './pages/CrewPage'
 import { AuthPage } from './pages/AuthPage'
@@ -58,6 +59,7 @@ export default function App() {
             <Route path="ask" element={<AskPage />} />
             <Route path="crew" element={<CrewPage />} />
             <Route path="team" element={<Suspense fallback={<Loading />}><TeamPage /></Suspense>} />
+            <Route path="after/:venueId/:matchId" element={<AfterPage />} />
             <Route path="partners" element={<PartnersPage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="signin" element={<AuthPage key="signin" mode="signin" />} />

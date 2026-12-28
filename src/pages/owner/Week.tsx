@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import { IconSound, IconUsers } from '../../components/Icons'
 import { Sides } from '../../components/Sides'
 import { errText, toast } from '../../components/Social'
-import { BROADCASTS, MATCHES, popularity } from '../../data/demo'
+import { BROADCASTS, MATCHES, getMatch, popularity } from '../../data/demo'
 import { dayKey } from '../../lib/filters'
 import { LOCALE, t } from '../../lib/i18n'
 import { statusOf } from '../../lib/match'
@@ -19,9 +19,15 @@ export function Week({ venue }: { venue: Venue }) {
   const now = useMinute()
   const live = useLive()
   const list = useBroadcasts()
-  const [day, setDay] = useState(0)
+  // A link can open the week on the day of one game.
+  const [params] = useSearchParams()
+  const [day, setDay] = useState(() => {
+    const m = getMatch(params.get('g') ?? '')
+    const left = m ? Math.round((startOfDay(m.start).getTime() - startOfDay(now).getTime()) / 86_400_000) : 0
+    return Math.max(0, Math.min(DAYS - 1, left))
+  })
   const [page, setPage] = useState(0)
-  const [size] = useState(() => Math.max(3, Math.min(7, Math.floor((window.innerHeight - 385) / 74))))
+  const [size] = useState(() => Math.max(3, Math.min(7, Math.floor((window.innerHeight - 455) / 74))))
   // What was just tapped, shown before the server answers.
   const [tapped, setTapped] = useState<Record<string, 'on' | 'off'>>({})
 

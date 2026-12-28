@@ -3057,3 +3057,270 @@ a.found-link {
 .topbar-end svg {
   flex-shrink: 0;
 }
+
+/* ------------------------------------------------------------------ */
+/* After the game                                                      */
+/* ------------------------------------------------------------------ */
+.after-score {
+  display: flex;
+  justify-content: center;
+  gap: 36px;
+}
+.after-score span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 800 38px/1 var(--font-display);
+}
+.after-score span:last-child {
+  flex-direction: row-reverse;
+}
+.after h1 {
+  text-align: center;
+}
+.after-faces {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.after-faces button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 14px 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--foam);
+  font: 700 16px var(--font-body);
+  cursor: pointer;
+}
+.after-faces button:hover {
+  background: var(--surface-3);
+}
+.after-faces button[aria-pressed='true'] {
+  background: var(--beer);
+  color: var(--ink);
+}
+.after-next {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.after-next p {
+  margin: 0;
+  color: var(--beer);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ */
+/* What the app brought the bar                                        */
+/* ------------------------------------------------------------------ */
+.brought {
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: var(--beer);
+  color: var(--ink);
+}
+.brought p {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.brought h2 {
+  margin: 4px 0 8px;
+  font: 800 30px/1 var(--font-display);
+}
+.brought h2 b {
+  font-size: 68px;
+}
+.brought ul {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.brought label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1.5px solid rgba(26, 10, 12, 0.25);
+  font-weight: 600;
+}
+.brought input {
+  width: 68px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--foam);
+  color: var(--ink);
+  font: 700 17px var(--font-body);
+  text-align: center;
+}
+.brought label b {
+  font-size: 22px;
+}
+.brought-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 588px;
+  min-height: 42px;
+  margin: 0 auto 12px;
+  padding: 6px 14px;
+  font-size: 15px;
+  line-height: 1.2;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--beer);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ */
+/* The demo's story: moving the night on, and alerts                   */
+/* ------------------------------------------------------------------ */
+.demo-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 2px dashed var(--beer);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--foam);
+  font: 700 16px var(--font-body);
+  cursor: pointer;
+}
+.demo-next:hover {
+  background: rgba(247, 178, 45, 0.14);
+}
+.demo-next span {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--beer);
+  color: var(--ink);
+  font-size: 12px;
+}
+.alert {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, calc(100vw - 20px));
+  padding: 12px 14px;
+  translate: -50% 0;
+  border: 0;
+  border-radius: 20px;
+  background: #fffaf2;
+  color: var(--ink);
+  box-shadow: 0 18px 50px -10px rgba(0, 0, 0, 0.65);
+  font: 500 15px/1.35 var(--font-body);
+  text-align: start;
+  cursor: pointer;
+  animation: alertIn 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1);
+}
+.alert img {
+  flex: none;
+  border-radius: 10px;
+}
+.alert :is(b, small) {
+  display: block;
+}
+.alert small {
+  color: #6b4a3f;
+  font-size: 12.5px;
+}
+.alert b {
+  font-size: 16px;
+}
+@keyframes alertIn {
+  from {
+    transform: translateY(-130%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alert {
+    animation: none;
+  }
+}
+@media (max-height: 700px) {
+  .after .found-in {
+    gap: 8px;
+  }
+  .after h1 {
+    font-size: 21px;
+  }
+  .after-score {
+    gap: 24px;
+    font-size: 28px;
+  }
+  .after-score .crest {
+    width: 32px;
+    height: 32px;
+  }
+  .after-faces button {
+    gap: 2px;
+    padding: 6px;
+  }
+  .after-faces svg {
+    width: 30px;
+    height: 30px;
+  }
+  .after-next {
+    gap: 6px;
+    padding: 8px 12px 10px;
+  }
+  .after .deal {
+    padding-block: 8px;
+  }
+}
+/* A table just walked in: the welcome is the news, the coupon a note under it. */
+.checkin-result div > b {
+  font: 800 22px/1.2 var(--font-display);
+}
+.checkin-result b + .checkin-give:has(+ small) {
+  font: 600 16px/1.35 var(--font-body);
+}
+@media (max-height: 580px) {
+  .find .picks-2 {
+    grid-auto-rows: minmax(52px, 1fr);
+    gap: 8px;
+  }
+}
+.topnav-link {
+  white-space: nowrap;
+}
+/* News about a bar takes the search box's place where both don't fit. */
+@media (max-height: 760px) {
+  .find-in:has(.saidyes) form,
+  .find .saidyes ~ .saidyes {
+    display: none;
+  }
+  .find .saidyes {
+    padding: 10px 14px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}
+@media (max-height: 620px) {
+  .checkin-result {
+    padding: 10px 12px;
+  }
+  .ow-body .week {
+    gap: 7px;
+  }
+}

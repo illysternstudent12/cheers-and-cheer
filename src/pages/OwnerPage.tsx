@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { api, type Booking, type Coupon, type Override } from '../api/client'
+import { DEMO, api, type Booking, type Coupon, type Override } from '../api/client'
 import { Crest } from '../components/Crest'
-import { IconCalendar, IconGift, IconTicket, IconUsers, SportIcon } from '../components/Icons'
+import { IconCalendar, IconChevron, IconGift, IconTicket, IconUsers, SportIcon } from '../components/Icons'
 import { errText, toast } from '../components/Social'
-import { BROADCASTS, getLeague, getMatch, getTeam, getVenue } from '../data/demo'
+import { BROADCASTS, REAL, getLeague, getMatch, getTeam, getVenue } from '../data/demo'
 import { LOCALE, t, tServer } from '../lib/i18n'
 import { slotLabel } from '../lib/booking'
 import { dayKey } from '../lib/filters'
@@ -29,6 +29,21 @@ const EXTRA: { id: Tab; label: string; hint: string }[] = [
   { id: 'bookings', label: t`Bookings`, hint: t`Everyone who saved a table` },
   { id: 'analytics', label: t`Numbers`, hint: t`Guests, regulars and your best games` },
 ]
+
+/** This week's result, on the first screen, leading to the full numbers. */
+function BroughtLine() {
+  const [fans, setFans] = useState(0)
+  useEffect(() => {
+    api<AnalyticsData>('GET', '/owner/analytics').then((a) => setFans(a.week.fans), () => undefined)
+  }, [])
+  if (!fans) return null
+  return (
+    <Link className="brought-line" to="/owner?tab=analytics">
+      {t`The app brought ${fans} fans this week`}
+      <IconChevron size={18} />
+    </Link>
+  )
+}
 
 export function OwnerPage() {
   const { user, ready, logout } = useSession()
@@ -65,7 +80,12 @@ export function OwnerPage() {
         </nav>
       </header>
       <div className={`ow-body${extra ? ' wrap' : ''}`} key={tab}>
-        {tab === 'games' && <Week venue={v} />}
+        {tab === 'games' && (
+          <>
+            <BroughtLine />
+            <Week venue={v} />
+          </>
+        )}
         {tab === 'offers' && <Offers venue={v} />}
         {tab === 'door' && <Tonight venue={v} />}
         {tab === 'more' && (
@@ -213,9 +233,9 @@ function Tonight({ venue }: { venue: Venue }) {
                 <span className={`ow-status ${current.ov ? 'ok' : 'demo'}`}>{current.ov ? t`Verified by you` : t`Demo listing — not verified`}</span>
               </header>
               <div className="kpis">
-                <Kpi label={t`Booked guests`} value={guests} sub={`${active.length} reservations`} />
-                <Kpi label={t`Checked in`} value={inside} sub={guests ? `${Math.round((inside / guests) * 100)}% arrived` : '—'} />
-                <Kpi label={t`Tables free`} value={left} sub={avail ? `of ${avail.total} bookable` : ''} />
+                <Kpi label={t`Booked guests`} value={guests} sub={t`${active.length} reservations`} />
+                <Kpi label={t`Checked in`} value={inside} sub={guests ? t`${Math.round((inside / guests) * 100)}% arrived` : '—'} />
+                <Kpi label={t`Tables free`} value={left} sub={avail ? t`of ${avail.total} bookable` : ''} />
               </div>
               {avail && avail.total > 0 && (
                 <div className="cap">
@@ -235,7 +255,7 @@ function Tonight({ venue }: { venue: Venue }) {
                       </div>
                     )
                   })}
-                  {avail.baseline > 0 && (
+                  {!DEMO && avail.baseline > 0 && (
                     <p className="fine">{t`Includes ${avail.baseline} tables of simulated demo occupancy, shown so the pilot venue isn’t empty.`}</p>
                   )}
                 </div>
@@ -262,7 +282,13 @@ function Kpi({ label, value, sub }: { label: string; value: string | number; sub
 }
 
 /** Code entry + camera scan (where the browser supports BarcodeDetector). */
-export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: string }) {
+export interface Scanned {
+  venueId: string
+  matchId: string
+  code: string
+}
+
+export function CheckIn({ onDone, initial, onScan }: { onDone?: () => void; initial?: string; onScan?: (s: Scanned) => void }) {
   const [code, setCode] = useState(initial ?? '')
   const [result, setResult] = useState<{ ok: boolean; text: string; b?: Booking; give?: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -277,6 +303,8 @@ export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: st
       setBusy(true)
       try {
         const r = await api<{ booking?: Booking; coupon?: Coupon; extra?: Coupon | null; already: boolean }>('POST', '/owner/checkin', { code: c })
+        const got = r.coupon ?? r.booking
+        if (got) onScan?.({ venueId: got.venueId, matchId: got.matchId, code: got.code })
         if (r.coupon) {
           const who = r.coupon.guestName?.split(' ')[0] ?? ''
           setResult(
@@ -303,7 +331,7 @@ export function CheckIn({ onDone, initial }: { onDone?: () => void; initial?: st
         setBusy(false)
       }
     },
-    [onDone],
+    [onDone, onScan],
   )
 
   // Arriving from a scanned QR link: check the guest in straight away, and only once.
@@ -440,7 +468,7 @@ function BookingTable({ bookings, onChange, showGame = false }: { bookings: Book
               <td className="mono">{b.code}</td>
               <td>
                 {b.guestName}
-                {b.seeded && <span className="demo-pill">{t`Demo`}</span>}
+                {!DEMO && b.seeded && <span className="demo-pill">{t`Demo`}</span>}
                 {b.note && <small className="ow-note">“{b.note}”</small>}
               </td>
               {showGame && (
@@ -504,10 +532,17 @@ function Reservations({ venue }: { venue: Venue }) {
               {s === 'all' ? t`All` : STATUS[s]}
             </button>
           ))}
-          <button className={`chip${hideDemo ? ' on' : ''}`} onClick={() => setHideDemo((h) => !h)} aria-pressed={hideDemo}>{t`Real only`}</button>
+          {!REAL && !DEMO && <button className={`chip${hideDemo ? ' on' : ''}`} onClick={() => setHideDemo((h) => !h)} aria-pressed={hideDemo}>{t`Real only`}</button>}
         </div>
       </div>
-      <p className="muted">{t`${list.length} of ${all.length} reservations at ${venue.name}. Rows marked`}{' '}<span className="demo-pill">{t`Demo`}</span>{' '}{t`are seeded history.`}</p>
+      <p className="muted">
+        {t`${list.length} of ${all.length} reservations at ${venue.name}.`}
+        {!REAL && !DEMO && (
+          <>
+            {' '}{t`Rows marked`}{' '}<span className="demo-pill">{t`Demo`}</span>{' '}{t`are seeded history.`}
+          </>
+        )}
+      </p>
       <BookingTable bookings={list} onChange={load} showGame />
     </div>
   )
@@ -528,9 +563,37 @@ interface AnalyticsData {
     repeatGuests: number
     repeatRate: number | null
   }
+  week: { fans: number; before: number; tables: number; coupons: number; ratings: { n: number; great: number } }
   seededCount: number
   days: { day: string; bookings: number; covers: number; attended: number }[]
   topGames: { title: string; covers: number; bookings: number }[]
+}
+
+/** The one number a bar would pay for: people the app walked through its door. */
+function Brought({ w }: { w: AnalyticsData['week'] }) {
+  const [spend, setSpend] = useState(90)
+  return (
+    <section className="brought">
+      <p>{t`This week the app brought you`}</p>
+      <h2>
+        <b>{w.fans}</b> {t`fans`}
+      </h2>
+      <ul>
+        <li>{w.coupons ? t`${w.tables} tables and ${w.coupons} coupons, all scanned at your door` : t`${w.tables} tables, all scanned at your door`}</li>
+        {w.before > 0 && <li>{w.fans >= w.before ? t`${w.fans - w.before} more than last week` : t`${w.before - w.fans} fewer than last week`}</li>}
+        {w.ratings.n > 0 && <li>{t`${Math.round((w.ratings.great / w.ratings.n) * 100)}% said the night was great`}</li>}
+      </ul>
+      {w.fans > 0 && (
+        <label>
+          {t`If each spends about ₪`}
+          <input type="number" inputMode="numeric" min={0} max={999} value={spend} onChange={(e) => setSpend(Math.max(0, Math.min(999, Number(e.target.value) || 0)))} />
+          <span>
+            {t`that’s`} <b>₪{(w.fans * spend).toLocaleString('en-US')}</b>
+          </span>
+        </label>
+      )}
+    </section>
+  )
 }
 
 const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%`)
@@ -544,14 +607,15 @@ function Analytics() {
   const sum = a.totals
   return (
     <div className="ow-analytics">
-      {a.seededCount > 0 && (
+      <Brought w={a.week} />
+      {!DEMO && a.seededCount > 0 && (
         <p className="ow-intro">{t`Includes`}{' '}<b>{a.seededCount}</b>{' '}{t`seeded demo reservations so the pilot dashboard has history. Real bookings are added on top.`}</p>
       )}
       <div className="kpis kpis-4">
-        <Kpi label={t`Bookings`} value={sum.bookings} sub={`${sum.covers} covers · ${sum.cancelled} cancelled`} />
-        <Kpi label={t`Attendance`} value={pct(sum.attendanceRate)} sub={`${sum.attended} checked in`} />
-        <Kpi label={t`Guests`} value={sum.guests} sub="unique fans who came" />
-        <Kpi label={t`Repeat visits`} value={pct(sum.repeatRate)} sub={`${sum.repeatGuests} fans came back`} />
+        <Kpi label={t`Bookings`} value={sum.bookings} sub={t`${sum.covers} people, ${sum.cancelled} cancelled`} />
+        <Kpi label={t`Attendance`} value={pct(sum.attendanceRate)} sub={t`${sum.attended} checked in`} />
+        <Kpi label={t`Guests`} value={sum.guests} sub={t`different fans who came`} />
+        <Kpi label={t`Repeat visits`} value={pct(sum.repeatRate)} sub={t`${sum.repeatGuests} fans came back`} />
       </div>
       <CoversChart days={a.days} />
       <section className="ow-panel">
@@ -560,7 +624,7 @@ function Analytics() {
           {a.topGames.map((g, i) => (
             <li key={g.title + i}>
               <span className="topgames-n">{i + 1}</span>
-              <span className="topgames-t">{g.title}</span>
+              <span className="topgames-t">{tServer(g.title)}</span>
               <span className="topgames-v">
                 <b>{g.covers}</b>{' '}{t`covers · ${g.bookings} bookings`}</span>
             </li>

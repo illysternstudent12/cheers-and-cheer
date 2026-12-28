@@ -157,6 +157,7 @@ export interface LiveFeed {
     favorites: string[]
     coupons: Coupon[]
     guesses: { matchId: string; venueId: string; home: number; away: number }[]
+    ratings: { matchId: string; venueId: string; score: number }[]
     sides: { matchId: string; side: 'home' | 'away' }[]
     bookings: { code: string; venueId: string; matchId: string; status: string }[]
   } | null

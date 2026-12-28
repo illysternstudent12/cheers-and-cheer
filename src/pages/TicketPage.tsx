@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { siteUrl } from '../lib/origin'
 import { Link, useParams } from 'react-router-dom'
 import { api, type Booking } from '../api/client'
+import { DemoNext } from '../components/Demo'
 import { Roundel } from '../components/Badges'
 import { downloadIcs, errText, QR, toast, useAuthed } from '../components/Social'
 import { DealStrip, GuessButton, WhatsAppButton } from '../components/Night'
@@ -63,6 +64,7 @@ export function TicketPage() {
   return (
     <section className="ticketpage wrap">
       <Link to="/me" className="back">{t`← My bookings`}</Link>
+      {b.status !== 'cancelled' && <DemoNext venueId={b.venueId} matchId={b.matchId} code={b.code} inside={b.status === 'checked_in'} />}
       <article className={`ticket is-${b.status}`}>
         <header className="ticket-head">
           {v && <Roundel name={v.name} est={v.est} size={60} />}
