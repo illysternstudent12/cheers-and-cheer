@@ -26,7 +26,7 @@ export function CheckinPage() {
         <h1>{t`This code is for the bar`}</h1>
         <p className="found-why">{t`Show it when you arrive. The staff scan it with their own phone.`}</p>
         <Link to="/me" className="btn btn-beer btn-block">
-          {t`My nights`}
+          {t`My bookings`}
         </Link>
         {!user && (
           <Link to={`/signin?venue=1&next=/checkin/${code}`} className="btn btn-ghost btn-block">

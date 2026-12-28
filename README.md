@@ -37,7 +37,7 @@ Fixtures come from TheSportsDB (free API, refreshed in the background a few time
 |---|---|---|
 | 1 | Foundation & game discovery: homepage, live/upcoming schedule, search, favourites & recommendations, countdowns, sport/date filters | **Done** |
 | 2 | Venue discovery & interactive map: Tel Aviv-first map, venue markers per match, broadcast / screens / sound, distance · sound · availability · atmosphere filters, venue cards & profiles, fan counts & watch parties, map ↔ list | **Done** |
-| 3 | Reservations & fan community: accounts, table booking with arrival slots & party size, confirmation/cancellation, QR tickets, "My nights" dashboard, "I'm going", favourite venues, watch parties with shareable links and in-app invitations, prefs synced to the account | **Done** |
+| 3 | Reservations & fan community: accounts, table booking with arrival slots & party size, confirmation/cancellation, QR tickets, "My bookings" page, "I'm going", favourite venues, watch parties with shareable links and in-app invitations, prefs synced to the account | **Done** |
 | 4 | Venue dashboard: owner accounts (seeded or claim-code sign-up), broadcast verification/screens/sound, capacity, reservations, QR/code check-in & no-shows, analytics (bookings, attendance, repeat visits) | **Done** |
 
 ## Test accounts (localhost only)

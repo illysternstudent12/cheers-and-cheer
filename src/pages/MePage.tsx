@@ -65,7 +65,7 @@ export function MePage() {
       <section className="games-hero">
         <div className="wrap me-head">
           <div>
-            <p className="eyebrow">{t`My nights`}</p>
+            <p className="eyebrow">{t`My bookings`}</p>
             <h1 className="display display-sm">{t`Hey ${user.name.split(' ')[0]}, game on.`}</h1>
           </div>
           <div className="me-account">

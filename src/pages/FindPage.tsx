@@ -11,6 +11,7 @@ import { DealStrip, WhatsAppButton } from '../components/Night'
 import { errText, toast, useAuthed } from '../components/Social'
 import { CITIES, MATCHES, SPORTS, VENUES, getCity, getMatch, getVenue, popularity } from '../data/demo'
 import { ask, judge, type Pick } from '../lib/ask'
+import { lastAnswers, rememberAnswers } from '../lib/answers'
 import { areasOf } from '../lib/crew'
 import { matchTitle, statusOf } from '../lib/match'
 import { useOrigin } from '../lib/origin'
@@ -56,6 +57,8 @@ export function FindPage() {
   const from = params.get('from')
 
   const set = (next: Record<string, string>) => setParams({ ...Object.fromEntries(params), ...next })
+  useEffect(() => rememberAnswers(params), [params])
+  const before = lastAnswers()
   const coming = useMemo(() => MATCHES.filter((x) => statusOf(x, now) !== 'finished' && x.start.getTime() - now < 21 * DAY), [now])
   const heard = useMemo(() => (q ? ask(q, { city: prefs.city, origin, list, now, favTeams: prefs.favTeams }) : null), [q, prefs.city, prefs.favTeams, list, now]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -78,7 +81,7 @@ export function FindPage() {
       <Question step={3} title={t`How many of you?`} back sub={<GameLine m={m} />}>
         <div className="picks picks-2">
           {GROUPS.map((g) => (
-            <button key={g.n} className="pickbtn pickbtn-tall" onClick={() => set({ n: String(g.n) })}>
+            <button key={g.n} className="pickbtn pickbtn-tall" aria-current={before.n === String(g.n) || undefined} onClick={() => set({ n: String(g.n) })}>
               <Glasses n={g.n} />
               <b>{g.label}</b>
             </button>
@@ -102,12 +105,12 @@ export function FindPage() {
       <TheyPutItOn />
       <div className="picks picks-2">
         {SPORTS.map((s) => (
-          <button key={s.id} className="pickbtn pickbtn-tall pickbtn-sport" onClick={() => set({ s: s.id })}>
+          <button key={s.id} className="pickbtn pickbtn-tall pickbtn-sport" aria-current={before.s === s.id || undefined} onClick={() => set({ s: s.id })}>
             <SportIcon sport={s.id} size={44} />
             <b>{s.name}</b>
           </button>
         ))}
-        <button className="pickbtn pickbtn-tall pickbtn-any" onClick={() => set({ s: 'any' })}>
+        <button className="pickbtn pickbtn-tall pickbtn-any" aria-current={before.s === 'any' || undefined} onClick={() => set({ s: 'any' })}>
           <IconSpark size={44} />
           <b>{t`Any big game`}</b>
         </button>
@@ -119,17 +122,19 @@ export function FindPage() {
 
 /** As many games as fit on this phone, and a button for the next few. */
 function Games({ games, q, onPick, onAsk }: { games: Match[]; q: string | null; onPick: (id: string) => void; onAsk: (q: string) => void }) {
-  const [page, setPage] = useState(0)
   const [size] = useState(() => (window.innerHeight < 660 ? 3 : window.innerHeight < 780 ? 4 : 5))
+  const { g: picked } = lastAnswers()
+  // Coming back opens on the page that holds the game they picked.
+  const [page, setPage] = useState(() => Math.max(0, Math.floor(games.findIndex((g) => g.id === picked) / size)))
   const [typing, setTyping] = useState(false)
   const pages = Math.ceil(games.length / size)
   const shown = games.slice(page * size, page * size + size)
   return (
-    <Question step={2} title={games.length ? t`Which game?` : t`No game found`} back sub={games.length ? undefined : q ? `Nothing coming up for “${q}”. Try another team.` : 'Nothing coming up. Try another sport.'}>
+    <Question step={2} title={games.length ? t`Which game?` : t`No game found`} back sub={games.length ? undefined : q ? t`Nothing coming up for “${q}”. Try another team.` : t`Nothing coming up. Try another sport.`}>
       {games.length > 0 && (
         <div className="picks picks-1" key={page}>
           {shown.map((g) => (
-            <button key={g.id} className="pickbtn pickbtn-row" onClick={() => onPick(g.id)}>
+            <button key={g.id} className="pickbtn pickbtn-row" aria-current={g.id === picked || undefined} onClick={() => onPick(g.id)}>
               <Sides m={g} />
               <GameDay m={g} />
             </button>
@@ -187,6 +192,7 @@ function Question({ step, title, sub, back, children }: { step: number; title: s
 function Where({ m, n, city, onPick }: { m: Match; n: number; city?: CityId; onPick: (next: Record<string, string>) => void }) {
   const prefs = usePrefs()
   const [finding, setFinding] = useState(false)
+  const before = lastAnswers()
   const pickCity = (c: CityId) => {
     prefs.setCity(c)
     onPick({ c, ...(bigCity(c) ? {} : { from: 'any' }) })
@@ -220,7 +226,7 @@ function Where({ m, n, city, onPick }: { m: Match; n: number; city?: CityId; onP
         </button>
         <div className="picks picks-area">
           {areasOf(city).map((a) => (
-            <button key={a.id} className="pickbtn pickbtn-small" onClick={() => onPick({ from: a.id })}>
+            <button key={a.id} className="pickbtn pickbtn-small" aria-current={before.from === a.id || undefined} onClick={() => onPick({ from: a.id })}>
               {t(a.name)}
             </button>
           ))}
@@ -239,7 +245,7 @@ function Where({ m, n, city, onPick }: { m: Match; n: number; city?: CityId; onP
       </button>
       <div className="picks picks-area">
         {CITIES.map((c) => (
-          <button key={c.id} className="pickbtn pickbtn-small" onClick={() => pickCity(c.id)}>
+          <button key={c.id} className="pickbtn pickbtn-small" aria-current={before.c === c.id || undefined} onClick={() => pickCity(c.id)}>
             {c.name}
           </button>
         ))}

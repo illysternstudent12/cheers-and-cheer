@@ -62,7 +62,7 @@ export function TicketPage() {
 
   return (
     <section className="ticketpage wrap">
-      <Link to="/me" className="back">{t`← My nights`}</Link>
+      <Link to="/me" className="back">{t`← My bookings`}</Link>
       <article className={`ticket is-${b.status}`}>
         <header className="ticket-head">
           {v && <Roundel name={v.name} est={v.est} size={60} />}

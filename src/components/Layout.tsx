@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { CITIES, NOTICE, MATCHES, REAL, getCity } from '../data/demo'
 import { matchTitle, showingIn, statusOf } from '../lib/match'
@@ -10,6 +10,7 @@ import { Toasts } from './Social'
 import { useSession } from '../state/session'
 import { LANG, t } from '../lib/i18n'
 import { setLang } from '../lib/lang'
+import { findAddress } from '../lib/answers'
 import { STATIC_SITE } from '../api/client'
 
 export function Wordmark({ small = false }: { small?: boolean }) {
@@ -58,56 +59,28 @@ function PromoStrip() {
   )
 }
 
-/* ------------------------------------------------------------------ */
-/* Centre navigation with a highlight that glides between links        */
-/* ------------------------------------------------------------------ */
+/* ------------------------------ navigation ----------------------------- */
 const NAV = [
   { to: '/', label: t`Find`, icon: IconSearch, end: true },
   { to: '/games', label: t`Games`, icon: IconCalendar, end: false },
   { to: '/fans', label: t`Fan map`, icon: IconFlame, end: false },
   { to: '/map', label: t`Bars`, icon: IconPin, end: false },
-  { to: '/me', label: t`My nights`, icon: IconTicket, end: false },
+  { to: '/me', label: t`My bookings`, icon: IconTicket, end: false },
 ]
 
+/** Find picks up where the person left the questions; the logo starts them over. */
+function useNav() {
+  const { pathname, search } = useLocation()
+  return NAV.map((n) => (n.to === '/' ? { ...n, to: pathname === '/' ? `/${search}` : findAddress() } : n))
+}
+
 function TopNav() {
-  const ref = useRef<HTMLElement>(null)
-  const loc = useLocation()
-
-  const place = (el: HTMLElement | null | undefined, hovering = false) => {
-    const n = ref.current
-    if (!n) return
-    if (!el) {
-      n.style.setProperty('--ind-o', '0')
-      return
-    }
-    n.style.setProperty('--ind-x', `${el.offsetLeft}px`)
-    n.style.setProperty('--ind-w', `${el.offsetWidth}px`)
-    n.style.setProperty('--ind-o', '1')
-    n.classList.toggle('is-hovering', hovering)
-  }
-  const toActive = () => place(ref.current?.querySelector<HTMLElement>('a.active'))
-
-  useLayoutEffect(toActive, [loc.pathname])
-  useEffect(() => {
-    document.fonts?.ready.then(toActive)
-    window.addEventListener('resize', toActive)
-    return () => window.removeEventListener('resize', toActive)
-  }, [])
-
+  const nav = useNav()
   return (
-    <nav className="topnav" aria-label={t`Main`} ref={ref} onMouseLeave={toActive}>
-      <span className="topnav-ind" aria-hidden="true" />
-      {NAV.map((n) => (
-        <NavLink
-          key={n.to}
-          to={n.to}
-          end={n.end}
-          className="topnav-link"
-          onMouseEnter={(e) => place(e.currentTarget, true)}
-          onFocus={(e) => place(e.currentTarget, true)}
-          onBlur={toActive}
-        >
-          <Roll>{n.label}</Roll>
+    <nav className="topnav" aria-label={t`Main`}>
+      {nav.map((n) => (
+        <NavLink key={n.label} to={n.to} end={n.end} className="topnav-link">
+          {n.label}
         </NavLink>
       ))}
     </nav>
@@ -200,7 +173,7 @@ function AccountButton() {
     .toUpperCase()
   const owner = user.role === 'venue'
   return (
-    <Link to={owner ? '/owner' : '/me'} className="acct is-in" aria-label={owner ? t`Venue dashboard` : t`My nights`} title={owner ? t`Venue dashboard` : t`My nights`}>
+    <Link to={owner ? '/owner' : '/me'} className="acct is-in" aria-label={owner ? t`Venue dashboard` : t`My bookings`} title={owner ? t`Venue dashboard` : t`My bookings`}>
       {initials}
     </Link>
   )
@@ -232,6 +205,7 @@ function useScrolled(threshold = 16) {
 }
 
 export function Layout() {
+  const nav = useNav()
   const loc = useLocation()
   const scrolled = useScrolled()
   // The questions fill one screen exactly, so nothing sits above or below them.
@@ -296,8 +270,8 @@ export function Layout() {
 
       <Toasts />
       {!owner && <nav className="tabbar" aria-label={t`Main`}>
-        {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className="tab">
+        {nav.map((n) => (
+          <NavLink key={n.label} to={n.to} end={n.end} className="tab">
             <n.icon size={22} />
             <span>{n.label}</span>
           </NavLink>

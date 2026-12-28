@@ -227,7 +227,7 @@ export function BookingSheet({ open, onClose, venue, match }: { open: boolean; o
           </div>
           {coupon && (
             <p className="bk-gift">
-              <IconGift size={22} /> {t`You also get: ${t(coupon.text)}. It’s in My nights.`}
+              <IconGift size={22} /> {t`You also get: ${t(coupon.text)}. It’s in My bookings.`}
             </p>
           )}
           <WhatsAppButton m={match} v={venue} className="btn btn-wa btn-block" />

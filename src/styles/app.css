@@ -274,10 +274,6 @@ h3,
   border-color: transparent;
   box-shadow: none;
 }
-.app:has(.beer) .topbar:not(.is-scrolled) .topnav-ind {
-  background: rgba(26, 10, 12, 0.1);
-  border-color: transparent;
-}
 .app:has(.beer) .topbar:not(.is-scrolled) .demo-tag {
   color: var(--ink);
   border-color: rgba(26, 10, 12, 0.4);
@@ -2786,4 +2782,88 @@ a.found-link {
   .partners .form-err ~ .partners-note {
     display: none;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Where you are, and what you picked                                  */
+/* ------------------------------------------------------------------ */
+.topnav-link,
+.topnav-link:is(:hover, :focus-visible) {
+  color: var(--text-2);
+}
+.topnav-link:is(:hover, :focus-visible) {
+  background: rgba(255, 244, 223, 0.13);
+}
+.app .topnav-link.active {
+  background: var(--foam);
+  color: var(--ink);
+}
+.topnav-link.active::after {
+  display: none;
+}
+.app:has(.beer) .topbar:not(.is-scrolled) .topnav-link:is(:hover, :focus-visible) {
+  background: rgba(26, 10, 12, 0.1);
+}
+.app:has(.beer) .topbar:not(.is-scrolled) .topnav-link.active {
+  background: var(--ink);
+  color: var(--foam);
+}
+.pickbtn[aria-current] {
+  outline: 4px solid var(--ink);
+  outline-offset: -4px;
+}
+:is(.pickbtn-any, .pickbtn-near)[aria-current] {
+  outline-color: var(--foam);
+}
+
+/* ------------------------------------------------------------------ */
+/* Readable in every state                                             */
+/* ------------------------------------------------------------------ */
+.btn-wa,
+.btn-wa:hover:not(:disabled) {
+  background: #137a3e;
+  color: #fff;
+}
+/* Switched off, but still something to read. */
+.btn:disabled {
+  opacity: 1;
+  background: var(--surface-3);
+  color: var(--text-2);
+  border: 1.5px solid var(--line-2);
+}
+.chip:disabled,
+.remote-btn:disabled {
+  opacity: 0.75;
+}
+.chip.on:hover:not(:disabled),
+.follow.on:hover {
+  color: var(--wine);
+}
+.remote-n {
+  color: var(--muted);
+}
+.remote-btn.on .remote-n {
+  color: var(--wine);
+}
+.week-sound[aria-pressed='false'] {
+  opacity: 0.8;
+}
+.puton .partner:not(.is-partner) {
+  color: #6b4a3f;
+}
+.puton .btn-ghost:hover:not(:disabled) {
+  background: rgba(26, 10, 12, 0.08);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.puton .btn-dark:hover:not(:disabled) {
+  background: #35171a;
+  color: var(--foam);
+}
+.app:has(.beer) .topbar:not(.is-scrolled) .acct.is-in {
+  color: var(--foam);
+}
+/* The countdown changes its digits without blinking. */
+.tick {
+  animation: none;
 }
