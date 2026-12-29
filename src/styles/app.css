@@ -3873,3 +3873,7 @@ a.found-link {
 .ow-analytics > * {
   margin-block: 0;
 }
+
+.icon-btn {
+  flex: none;
+}
