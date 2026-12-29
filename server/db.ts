@@ -163,6 +163,15 @@ CREATE TABLE IF NOT EXISTS venue_settings (
   updated_at  TEXT NOT NULL
 );
 
+-- What the bar says about itself on its page. Empty means: show what we already knew.
+CREATE TABLE IF NOT EXISTS venue_profiles (
+  venue_id    TEXT PRIMARY KEY,
+  tagline     TEXT NOT NULL,
+  hours       TEXT NOT NULL,
+  phone       TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+
 -- Bars that asked to become partners. Only the team page reads these.
 CREATE TABLE IF NOT EXISTS partner_requests (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,

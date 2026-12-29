@@ -143,6 +143,7 @@ export interface LiveFeed {
   going: { matchId: string; venueId: string | null; n: number }[]
   booked: { venueId: string; matchId: string; tables: number; guests: number }[]
   settings: { venueId: string; tables: number }[]
+  profiles: { venueId: string; tagline: string; hours: string; phone: string }[]
   checks: ({ venueId: string; matchId: string } & CheckTally)[]
   requests: { venueId: string; matchId: string; fans: number; guests: number; seeded: number }[]
   /** Real bars only: fans' tips, and games our team confirmed by phone */

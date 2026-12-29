@@ -23,7 +23,7 @@ const save = () => {
 
 export function clearDemo() {
   try {
-    for (const k of [KEY, 'cc-browser-db-v3', 'cc-browser-sid', 'cc.demo.prefs', 'cc-demo-seen']) web.localStorage?.removeItem(k)
+    for (const k of [KEY, 'cc-browser-db-v4', 'cc-browser-sid', 'cc.demo.prefs', 'cc-demo-seen']) web.localStorage?.removeItem(k)
     web.sessionStorage?.removeItem('cc-demo-answers')
   } catch {
     /* nothing was stored */

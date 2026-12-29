@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { REAL, getTeam } from '../data/demo'
+import type { Venue } from '../types'
 import { isPartner, type LiveBroadcast } from '../state/live'
 type Broadcast = LiveBroadcast
 import { Crest } from './Crest'
@@ -132,6 +133,16 @@ export function FanStack({
   )
 }
 
+/** The bar's own logo, or a drawn sign with its initials. */
+export function BarLogo({ venue: v, size = 64 }: { venue: Venue; size?: number }) {
+  if (!v.logo) return <Roundel name={v.name} est={v.est} size={size} />
+  return (
+    <span className={`barlogo${v.logo.dark ? ' is-dark' : ''}`} style={{ height: size, minWidth: size, maxWidth: size * 2.3 }}>
+      <img src={`${import.meta.env.BASE_URL}bars/${v.logo.src}`} alt={v.name} decoding="async" />
+    </span>
+  )
+}
+
 /** Vintage pub roundel: monogram + established year. */
 export function Roundel({ name, est, size = 64 }: { name: string; est?: number; size?: number }) {
   const initials = name
@@ -162,7 +173,7 @@ export function Roundel({ name, est, size = 64 }: { name: string; est?: number; 
   )
 }
 
-/** Does this bar work with us? Demo bars are invented, so only a joined one says anything. */
+/** Does this bar work with us? In the demo they all do. */
 export function PartnerBadge({ venueId }: { venueId: string }) {
   if (isPartner(venueId))
     return (

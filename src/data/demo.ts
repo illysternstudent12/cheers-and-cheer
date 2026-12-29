@@ -1,5 +1,6 @@
 import type { City, CityId, League, Match, Showing, Sport, SportId, Team, Venue } from '../types'
 import { inDemo, scheduleStart } from '../lib/demoClock'
+import { badgeOf } from './badges'
 import { VENUES, generateBroadcasts } from './venues'
 
 /*
@@ -12,7 +13,9 @@ export { VENUES }
 export let REAL = false
 /** When the real fixtures last changed */
 export let CATALOG_AT = ''
-export let NOTICE = 'Demo data — fixtures, times, broadcasters, venues and fan counts are illustrative.'
+export let NOTICE = inDemo
+  ? 'This is a demo. The bars are real, but they haven’t joined yet. Games, offers, bookings and fan numbers are examples.'
+  : 'Demo data — fixtures, times, broadcasters, venues and fan counts are illustrative.'
 
 export const SPORTS: Sport[] = [
   { id: 'football', name: 'Football', noun: 'football games' },
@@ -99,6 +102,17 @@ export const CITIES: City[] = [
   { id: 'new-york', name: 'New York', country: 'USA', lat: 40.733, lng: -73.982, zoom: 13 },
 ]
 
+/** Cities with real bars that the local sample data doesn't cover. */
+const MORE_CITIES: City[] = [
+  { id: 'herzliya', name: 'Herzliya', country: 'Israel', lat: 32.1613, lng: 34.822, zoom: 13 },
+  { id: 'netanya', name: 'Netanya', country: 'Israel', lat: 32.2803, lng: 34.8626, zoom: 14 },
+  { id: 'modiin', name: 'Modi’in', country: 'Israel', lat: 31.8896, lng: 34.9647, zoom: 14 },
+  { id: 'rishon', name: 'Rishon LeZion', country: 'Israel', lat: 31.9886, lng: 34.7723, zoom: 14 },
+  { id: 'eilat', name: 'Eilat', country: 'Israel', lat: 29.5519, lng: 34.9565, zoom: 14 },
+]
+if (inDemo) CITIES.splice(0, Infinity, ...CITIES.filter((c) => c.country === 'Israel'), ...MORE_CITIES)
+if (inDemo) for (const x of TEAMS) x.badge = badgeOf(x.id)
+
 /* ------------------------------ schedule ------------------------------ */
 
 const NOW = scheduleStart()
@@ -123,7 +137,7 @@ const LEAGUE_POP: Record<string, number> = { 'ligat-haal': 1.1, 'premier-league'
 const CITY_POP: Partial<Record<CityId, number>> = { 'tel-aviv': 1, jerusalem: 0.45, haifa: 0.35, london: 0.9, barcelona: 0.6, 'new-york': 0.7 }
 
 function cityWeight(league: string, city: City): number {
-  let w = CITY_POP[city.id] ?? 0
+  let w = CITY_POP[city.id] ?? (inDemo ? 0.4 : 0)
   if (league === 'ligat-haal' && city.country !== 'Israel') w *= 0.15
   if (league === 'nba' || league === 'nfl') w *= city.id === 'new-york' ? 2.2 : 1
   if (league === 'premier-league' && city.id === 'london') w *= 1.6
@@ -274,15 +288,7 @@ export interface Catalog {
   venues: Venue[]
 }
 
-/** Cities that only exist in the real app. */
-const MORE_CITIES: City[] = [
-  { id: 'herzliya', name: 'Herzliya', country: 'Israel', lat: 32.1613, lng: 34.822, zoom: 13 },
-  { id: 'netanya', name: 'Netanya', country: 'Israel', lat: 32.2803, lng: 34.8626, zoom: 14 },
-  { id: 'modiin', name: 'Modi’in', country: 'Israel', lat: 31.8896, lng: 34.9647, zoom: 14 },
-  { id: 'rishon', name: 'Rishon LeZion', country: 'Israel', lat: 31.9886, lng: 34.7723, zoom: 14 },
-  { id: 'eilat', name: 'Eilat', country: 'Israel', lat: 29.5519, lng: 34.9565, zoom: 14 },
-]
-const ALL = { sports: [...SPORTS], leagues: [...LEAGUES], cities: [...CITIES, ...MORE_CITIES] }
+const ALL = { sports: [...SPORTS], leagues: [...LEAGUES], cities: [...new Set([...CITIES, ...MORE_CITIES])] }
 for (const c of MORE_CITIES) cityById.set(c.id, c)
 
 /** Swaps the demo schedule for real fixtures and bars, in place, so every module that imported it sees the change. */

@@ -21,7 +21,7 @@ import { directionsTo, distanceKm, fmtKm, type LatLng } from '../lib/venues'
 import { refreshLive, useBroadcasts, useLive, withLeads, rank } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { useSession } from '../state/session'
-import { PartnerBadge } from '../components/Badges'
+import { BarLogo, PartnerBadge } from '../components/Badges'
 import { t } from '../lib/i18n'
 import { HowWasIt } from './AfterPage'
 import type { CityId, Match } from '../types'
@@ -365,7 +365,8 @@ function Result({ m, n, city, from }: { m: Match; n: number; city: CityId; from:
         <div className="found-bar">
           <ProofPint b={b} size={132} />
           <div>
-            <p className="found-lead">{asking ? t`You’re calling` : b.lead ? t`Best bar to ask` : t`Go to`}</p>
+            {v.logo && !asking && !b.lead && <BarLogo venue={v} size={46} />}
+            <p className="found-lead" hidden={!!v.logo && !asking && !b.lead}>{asking ? t`You’re calling` : b.lead ? t`Best bar to ask` : t`Go to`}</p>
             <h1>
               <Link to={`/venue/${v.id}?match=${m.id}`}>{v.name}</Link>
             </h1>

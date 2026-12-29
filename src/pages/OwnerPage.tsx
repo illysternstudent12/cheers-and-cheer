@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { DEMO, api, type Booking, type Coupon, type Override } from '../api/client'
 import { Crest } from '../components/Crest'
-import { IconCalendar, IconChevron, IconGift, IconTicket, IconUsers, SportIcon } from '../components/Icons'
+import { BarLogo } from '../components/Badges'
+import { IconBeer, IconCalendar, IconChevron, IconGift, IconHome, IconMenu, IconSpark, IconTicket, IconTv, IconUsers, SportIcon } from '../components/Icons'
 import { errText, toast } from '../components/Social'
-import { BROADCASTS, REAL, getLeague, getMatch, getTeam, getVenue } from '../data/demo'
+import { BROADCASTS, REAL, getLeague, getMatch, getTeam, getVenue, popularity } from '../data/demo'
 import { LOCALE, t, tServer } from '../lib/i18n'
 import { slotLabel } from '../lib/booking'
 import { dayKey } from '../lib/filters'
@@ -12,46 +13,37 @@ import { matchTitle, statusOf } from '../lib/match'
 import { fmtDate, fmtTime, relativeDay, useMinute } from '../lib/time'
 import { refreshLive, useLive } from '../state/live'
 import { useSession } from '../state/session'
+import { BarDetails } from './owner/BarDetails'
+import type { AnalyticsData } from './owner/data'
+import { Fans } from './owner/Fans'
 import { Offers } from './owner/Offers'
+import { Overview } from './owner/Overview'
 import { Week } from './owner/Week'
 import type { Match, Venue } from '../types'
 
-type Tab = 'games' | 'offers' | 'door' | 'more' | 'bookings' | 'analytics' | 'settings'
+type Tab = 'home' | 'games' | 'door' | 'offers' | 'bookings' | 'fans' | 'analytics' | 'settings' | 'more'
 const TABS: { id: Tab; label: string; icon: typeof IconGift }[] = [
-  { id: 'games', label: t`Games`, icon: IconCalendar },
-  { id: 'offers', label: t`Offers`, icon: IconGift },
+  { id: 'home', label: t`Overview`, icon: IconHome },
+  { id: 'games', label: t`Games`, icon: IconTv },
   { id: 'door', label: t`Scan`, icon: IconTicket },
-  { id: 'more', label: t`More`, icon: IconUsers },
+  { id: 'offers', label: t`Offers`, icon: IconGift },
+  { id: 'bookings', label: t`Bookings`, icon: IconCalendar },
+  { id: 'fans', label: t`Fans`, icon: IconUsers },
+  { id: 'analytics', label: t`Results`, icon: IconSpark },
+  { id: 'settings', label: t`Your bar`, icon: IconBeer },
 ]
-/** These live behind "More". */
-const EXTRA: { id: Tab; label: string; hint: string }[] = [
-  { id: 'settings', label: t`Tables`, hint: t`How many fans can book for each game` },
-  { id: 'bookings', label: t`Bookings`, hint: t`Everyone who saved a table` },
-  { id: 'analytics', label: t`Numbers`, hint: t`Guests, regulars and your best games` },
-]
-
-/** This week's result, on the first screen, leading to the full numbers. */
-function BroughtLine() {
-  const [fans, setFans] = useState(0)
-  useEffect(() => {
-    api<AnalyticsData>('GET', '/owner/analytics').then((a) => setFans(a.week.fans), () => undefined)
-  }, [])
-  if (!fans) return null
-  return (
-    <Link className="brought-line" to="/owner?tab=analytics">
-      {t`The app brought ${fans} fans this week`}
-      <IconChevron size={18} />
-    </Link>
-  )
-}
+/** On a phone the first four are always in reach; the rest are one tap further. */
+const NEAR = 4
+const to = (id: Tab) => (id === 'home' ? '/owner' : `/owner?tab=${id}`)
 
 export function OwnerPage() {
   const { user, ready, logout } = useSession()
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const asked = params.get('tab') as Tab | null
-  const tab: Tab = [...TABS, ...EXTRA].find((x) => x.id === asked)?.id ?? 'games'
+  // Links to one game open the games.
+  const tab: Tab = asked === 'more' ? 'more' : (TABS.find((x) => x.id === asked)?.id ?? (params.get('g') ? 'games' : 'home'))
 
-  if (ready && !user) return <Navigate to="/signin?venue=1&next=/owner" replace />
+  if (ready && !user && !DEMO) return <Navigate to="/signin?venue=1&next=/owner" replace />
   if (ready && user && user.role !== 'venue')
     return (
       <section className="wrap empty empty-page">
@@ -64,51 +56,60 @@ export function OwnerPage() {
     )
   if (!user?.venueId) return <div className="page-loading" />
   const v = getVenue(user.venueId)!
-  const extra = EXTRA.find((x) => x.id === tab)
+  const here = TABS.find((x) => x.id === tab)
+  const hour = new Date().getHours()
 
   return (
     <div className="owner">
-      <header className="ow-head">
-        <h1>{v.name}</h1>
-        <nav className="ow-tabs" role="tablist" aria-label={t`Your bar`}>
-          {TABS.map((x) => (
-            <button key={x.id} role="tab" aria-selected={tab === x.id || (x.id === 'more' && !!extra)} onClick={() => setParams(x.id === 'games' ? {} : { tab: x.id }, { replace: true })}>
-              <x.icon size={20} />
+      <aside className="ow-side">
+        <Link className="ow-bar" to={to('settings')}>
+          <BarLogo venue={v} size={56} />
+          <b>{v.name}</b>
+        </Link>
+        <nav aria-label={t`Your bar`}>
+          {TABS.map((x, i) => (
+            <Link key={x.id} to={to(x.id)} className={i < NEAR ? 'near' : ''} aria-current={tab === x.id ? 'page' : undefined}>
+              <x.icon size={22} />
               {x.label}
-            </button>
+            </Link>
           ))}
+          <Link to={to('more')} className="near ow-more" aria-current={tab === 'more' || (here && TABS.indexOf(here) >= NEAR) ? 'page' : undefined}>
+            <IconMenu />
+            {t`More`}
+          </Link>
         </nav>
-      </header>
-      <div className={`ow-body${extra ? ' wrap' : ''}`} key={tab}>
-        {tab === 'games' && (
-          <>
-            <BroughtLine />
-            <Week venue={v} />
-          </>
-        )}
+        <p className="ow-out">
+          <Link to={`/venue/${v.id}`}>{t`See your page like a fan`}</Link>
+          <button onClick={() => logout()}>{t`Sign out`}</button>
+        </p>
+      </aside>
+      <div className="ow-body" key={tab}>
+        <header className="ow-head">
+          <span className="ow-head-logo">
+            <BarLogo venue={v} size={44} />
+          </span>
+          <h1>{tab === 'home' ? (hour < 5 || hour >= 17 ? t`Good evening, ${v.name}` : hour < 12 ? t`Good morning, ${v.name}` : t`Good afternoon, ${v.name}`) : (here?.label ?? t`More`)}</h1>
+        </header>
+        {DEMO && ['home', 'bookings', 'fans', 'analytics'].includes(tab) && <p className="demo-note">{t`Example: ${v.name} hasn’t joined yet. These numbers are made up.`}</p>}
+        {tab === 'home' && <Overview venue={v} />}
+        {tab === 'games' && <Week venue={v} />}
         {tab === 'offers' && <Offers venue={v} />}
         {tab === 'door' && <Tonight venue={v} />}
         {tab === 'more' && (
           <section className="gifts gifts-more">
-            {EXTRA.map((x) => (
-              <Link key={x.id} className="gift" to={`/owner?tab=${x.id}`}>
+            {TABS.slice(NEAR).map((x) => (
+              <Link key={x.id} className="gift" to={to(x.id)}>
                 <span>
                   <b>{x.label}</b>
-                  <small>{x.hint}</small>
                 </span>
+                <x.icon size={24} />
               </Link>
             ))}
             <Link className="gift" to={`/venue/${v.id}`}>
               <span>
-                <b>{t`Your page`}</b>
-                <small>{t`What fans see`}</small>
+                <b>{t`See your page like a fan`}</b>
               </span>
-            </Link>
-            <Link className="gift" to="/">
-              <span>
-                <b>{t`The fans’ app`}</b>
-                <small>{t`Find a game like they do`}</small>
-              </span>
+              <IconChevron size={24} />
             </Link>
             <button className="btn btn-ghost btn-block" onClick={() => logout()}>
               {t`Sign out`}
@@ -116,8 +117,9 @@ export function OwnerPage() {
           </section>
         )}
         {tab === 'bookings' && <Reservations venue={v} />}
+        {tab === 'fans' && <Fans venue={v} />}
         {tab === 'analytics' && <Analytics />}
-        {tab === 'settings' && <Settings venue={v} />}
+        {tab === 'settings' && <BarDetails venue={v} />}
       </div>
     </div>
   )
@@ -187,10 +189,10 @@ function Tonight({ venue }: { venue: Venue }) {
   const now = useMinute()
   const upcoming = rows.filter((r) => r.ov?.status !== 'hidden' && r.m.start.getTime() - now < 30 * 3_600_000)
   const [sel, setSel] = useState<string>()
-  // Default to the room's main event: the next game with the sound on, else the soonest.
+  // Default to the room's main event: the biggest game in the next hours, else the soonest.
   const current =
     upcoming.find((r) => r.m.id === sel) ??
-    upcoming.find((r) => statusOf(r.m, now) === 'upcoming' && (r.ov ? !!r.ov.sound : BROADCASTS.some((b) => b.venueId === venue.id && b.matchId === r.m.id && b.sound))) ??
+    [...upcoming].filter((r) => r.m.start.getTime() - now < 14 * 3_600_000).sort((a, b) => popularity(b.m) - popularity(a.m))[0] ??
     upcoming[0]
   const [bookings, setBookings] = useState<Booking[]>([])
   const [avail, setAvail] = useState<Avail | null>(null)
@@ -230,7 +232,7 @@ function Tonight({ venue }: { venue: Venue }) {
             <section className="ow-panel">
               <header className="ow-panel-head">
                 <MatchLine m={current.m} />
-                <span className={`ow-status ${current.ov ? 'ok' : 'demo'}`}>{current.ov ? t`Verified by you` : t`Demo listing — not verified`}</span>
+                <span className={`ow-status ${current.ov ? 'ok' : 'demo'}`}>{current.ov ? t`Verified by you` : t`Listed by default`}</span>
               </header>
               <div className="kpis">
                 <Kpi label={t`Booked guests`} value={guests} sub={t`${active.length} reservations`} />
@@ -465,23 +467,23 @@ function BookingTable({ bookings, onChange, showGame = false }: { bookings: Book
         <tbody>
           {bookings.map((b) => (
             <tr key={b.code} className={`is-${b.status}`}>
-              <td className="mono">{b.code}</td>
-              <td>
+              <td className="mono bt-code">{b.code}</td>
+              <td className="bt-name">
                 {b.guestName}
                 {!DEMO && b.seeded && <span className="demo-pill">{t`Demo`}</span>}
                 {b.note && <small className="ow-note">“{b.note}”</small>}
               </td>
               {showGame && (
-                <td>
+                <td className="bt-game">
                   {tServer(b.matchTitle)}
                   <small className="ow-note">{fmtDate(new Date(b.matchStart))}</small>
                 </td>
               )}
-              <td>{fmtTime(new Date(b.arriveAt))}</td>
-              <td>
-                {b.partySize} · {b.tables}t
+              <td className="bt-time">{fmtTime(new Date(b.arriveAt))}</td>
+              <td className="bt-party">
+                <IconUsers size={16} /> {b.partySize}
               </td>
-              <td>
+              <td className="bt-st">
                 <span className={`st st-${b.status}`}>{STATUS[b.status]}</span>
               </td>
               <td className="ow-actions">
@@ -509,14 +511,21 @@ function BookingTable({ bookings, onChange, showGame = false }: { bookings: Book
 function Reservations({ venue }: { venue: Venue }) {
   const [all, setAll] = useState<Booking[] | null>(null)
   const [q, setQ] = useState('')
-  const [status, setStatus] = useState<'all' | Booking['status']>('all')
+  const [status, setStatus] = useState<'all' | Booking['status']>('confirmed')
+  const [size, setSize] = useState(20)
   const [hideDemo, setHideDemo] = useState(false)
+  const now = useMinute()
   const load = useCallback(() => {
     api<{ bookings: Booking[] }>('GET', '/owner/bookings').then((r) => setAll(r.bookings))
   }, [])
   useEffect(load, [load])
   if (!all) return <div className="page-loading" />
-  const list = all.filter(
+  const sooner = (b: Booking) => {
+    const left = Date.parse(b.matchStart) - now
+    return left > -4 * 3_600_000 ? left : 1e12 - left
+  }
+  // Tonight first, then the coming nights, then the past from the latest back.
+  const list = [...all].sort((a, b) => sooner(a) - sooner(b)).filter(
     (b) =>
       (status === 'all' || b.status === status) &&
       (!hideDemo || !b.seeded) &&
@@ -527,8 +536,8 @@ function Reservations({ venue }: { venue: Venue }) {
       <div className="ow-filters">
         <input className="ow-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t`Search code, guest or game`} aria-label={t`Search reservations`} />
         <div className="chips chips-wrap">
-          {(['all', 'confirmed', 'checked_in', 'no_show', 'cancelled'] as const).map((s) => (
-            <button key={s} className={`chip${status === s ? ' on' : ''}`} onClick={() => setStatus(s)}>
+          {(['confirmed', 'checked_in', 'no_show', 'cancelled', 'all'] as const).map((s) => (
+            <button key={s} className={`chip${status === s ? ' on' : ''}`} onClick={() => (setStatus(s), setSize(20))}>
               {s === 'all' ? t`All` : STATUS[s]}
             </button>
           ))}
@@ -543,7 +552,8 @@ function Reservations({ venue }: { venue: Venue }) {
           </>
         )}
       </p>
-      <BookingTable bookings={list} onChange={load} showGame />
+      <BookingTable bookings={list.slice(0, size)} onChange={load} showGame />
+      {list.length > size && <button className="btn btn-ghost btn-block" onClick={() => setSize(size + 20)}>{t`Show more`}</button>}
     </div>
   )
 }
@@ -551,23 +561,6 @@ function Reservations({ venue }: { venue: Venue }) {
 /* ------------------------------------------------------------------ */
 /* Analytics                                                          */
 /* ------------------------------------------------------------------ */
-
-interface AnalyticsData {
-  totals: {
-    bookings: number
-    covers: number
-    cancelled: number
-    attended: number
-    attendanceRate: number | null
-    guests: number
-    repeatGuests: number
-    repeatRate: number | null
-  }
-  week: { fans: number; before: number; tables: number; coupons: number; ratings: { n: number; great: number } }
-  seededCount: number
-  days: { day: string; bookings: number; covers: number; attended: number }[]
-  topGames: { title: string; covers: number; bookings: number }[]
-}
 
 /** The one number a bar would pay for: people the app walked through its door. */
 function Brought({ w }: { w: AnalyticsData['week'] }) {
@@ -712,44 +705,5 @@ function CoversChart({ days }: { days: AnalyticsData['days'] }) {
         </tbody>
       </table>
     </section>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Settings                                                           */
-/* ------------------------------------------------------------------ */
-
-function Settings({ venue }: { venue: Venue }) {
-  const [tables, setTables] = useState<number | null>(null)
-  const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    api<{ tables: number }>('GET', '/owner/venue').then((r) => setTables(r.tables))
-  }, [])
-  if (tables === null) return <div className="page-loading" />
-  return (
-    <form
-      className="ow-panel ow-settings"
-      onSubmit={async (e) => {
-        e.preventDefault()
-        setBusy(true)
-        try {
-          await api('PUT', '/owner/settings', { tables })
-          toast(t`Capacity saved — availability updates right away`)
-          void refreshLive()
-        } catch (e2) {
-          toast(errText(e2), 'err')
-        } finally {
-          setBusy(false)
-        }
-      }}
-    >
-      <label className="field">
-        <span>{t`Bookable tables per game`}</span>
-        <input type="number" min={0} max={200} value={tables} onChange={(e) => setTables(Number(e.target.value))} />
-        <small>{t`Tables seat 4 and are split across four arrival slots. Set 0 to pause online bookings.`}{' '}{venue.capacity && t`Room capacity: about ${venue.capacity}.`}
-        </small>
-      </label>
-      <button className="btn btn-primary" disabled={busy}>{t`Save capacity`}</button>
-    </form>
   )
 }

@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { FanStack, PartnerBadge, PartyBadge, Roundel, ScreensBadge, SoundBadge, VerifiedBadge } from '../components/Badges'
+import { FanStack, PartnerBadge, PartyBadge, BarLogo, ScreensBadge, SoundBadge, VerifiedBadge } from '../components/Badges'
 import { StatusPill } from '../components/Countdown'
 import { Crest, Monogram } from '../components/Crest'
 import { NotListed } from '../components/NotListed'
@@ -17,11 +17,11 @@ import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { availability, directionsTo, distanceKm, fmtKm, venueSchedule } from '../lib/venues'
 import type { Match, Venue } from '../types'
 import { useEffect, useState } from 'react'
-import { api } from '../api/client'
+import { DEMO, api } from '../api/client'
 import { BookingSheet } from '../components/BookingSheet'
 import { FavVenueButton, GoingButton, useAuthed } from '../components/Social'
 import { DealStrip, GuessButton, WhatsAppButton } from '../components/Night'
-import { isPartner, useBroadcasts, useLive, type LiveBroadcast } from '../state/live'
+import { isPartner, useProfiled, useBroadcasts, useLive, type LiveBroadcast } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { t } from '../lib/i18n'
 import { NotFound } from './NotFound'
@@ -29,6 +29,12 @@ import { NotFound } from './NotFound'
 
 export function VenuePage() {
   const { id } = useParams()
+  const v = id ? getVenue(id) : undefined
+  return v ? <VenueView listed={v} /> : <NotFound what={t`venue`} />
+}
+
+function VenueView({ listed }: { listed: Venue }) {
+  const v = useProfiled(listed)
   const [params] = useSearchParams()
   const nav = useNavigate()
   const now = useMinute()
@@ -42,9 +48,6 @@ export function VenuePage() {
   useEffect(() => {
     if (wants) authed(() => setSheet(wants), t`Sign in to reserve a table`)
   }, [wants]) // eslint-disable-line react-hooks/exhaustive-deps
-  const v = id ? getVenue(id) : undefined
-  if (!v) return <NotFound what={t`venue`} />
-
   const city = getCity(v.city)
   const vibe = ATMOSPHERES.find((a) => a.id === v.atmosphere)
   const schedule = venueSchedule(list, v.id, now)
@@ -70,7 +73,7 @@ export function VenuePage() {
             <div className="vh-art">
               <VenueArt venue={v} sport={focus?.m.sport} />
               <div className="vh-roundel">
-                <Roundel name={v.name} est={v.est} size={84} />
+                <BarLogo venue={v} size={84} />
               </div>
             </div>
             <div className="vh-info">
@@ -85,6 +88,7 @@ export function VenuePage() {
                 <PartnerBadge venueId={v.id} />
                 {REAL && !isPartner(v.id) && <Link to={`/partners?bar=${v.id}`}>{t`Is it yours? Join`}</Link>}
               </p>
+              {DEMO && <p className="demo-note">{t`Example: ${v.name} hasn’t joined yet. Offers and numbers are made up.`}</p>}
               <p className="vh-tagline">{t(v.tagline)}</p>
               <ul className="vh-facts">
                 {v.rating && <li>

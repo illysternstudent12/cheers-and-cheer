@@ -5,7 +5,7 @@ import { ATMOSPHERES } from '../data/venues'
 import { matchTitle, statusOf } from '../lib/match'
 import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { availability, fmtKm, type VenueRow } from '../lib/venues'
-import { FanStack, PartnerBadge, PartyBadge, ScreensBadge, SoundBadge, VerifiedBadge } from './Badges'
+import { BarLogo, FanStack, PartnerBadge, PartyBadge, ScreensBadge, SoundBadge, VerifiedBadge } from './Badges'
 import { ProofPint } from './Proof'
 import { IconChevronDown, IconPin } from './Icons'
 import { t } from '../lib/i18n'
@@ -44,7 +44,7 @@ export function VenueCard({ row, selected, expanded, showMatch, originLabel, ind
     >
       <div className="vcard-main" onClick={onSelect}>
         <div className="vcard-art">
-          <VenueArt venue={v} sport={m?.sport} animated={false} />
+          {v.logo ? <BarLogo venue={v} size={92} /> : <VenueArt venue={v} sport={m?.sport} animated={false} />}
           {live && (
             <span className="vcard-live">
               <span className="live-dot" />{' '}{t`Live`}</span>

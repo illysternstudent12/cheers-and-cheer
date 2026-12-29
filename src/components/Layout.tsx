@@ -6,7 +6,7 @@ import { fmtTime, relativeDay, useMinute } from '../lib/time'
 import { useShowing } from '../state/live'
 import { usePrefs } from '../state/prefs'
 import { IconCalendar, IconChevronDown, IconGift, IconPin, IconSearch, IconTicket } from './Icons'
-import { DemoAlerts, DemoSwitch } from './Demo'
+import { DemoAlerts, DemoSwitch, DemoWelcome } from './Demo'
 import { Toasts } from './Social'
 import { useSession } from '../state/session'
 import { LANG, t } from '../lib/i18n'
@@ -269,7 +269,7 @@ export function Layout() {
             <Link to="/more">{t`Coupons & more`}</Link> <Link to="/partners">{t`For bars`}</Link>
           </p>
           <p className="sitefoot-note">
-            {t(NOTICE)}{!REAL && ' ' + t`Team crests are generic placeholders, not official marks. Venue names are illustrative, not real partners.`}{' '}
+            {t(NOTICE)}{!REAL && !DEMO && ' ' + t`Team crests are generic placeholders, not official marks. Venue names are illustrative, not real partners.`}{' '}
             {STATIC_SITE
               ? t`This online preview runs entirely in your browser: accounts, bookings and RSVPs you make are saved only on this device and are not shared with anyone else.`
               : REAL
@@ -281,6 +281,7 @@ export function Layout() {
 
       <Toasts />
       {DEMO && <DemoAlerts />}
+      {DEMO && <DemoWelcome />}
       {!owner && <nav className="tabbar" aria-label={t`Main`}>
         {nav.map((n) => (
           <NavLink key={n.label} to={n.to} end={n.end} className={`tab${n.on}`}>

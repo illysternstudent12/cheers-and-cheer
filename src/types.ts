@@ -115,6 +115,8 @@ export interface Venue {
   phone?: string
   link?: string
   linkLabel?: string
+  /** The bar's own logo, taken from its official site; `dark` when it is drawn for a dark background */
+  logo?: { src: string; dark?: boolean }
   /** Public sources say this bar shows games (not which ones) */
   showsSport?: boolean
 }

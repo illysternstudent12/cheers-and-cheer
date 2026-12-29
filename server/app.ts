@@ -342,6 +342,7 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
       )
       .all()
     const settings = db.prepare('SELECT venue_id AS venueId, tables FROM venue_settings').all()
+    const profiles = db.prepare('SELECT venue_id AS venueId, tagline, hours, phone FROM venue_profiles').all()
     const checks = db
       .prepare(
         `SELECT venue_id AS venueId, match_id AS matchId,
@@ -379,7 +380,7 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
         sides: db.prepare('SELECT match_id AS matchId, side FROM fan_sides WHERE user_id = ?').all(uid),
       }
     }
-    res.json({ partners, deals, offers: offers(db).map(({ total, taken, ...o }) => ({ ...o, left: Math.max(0, total - taken) })), crowds: crowds(db), overrides, going, booked, settings, checks, requests, tips, called, mine, catalogAt: CATALOG_AT, at: nowIso() })
+    res.json({ partners, deals, offers: offers(db).map(({ total, taken, ...o }) => ({ ...o, left: Math.max(0, total - taken) })), crowds: crowds(db), overrides, going, booked, settings, profiles, checks, requests, tips, called, mine, catalogAt: CATALOG_AT, at: nowIso() })
   })
 
   /* --------------------------- availability --------------------------- */
@@ -935,6 +936,48 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
     res.json({ ok: true, tables })
   })
 
+  api.put('/owner/profile', auth, owner, (req, res) => {
+    const p = { tagline: text(req.body.tagline, 80, 'About'), hours: text(req.body.hours, 40, 'Hours'), phone: text(req.body.phone, 20, 'Phone') }
+    db.prepare(
+      `INSERT INTO venue_profiles (venue_id, tagline, hours, phone, updated_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (venue_id) DO UPDATE SET tagline = excluded.tagline, hours = excluded.hours, phone = excluded.phone, updated_at = excluded.updated_at`,
+    ).run(venueOf(req).id, p.tagline, p.hours, p.phone, nowIso())
+    res.json(p)
+  })
+
+  /** Who comes: the regulars, the teams they cheer for here, and what they said after. First names only. */
+  api.get('/owner/fans', auth, owner, (req, res) => {
+    const v = venueOf(req)
+    const regulars = (
+      db
+        .prepare(
+          `SELECT u.name, COUNT(*) AS visits, SUM(b.party_size) AS people, MAX(b.match_start) AS last
+           FROM bookings b JOIN users u ON u.id = b.user_id
+           WHERE b.venue_id = ? AND b.status = 'checked_in' GROUP BY b.user_id ORDER BY visits DESC, people DESC LIMIT 6`,
+        )
+        .all(v.id) as { name: string; visits: number; people: number; last: string }[]
+    ).map((r) => ({ ...r, name: r.name.split(' ')[0] }))
+    const sides = db
+      .prepare(
+        `SELECT s.match_id, s.side, COUNT(*) AS n FROM fan_sides s
+         WHERE EXISTS (SELECT 1 FROM going g WHERE g.user_id = s.user_id AND g.match_id = s.match_id AND g.venue_id = ?1)
+            OR EXISTS (SELECT 1 FROM bookings b WHERE b.user_id = s.user_id AND b.match_id = s.match_id AND b.venue_id = ?1 AND b.status IN ('confirmed','checked_in'))
+         GROUP BY s.match_id, s.side`,
+      )
+      .all(v.id) as { match_id: string; side: 'home' | 'away'; n: number }[]
+    const teams = new Map<string, number>()
+    for (const s of sides) {
+      const id = getMatch(s.match_id)?.[s.side]
+      if (id) teams.set(id, (teams.get(id) ?? 0) + s.n)
+    }
+    const said = db.prepare('SELECT score, COUNT(*) AS n FROM night_ratings WHERE venue_id = ? GROUP BY score').all(v.id) as { score: number; n: number }[]
+    res.json({
+      regulars,
+      teams: [...teams].map(([id, n]) => ({ id, n })).sort((a, b) => b.n - a.n).slice(0, 5),
+      ratings: [3, 2, 1].map((score) => said.find((x) => x.score === score)?.n ?? 0),
+    })
+  })
+
   /* What the bar gives: a welcome for anyone from the app, a treat for the best guess, and offers for one game. */
 
   api.get('/owner/deals', auth, owner, (req, res) => {
@@ -1049,7 +1092,7 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
 
     // The bar's own calendar day, wherever the server runs.
     const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone: opts.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
-    const days: { day: string; bookings: number; covers: number; attended: number }[] = []
+    const days: { day: string; bookings: number; covers: number; attended: number; came: number }[] = []
     for (let i = -13; i <= 7; i++) {
       const key = dayOf.format(Date.now() + i * 86_400_000)
       const list = active.filter((r) => dayOf.format(new Date(r.match_start)) === key)
@@ -1058,6 +1101,7 @@ export function createApi(db: DB, opts: ApiOptions = {}) {
         bookings: list.length,
         covers: list.reduce((n, r) => n + r.party_size, 0),
         attended: list.filter((r) => r.status === 'checked_in').length,
+        came: list.filter((r) => r.status === 'checked_in').reduce((n, r) => n + r.party_size, 0),
       })
     }
     const byMatch = new Map<string, { title: string; covers: number; bookings: number }>()

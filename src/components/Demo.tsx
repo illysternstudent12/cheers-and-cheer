@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEMO } from '../api/client'
+import { Sheet } from './Sheet'
 import { getMatch, getVenue } from '../data/demo'
 import { DEMO_BAR, DEMO_FAN, DEMO_PASSWORD, demoOwner } from '../lib/demo'
 import { clearDemo, jumpTo } from '../lib/demoClock'
@@ -87,7 +88,7 @@ export function DemoSwitch() {
 export function DemoAnswer({ venueId, matchId }: { venueId: string; matchId: string }) {
   const { asBar } = useDemoSides()
   return (
-    <button className="demo-next" onClick={() => void asBar(venueId, `/owner?g=${matchId}`)}>
+    <button className="demo-next" onClick={() => void asBar(venueId, `/owner?tab=games&g=${matchId}`)}>
       <span>{t`Demo`}</span>
       <b>{t`See it as the bar`}</b>
     </button>
@@ -221,4 +222,30 @@ export function DemoAlerts() {
 export function restartDemo() {
   clearDemo()
   location.assign(import.meta.env.BASE_URL)
+}
+
+/** Said once in each browser, before anything else: what is real here and what isn't. */
+export function DemoWelcome() {
+  const [open, setOpen] = useState(() => {
+    try {
+      return !localStorage.getItem('cc-demo-told')
+    } catch {
+      return true
+    }
+  })
+  if (!open) return null
+  const close = () => {
+    try {
+      localStorage.setItem('cc-demo-told', '1')
+    } catch {
+      /* private mode: it is said again next time */
+    }
+    setOpen(false)
+  }
+  return (
+    <Sheet open onClose={close} title={t`Match night, once the bars join`}>
+      <p className="demo-told">{t`This is a demo. The bars are real, but they haven’t joined yet. Games, offers, bookings and fan numbers are examples.`}</p>
+      <button className="btn btn-beer btn-block" onClick={close}>{t`Let’s go`}</button>
+    </Sheet>
+  )
 }

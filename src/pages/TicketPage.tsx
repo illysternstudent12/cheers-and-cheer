@@ -3,7 +3,7 @@ import { siteUrl } from '../lib/origin'
 import { Link, useParams } from 'react-router-dom'
 import { api, type Booking } from '../api/client'
 import { DemoNext } from '../components/Demo'
-import { Roundel } from '../components/Badges'
+import { BarLogo } from '../components/Badges'
 import { downloadIcs, errText, QR, toast, useAuthed } from '../components/Social'
 import { DealStrip, GuessButton, WhatsAppButton } from '../components/Night'
 import { getMatch, getVenue } from '../data/demo'
@@ -67,7 +67,7 @@ export function TicketPage() {
       {b.status !== 'cancelled' && <DemoNext venueId={b.venueId} matchId={b.matchId} code={b.code} inside={b.status === 'checked_in'} />}
       <article className={`ticket is-${b.status}`}>
         <header className="ticket-head">
-          {v && <Roundel name={v.name} est={v.est} size={60} />}
+          {v && <BarLogo venue={v} size={60} />}
           <div>
             <p className="eyebrow eyebrow-rust">{t`Table reservation`}</p>
             <h1 className="ticket-venue">{b.venueName}</h1>

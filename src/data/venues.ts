@@ -1,9 +1,14 @@
 import type { Atmosphere, Broadcast, CityId, Match, Venue } from '../types'
+import { REAL_VENUES } from '../../server/real/venues'
+import { inDemo } from '../lib/demoClock'
 import { rng } from './rand'
 
 type RawVenue = Omit<Venue, 'look' | 'rating' | 'reviews' | 'est'> & Partial<Pick<Venue, 'look' | 'rating' | 'reviews' | 'est'>>
 
-/** Illustrative venues: names, details and coordinates are demo data, not real partners. */
+/** Every sport on the demo's schedule, for bars known to show games. */
+const ALL_SPORTS: Venue['sports'] = ['football', 'basketball', 'tennis', 'motorsport', 'american-football']
+
+/** Illustrative venues for local work and tests: names, details and coordinates are demo data, not real partners. */
 const RAW: RawVenue[] = [
   { id: 'copper-tap', name: 'The Copper Tap', city: 'tel-aviv', area: 'Florentin', lat: 32.0567, lng: 34.7697, atmosphere: 'lively', tagline: 'Copper pendants, cold taps, every big game.', description: 'A long brick room under a row of copper lamps, with the main match on a wall-sized screen and the sound up. Standing room fills fast after kick-off; book a table if you want to sit.', screens: 6, bigScreen: '4m projector', capacity: 140, tables: 22, sports: ['football', 'basketball', 'tennis'], kitchen: 'Full kitchen until 01:00', drinks: '14 taps · local craft', terrace: false, accessible: true, priceLevel: 2, hours: '16:00–03:00', est: 2016 },
   { id: 'north-stand', name: 'North Stand Bar', city: 'tel-aviv', area: 'Old North', lat: 32.0912, lng: 34.7812, atmosphere: 'supporters', tagline: 'Where the yellow end watches away games.', description: 'Scarves on the ceiling and chants in the stairwell. Home of a Maccabi supporters’ group on match nights, with four screens and the commentary always on.', screens: 4, capacity: 110, tables: 16, sports: ['football', 'basketball'], homeOf: ['maccabi-tel-aviv', 'maccabi-bc'], kitchen: 'Grill & bar food', drinks: '8 taps', terrace: true, accessible: false, priceLevel: 1, hours: '17:00–02:00', est: 2009 },
@@ -39,7 +44,13 @@ const RAW: RawVenue[] = [
   { id: 'les-lounge', name: 'Ludlow Lounge', city: 'new-york', area: 'Lower East Side', lat: 40.7182, lng: -73.9892, atmosphere: 'lounge', tagline: 'Velvet, vinyl and the game.', description: 'A low-lit lounge with screens behind the bar.', screens: 4, capacity: 70, tables: 14, sports: ['basketball', 'football', 'tennis'], kitchen: 'Small plates', drinks: 'Cocktails', terrace: false, accessible: false, priceLevel: 3, hours: '17:00–03:00' },
 ]
 
-export const VENUES: Venue[] = RAW.map((v, i) => {
+/**
+ * The demo at /demo shows how it would look once the bars we list have joined: the real
+ * bars with their real details, and only the tables, offers and crowds are examples.
+ */
+const demoVenues = (): Venue[] => REAL_VENUES.map((v) => ({ ...v, tables: v.showsSport ? 18 : 12, sports: v.showsSport ? ALL_SPORTS : v.sports }))
+
+const localVenues = (): Venue[] => RAW.map((v, i) => {
   const r = rng(v.id + ':meta')
   return {
     ...v,
@@ -49,6 +60,8 @@ export const VENUES: Venue[] = RAW.map((v, i) => {
     est: v.est ?? 2005 + Math.floor(r() * 18),
   }
 })
+
+export const VENUES: Venue[] = inDemo ? demoVenues() : localVenues()
 
 export const ATMOSPHERES: { id: Atmosphere; label: string; blurb: string }[] = [
   { id: 'lively', label: 'Lively', blurb: 'Loud, packed, sound on' },
@@ -79,7 +92,8 @@ export function generateBroadcasts(
       for (const v of venues) {
         const sportFit = v.sports.includes(m.sport) ? 1 : 0.12
         const homeFit = v.homeOf?.some((t) => t === m.home || t === m.away) ? 3 : 1
-        const p = Math.min(0.95, (0.12 + 0.42 * weight * pop) * sportFit * homeFit)
+        // In the demo the sports bars all have the night's big games.
+        const p = inDemo && v.showsSport && pop > 1.4 ? 1 : Math.min(0.95, (0.12 + 0.42 * weight * pop) * sportFit * homeFit)
         if (roll() < p) picked.push(v)
       }
       // The pilot city always has at least two bars per game.
@@ -87,7 +101,7 @@ export function generateBroadcasts(
         picked.push(
           ...venues
             .filter((v) => !picked.includes(v) && v.sports.includes(m.sport))
-            .sort((a, b) => b.screens! - a.screens!)
+            .sort((a, b) => (b.screens ?? 0) - (a.screens ?? 0))
             .slice(0, 2 - picked.length),
         )
       }
@@ -95,7 +109,7 @@ export function generateBroadcasts(
         const r = rng(`${m.id}:${v.id}`)
         const home = v.homeOf?.find((t) => t === m.home || t === m.away)
         const fill = Math.min(1.05, 0.25 + pop * 0.45 * (0.6 + r() * 0.8) + (home ? 0.35 : 0))
-        const fans = Math.round(v.capacity! * fill * 0.6)
+        const fans = Math.round((v.capacity ?? 60 + Math.floor(rng(v.id)() * 70)) * fill * 0.6)
         const taken = Math.round(v.tables * Math.min(1, fill * (0.55 + r() * 0.4)))
         let watchParty: Broadcast['watchParty']
         if (home) watchParty = { name: 'Official watch party', host: hostOf(home), team: home }
@@ -103,7 +117,7 @@ export function generateBroadcasts(
         out.push({
           matchId: m.id,
           venueId: v.id,
-          screens: Math.max(1, Math.min(v.screens!, Math.round(v.screens! * (0.3 + pop * 0.4)))),
+          screens: Math.max(1, Math.min(v.screens ?? 4, Math.round((v.screens ?? 4) * (0.3 + pop * 0.4)))),
           mainScreen: false,
           sound: false,
           status: r() < 0.82 || home ? 'verified' : 'reported',

@@ -3324,3 +3324,552 @@ a.found-link {
     gap: 7px;
   }
 }
+
+/* ------------------------------ the bars' own logos ------------------------------ */
+.barlogo {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--foam);
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7);
+}
+.barlogo.is-dark {
+  background: #000;
+}
+.barlogo img {
+  display: block;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.vcard-art .barlogo {
+  width: 100%;
+  height: 100% !important;
+  max-width: none !important;
+  padding: 10px;
+  box-shadow: none;
+}
+.found-bar .barlogo {
+  margin-bottom: 6px;
+}
+.demo-note {
+  margin: 0;
+  color: var(--tan);
+  font-size: 14px;
+}
+.demo-told {
+  margin: 0 0 16px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------------ */
+/* The owner's dashboard: a side menu on a computer, a bottom bar on a phone */
+/* ------------------------------------------------------------------ */
+.owner {
+  --ow-nav: calc(64px + env(safe-area-inset-bottom));
+  padding-bottom: var(--ow-nav);
+}
+.ow-side .ow-bar,
+.ow-side .ow-out {
+  display: none;
+}
+.ow-side nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: var(--ow-nav);
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--bg-deep);
+}
+.ow-side nav a {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ow-side nav a:not(.near) {
+  display: none;
+}
+.ow-side nav a[aria-current] {
+  color: var(--beer);
+}
+.owner .ow-body {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 10px 16px 16px;
+}
+.owner .ow-body > :is(.week, .gifts, .ow-tonight) {
+  padding: 0;
+}
+.owner .ow-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.owner .ow-head h1 {
+  padding: 0;
+  font-size: 23px;
+}
+.owner .demo-note {
+  margin: -4px 0 12px;
+}
+.gifts-more .gift svg {
+  color: var(--beer);
+}
+.dash {
+  display: grid;
+  gap: 12px;
+}
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--cream);
+}
+.dash-card header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dash-card header a {
+  color: var(--beer);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dash-card h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.dash-card ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dash-main .sides b {
+  font-size: 20px;
+}
+.dash-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+.dash-seats p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 16px;
+}
+.dash-seats b {
+  color: var(--cream);
+  font: 800 30px/1 var(--font-display);
+}
+.dash-meter {
+  flex-basis: 100%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--line);
+}
+.dash-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--beer);
+}
+.dash-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.dash-two .btn {
+  padding: 0 8px;
+}
+.dash-week {
+  gap: 4px;
+  background: var(--beer);
+  color: var(--ink);
+}
+.dash-week:hover {
+  background: var(--beer-hi);
+}
+.dash-week p {
+  margin: 0;
+  font-weight: 600;
+}
+.dash-week h2 {
+  font-size: 24px;
+}
+.dash-week h2 b {
+  font-size: 60px;
+  line-height: 1;
+}
+.dash-week small {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 600;
+}
+.spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 56px;
+  margin: 8px 0;
+}
+.spark i {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: rgba(26, 10, 12, 0.32);
+}
+.spark i.on {
+  background: var(--ink);
+}
+.dash-todo li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.dash-todo li + li,
+.dash-next li + li,
+.dash-people li + li {
+  border-top: 1px solid var(--line);
+}
+.dash-todo li > svg {
+  flex: none;
+  color: var(--beer);
+}
+.dash-todo li > span {
+  flex: 1;
+  min-width: 0;
+}
+.dash-todo .btn {
+  flex: none;
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.dash-card small {
+  display: block;
+  color: var(--text-2);
+  font-size: 14.5px;
+}
+.dash-week small {
+  display: flex;
+  color: var(--ink);
+}
+.dash-next li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+}
+.dash-next li > span:last-child {
+  flex: none;
+  color: var(--text-2);
+  font-size: 14.5px;
+  text-align: end;
+}
+.dash-next li > span:last-child b {
+  display: block;
+  color: var(--cream);
+  font-size: 16px;
+}
+.dash-next .sides b {
+  font-size: 15.5px;
+}
+.dash-card .dash-none {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 16px;
+}
+.dash-big {
+  margin: 0;
+  font-size: 17px;
+}
+.dash-big b {
+  font: 800 48px/1 var(--font-display);
+  color: var(--beer);
+}
+.dash-bars li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 7px 0;
+}
+.dash-bars span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dash-bars b {
+  font-variant-numeric: tabular-nums;
+}
+.dash-bars i {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  min-width: 4px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--beer);
+}
+.dash-people li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+}
+.dash-people i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--foam);
+  color: var(--ink);
+  font: 800 17px var(--font-display);
+}
+.dash-people span {
+  flex: 1;
+}
+.dash-people em {
+  color: var(--beer);
+  font-style: normal;
+  font-weight: 700;
+}
+.dash-preview {
+  align-items: center;
+  text-align: center;
+}
+.dash-preview p {
+  margin: 0;
+  font-size: 17px;
+}
+.dash-form .field input {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+}
+@media (min-width: 960px) {
+  .is-owner .topbar-in,
+  .owner {
+    max-width: 1240px;
+    margin-inline: auto;
+  }
+  .owner {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+    padding: 12px 24px 28px;
+  }
+  .ow-side {
+    position: sticky;
+    top: 84px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 12px;
+    border-radius: 20px;
+    background: var(--bg-deep);
+  }
+  .ow-side .ow-bar {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    padding: 4px 8px 8px;
+    color: var(--cream);
+    font: 800 19px/1.2 var(--font-display);
+  }
+  .ow-side nav {
+    position: static;
+    grid-template-columns: 1fr;
+    gap: 2px;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .ow-side nav a,
+  .ow-side nav a:not(.near) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+  .ow-side nav a.ow-more {
+    display: none;
+  }
+  .ow-side nav a:hover {
+    background: var(--surface);
+  }
+  .ow-side nav a[aria-current] {
+    background: var(--beer);
+    color: var(--ink);
+  }
+  .ow-side .ow-out {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px 2px;
+    border-top: 1px solid var(--line);
+    font-size: 14.5px;
+  }
+  .ow-out :is(a, button) {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    cursor: pointer;
+  }
+  .ow-out :is(a, button):hover {
+    color: var(--cream);
+    text-decoration: underline;
+  }
+  .owner .ow-body {
+    max-width: none;
+    margin: 0;
+    padding: 4px 0 0;
+  }
+  .owner .ow-head {
+    margin-bottom: 16px;
+  }
+  .ow-head-logo {
+    display: none;
+  }
+  .owner .ow-head h1 {
+    font-size: 30px;
+  }
+  .owner .ow-body > :is(.week, .gifts, .ow-tonight) {
+    max-width: 760px;
+    margin: 0;
+  }
+  .dash {
+    grid-template-columns: 1.35fr 1fr;
+    gap: 16px;
+  }
+  .dash-card {
+    padding: 20px;
+  }
+}
+
+.bt-party {
+  white-space: nowrap;
+}
+.bt-party svg {
+  display: inline;
+  vertical-align: -3px;
+  color: var(--beer);
+}
+@media (max-width: 959px) {
+  .dash-week {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 18px;
+    align-items: end;
+  }
+  .dash-week p,
+  .dash-week small {
+    grid-column: 1 / -1;
+  }
+}
+/* A booking on a phone is a card: who, how many, when, and one button. */
+@media (max-width: 700px) {
+  .ow-table-wrap {
+    overflow: visible;
+  }
+  .ow-table,
+  .ow-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .ow-table thead {
+    display: none;
+  }
+  .ow-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 2px 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .ow-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .ow-table .bt-name {
+    order: 1;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .ow-table .bt-party {
+    order: 2;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .ow-table .bt-time {
+    order: 3;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .ow-table .bt-game {
+    order: 4;
+    grid-column: 1 / -1;
+    color: var(--text-2);
+  }
+  .ow-table .bt-code {
+    order: 5;
+  }
+  .ow-table .bt-st {
+    order: 6;
+  }
+  .ow-table .ow-actions {
+    order: 7;
+  }
+  .ow-tonight .ow-gamechips {
+    margin-inline: 0;
+  }
+}
+.ow-analytics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.ow-analytics > * {
+  margin-block: 0;
+}

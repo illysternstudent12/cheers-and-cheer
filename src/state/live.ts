@@ -3,7 +3,7 @@ import { DEMO, api, type LiveFeed } from '../api/client'
 import { BROADCASTS, CATALOG_AT, MATCHES, REAL, VENUES, getMatch, getVenue } from '../data/demo'
 import { loadCatalog } from './catalog'
 import { NO_CHECKS, proofOf, type CheckTally, type Proof } from '../lib/proof'
-import type { Broadcast, CityId, Showing } from '../types'
+import type { Broadcast, CityId, Showing, Venue } from '../types'
 
 /*
  * Real activity from the server (venue confirmations, RSVPs, bookings),
@@ -11,7 +11,7 @@ import type { Broadcast, CityId, Showing } from '../types'
  * source so simulated numbers are never presented as verified.
  */
 
-const EMPTY: LiveFeed = { partners: [], deals: [], offers: [], crowds: [], overrides: [], going: [], booked: [], settings: [], checks: [], requests: [], tips: [], called: [], catalogAt: '', mine: null, at: '' }
+const EMPTY: LiveFeed = { partners: [], deals: [], offers: [], crowds: [], overrides: [], going: [], booked: [], settings: [], profiles: [], checks: [], requests: [], tips: [], called: [], catalogAt: '', mine: null, at: '' }
 let state: LiveFeed = EMPTY
 let version = 0
 const subs = new Set<() => void>()
@@ -60,6 +60,12 @@ export const isPartner = (venueId: string) => state.partners.includes(venueId)
 
 /** Partner bars that say they show the game, then bars others vouch for, then partners to ask, then the rest. */
 export const rank = (b: LiveBroadcast) => (b.proof.level === 'off' ? 0 : b.lead ? (b.partner ? 1 : 0) : b.partner && b.listing === 'venue' ? 3 : 2)
+
+/** The bar with whatever it has said about itself since joining. */
+export function useProfiled(v: Venue): Venue {
+  const p = useLive().profiles?.find((x) => x.venueId === v.id)
+  return p ? { ...v, tagline: p.tagline || v.tagline, hours: p.hours || v.hours, phone: p.phone || v.phone } : v
+}
 
 export function useLive(): LiveFeed {
   return useSyncExternalStore(subscribe, () => state)

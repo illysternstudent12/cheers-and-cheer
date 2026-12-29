@@ -14,6 +14,7 @@
  * dashboard so they're never confused with real reservations.
  */
 import { randomBytes } from 'node:crypto'
+import { inDemo } from '../src/lib/demoClock'
 import { BROADCASTS, MATCHES, VENUES } from '../src/data/demo'
 import { matchTitle, statusOf } from '../src/lib/match'
 import { hashPassword } from './app'
@@ -21,7 +22,7 @@ import { type DB, nowIso, tx } from './db'
 
 export const OWNER_PASSWORD = 'PilotOwner!2026'
 export const FAN_PASSWORD = 'PilotFan!2026'
-const OWNED = ['copper-tap', 'north-stand', 'half-time-social']
+const OWNED = inDemo ? ['mikes-place', 'silvia-bumper', 'molly-blooms'] : ['copper-tap', 'north-stand', 'half-time-social']
 
 const DEMO_FANS = ['Noa Levi', 'Itay Cohen', 'Maya Friedman', 'Omer Katz', 'Shira Ben-David', 'Yoni Peretz', 'Tamar Golan', 'Daniel Mizrahi', 'Lior Avraham', 'Gal Shapira']
 
@@ -132,7 +133,7 @@ export function seed(db: DB) {
     }
 
     // One demo bar with a welcome and a treat, so coupons and guesses can be tried.
-    db.prepare('INSERT INTO venue_deals (venue_id, welcome, treat, updated_at) VALUES (?, ?, ?, ?)').run('copper-tap', '10% off the bill', 'A free snack platter', nowIso())
+    db.prepare('INSERT INTO venue_deals (venue_id, welcome, treat, updated_at) VALUES (?, ?, ?, ?)').run(OWNED[0], '10% off the bill', 'A free snack platter', nowIso())
 
     // Demo demand: games fans want at bars that haven't listed them.
     const ask = db.prepare('INSERT INTO screen_requests (user_id, venue_id, match_id, guests, seeded, created_at) VALUES (?, ?, ?, ?, 1, ?)')

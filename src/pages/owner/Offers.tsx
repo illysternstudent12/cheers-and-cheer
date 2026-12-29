@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import { Sheet } from '../../components/Sheet'
 import { GameDay, Sides } from '../../components/Sides'
@@ -29,8 +29,11 @@ const GIFTS: Record<Field | 'night', string[]> = {
 /** Nothing here is on until the bar turns it on. */
 export function Offers({ venue }: { venue: Venue }) {
   const now = useMinute()
+  const [params] = useSearchParams()
+  // "This night looks quiet" on the first screen opens the offer for that game.
+  const night = getMatch(params.get('night') ?? '')
   const [d, setD] = useState<Deals | null>(null)
-  const [open, setOpen] = useState<Field | 'night' | null>(null)
+  const [open, setOpen] = useState<Field | 'night' | null>(night ? 'night' : null)
   const load = useCallback(() => {
     api<Deals>('GET', '/owner/deals')
       .then(setD)
@@ -107,7 +110,7 @@ export function Offers({ venue }: { venue: Venue }) {
           )}
         </Sheet>
       )}
-      {open === 'night' && <FillNight venue={venue} onClose={() => setOpen(null)} onDone={done} />}
+      {open === 'night' && <FillNight venue={venue} game={night} onClose={() => setOpen(null)} onDone={done} />}
     </section>
   )
 }
@@ -140,10 +143,10 @@ function GiftPicker({ kind, onPick }: { kind: Field | 'night'; onPick: (text: st
 }
 
 /** Three taps: which game, which gift, how many. */
-function FillNight({ venue, onClose, onDone }: { venue: Venue; onClose: () => void; onDone: (msg: string) => void }) {
+function FillNight({ venue, game, onClose, onDone }: { venue: Venue; game?: Match; onClose: () => void; onDone: (msg: string) => void }) {
   const now = useMinute()
   const list = useBroadcasts()
-  const [m, setM] = useState<Match>()
+  const [m, setM] = useState<Match | undefined>(game)
   const [text, setText] = useState('')
   const [fans, setFans] = useState<number>()
   const [busy, setBusy] = useState(false)
